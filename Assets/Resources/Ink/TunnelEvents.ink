@@ -441,6 +441,10 @@ VAR delta_line0 = 0
 + [{lang_ko:고열량 의료 영양식 확보 (+식량 10)|Take high-calorie medical rations (+10 Food)}]
     ~ delta_food = delta_food + 10
     -> DONE
++ [{lang_ko:심부 균사체 냉동 시료 확보 (+약 1 · 포자 연구 개시)|Recover frozen spore specimen (+1 Meds · Spore Research)}]
+    ~ delta_meds = delta_meds + 1
+    ~ set_flag = "spore_sample"
+    -> DONE
 
 
 === EVT_LINE0_ECHO ===
@@ -1345,6 +1349,7 @@ VAR delta_line0 = 0
 + [{lang_ko:항진균 배양액과 제독 미스트 정제 (+약 1 · +미스트 1)|Refine antifungal extract & mist (+1 Meds · +1 Mist)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_mist = delta_mist + 1
+    ~ set_flag = "spore_sample"
     -> DONE
 + [{lang_ko:봉인 연료 캔과 장비 부품 수거 (+경유 180L · +부품 1)|Haul sealed fuel drum & part (+180L Fuel · +1 Part)}]
     ~ delta_fuel = delta_fuel + 180
@@ -1394,4 +1399,322 @@ VAR delta_line0 = 0
 + [{lang_ko:미등록 변압기 부품 분해 (+부품 2 · +경유 120L)|Strip unlisted transformer (+2 Parts · +120L Fuel)}]
     ~ delta_parts = delta_parts + 2
     ~ delta_fuel = delta_fuel + 120
+    -> DONE
+
+
+// =========================================================================
+// STATION A/B VARIANT SCENARIOS (Per-run seed variety!)
+// =========================================================================
+
+=== EVT_521_OMOKGYO_B ===
+{lang_ko:
+    521 오목교 — 침수 암시장 경매장 (변형)
+    반쯤 얼어붙은 오목교 지하상가 광장에서 인근 역 상인들이 모닥불을 피우고 비밀 물물교환 경매를 열고 있다. 경계심이 날카롭다.
+- else:
+    521 Omokgyo — Flooded Black-Market Auction (Variant)
+    Under flickering emergency lamps, rogue traders hold a hushed barter auction across Omokgyo's frozen mall floor.
+}
++ {fuel >= 100} [{lang_ko:공정 거래 참여: 경유 100L를 예치해 상인 조합 호의 확보 (불만 -5%)|Fair Trade: Deposit 100L Fuel to earn goodwill (-5% Disc)}]
+    ~ delta_fuel = delta_fuel - 100
+    ~ delta_disc = delta_disc - 5
+    ~ set_flag = "helped_locals"
+    -> omokgyo_b_step2
++ [{lang_ko:강행: 경매장 기습 압수 (+경유 210L/+식량 6 · 교전/불만 위험)|Push: Raid the auction stalls (+210L/+6 Food · Combat risk)}]
+    { (has_guard and roll < 22) or (not has_guard and roll < 42) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 7
+        {lang_ko:
+            경매장 경비병들의 반격으로 대원이 다치고 빈손으로 물러났다!
+        - else:
+            Market guards fought back sharply, forcing a bruised retreat!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 210
+        ~ delta_food = delta_food + 6
+        ~ delta_disc = delta_disc + 5
+        -> DONE
+    }
++ [{lang_ko:후퇴: 거래 없이 선로 외곽만 수색 (안전 · 보상 50%)|Retreat: Skip auction and sweep outer track (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= omokgyo_b_step2
+{lang_ko:
+    2단계 — 비밀 경매 낙찰함
+    상인 대표가 양화나루의 신용을 인정하며 창고 깊숙한 낙찰 물품을 내놓았다.
+- else:
+    Step 2 — Winning Auction Lot
+    The traders honor Yanghwa's credit and roll out two prized salvage lots.
+}
++ [{lang_ko:희귀 설비 부품 상자 수령 (+부품 2)|Claim rare equipment parts crate (+2 Parts)}]
+    ~ delta_parts = delta_parts + 2
+    -> DONE
++ [{lang_ko:밀수 식량과 항진균제 묶음 수령 (+식량 8 · +약 1)|Claim smuggled rations & meds (+8 Food · +1 Meds)}]
+    ~ delta_food = delta_food + 8
+    ~ delta_meds = delta_meds + 1
+    -> DONE
+
+
+=== EVT_520_MOKDONG_B ===
+{lang_ko:
+    520 목동 — 방송국 지하 단파 중계실 (변형)
+    목동 방송사 지하에서 긴급 송신탑과 연결된 단파 중계기가 희미한 대기음을 울린다. 극지 구조 주파수가 잡힐 듯 끊긴다.
+- else:
+    520 Mokdong — Broadcast Basement Relay (Variant)
+    Beneath Mokdong's studios, a shortwave relay humming off backup batteries catches fragments of a polar rescue band.
+}
++ {has_engineer} [{lang_ko:기술자 복구: 중계기 주파수 보정으로 구조 신호 포착 (무소모)|Engineer Tune: Lock onto rescue relay band (Free)}]
+    ~ set_flag = "airlift_signal"
+    -> mokdong_b_step2
++ {not has_engineer and fuel >= 80} [{lang_ko:안전: 경유 80L 발전기 예열 후 구조 주파수 수신|Safe: Burn 80L Fuel to warm relay transmitter}]
+    ~ delta_fuel = delta_fuel - 80
+    ~ set_flag = "airlift_signal"
+    -> mokdong_b_step2
++ [{lang_ko:강행: 중계 랙 급히 분해 수거 (+부품 2 · 감전/부상 위험)|Push: Rip out relay racks fast (+2 Parts · Shock risk)}]
+    { (has_armor and roll < 20) or (not has_armor and roll < 40) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 4
+        {lang_ko:
+            축전기 잔류전하가 터지며 대원이 뒤로 날아갔다!
+        - else:
+            A live capacitor popped violently, injuring a crew member!
+        }
+        -> DONE
+    - else:
+        ~ delta_parts = delta_parts + 2
+        -> mokdong_b_step2
+    }
++ [{lang_ko:후퇴: 중계실 봉쇄 후 복귀 (안전 · 보상 50%)|Retreat: Leave relay sealed (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= mokdong_b_step2
+{lang_ko:
+    2단계 — 방송국 예비 장비고
+    지상 송신선 옆에 방송차량용 비상 경유와 정밀 부품 상자가 남아 있다.
+- else:
+    Step 2 — Studio Backup Locker
+    Beside the antenna feed sit OB-van diesel drums and precision spare relays.
+}
++ [{lang_ko:고정밀 중계 부품 회수 (+부품 2 · 불만 -4%)|Take precision relay parts (+2 Parts · -4% Disc)}]
+    ~ delta_parts = delta_parts + 2
+    ~ delta_disc = delta_disc - 4
+    -> DONE
++ [{lang_ko:방송차 비상 경유와 소독액 확보 (+경유 180L · +미스트 1)|Siphon OB-van diesel & mist (+180L Fuel · +1 Mist)}]
+    ~ delta_fuel = delta_fuel + 180
+    ~ delta_mist = delta_mist + 1
+    -> DONE
+
+
+=== EVT_523_YDP_GU_B ===
+{lang_ko:
+    523 영등포구청 — 2호선 환승 구호 열차 잔해 (변형)
+    2호선 환승 통로 아래로 탈선한 민간 구호 열차 한 량이 꺾여 있다. 차체 아래에 식량 상자와 예비 발전 부품이 끼어 있다.
+- else:
+    523 YDP-gu — Derailed Line 2 Relief Car (Variant)
+    A derailed relief carriage leans across the Line 2 transfer bay, pinning ration crates and spare generator parts beneath its frame.
+}
++ {has_cargo or has_armor} [{lang_ko:중장비 견인: 적재함/장갑으로 차체 고정 후 안전 반출 (무소모)|Heavy Tow: Brace frame cleanly with gear (Free · Safe)}]
+    -> ydpgu_b_step2
++ {not has_cargo and not has_armor and fuel >= 80} [{lang_ko:안전: 경유 80L 윈치 구동으로 안전 확보|Safe: Burn 80L Fuel to winch carriage steady}]
+    ~ delta_fuel = delta_fuel - 80
+    -> ydpgu_b_step2
++ [{lang_ko:강행: 흔들리는 차체 아래 즉시 진입 (+경유 180L/+부품 1 · 붕괴 위험)|Push: Crawl under tilting car (+180L/+1 Part · Collapse risk)}]
+    { (has_guard and roll < 22) or (not has_guard and roll < 42) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 4
+        {lang_ko:
+            차체가 한 차례 내려앉으며 대원의 팔이 철판에 끼어 다쳤다!
+        - else:
+            The carriage shifted suddenly, bruising a crew member!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 180
+        ~ delta_parts = delta_parts + 1
+        -> ydpgu_b_step2
+    }
++ [{lang_ko:후퇴: 탈선 구역 우회 (안전 · 보상 50%)|Retreat: Bypass wreck safely (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= ydpgu_b_step2
+{lang_ko:
+    2단계 — 구호 열차 화물칸
+    끼어 있던 문을 열자 깨끗하게 밀봉된 구호 물품이 그대로 모습을 드러냈다.
+- else:
+    Step 2 — Relief Car Cargo Bay
+    Opening the jammed hatch reveals sealed relief crates untouched by frost.
+}
++ [{lang_ko:구호 식량과 항진균제 수거 (+식량 10 · +약 1)|Load relief rations & meds (+10 Food · +1 Meds)}]
+    ~ delta_food = delta_food + 10
+    ~ delta_meds = delta_meds + 1
+    -> DONE
++ [{lang_ko:보조 발전 부품과 경유 드럼 확보 (+부품 2 · +경유 140L)|Recover parts & fuel drum (+2 Parts · +140L Fuel)}]
+    ~ delta_parts = delta_parts + 2
+    ~ delta_fuel = delta_fuel + 140
+    -> DONE
+
+
+=== EVT_525_SINGIL_B ===
+{lang_ko:
+    525 신길 — 1호선 환승 난민 교역소 (변형)
+    1·5호선 환승 통로에 무장 대치 대신 임시 천막과 교환 게시판이 서 있다. 1호선 자치단이 물물교환과 동맹 제안을 걸어 왔다.
+- else:
+    525 Singil — Line 1 Refugee Trading Post (Variant)
+    Instead of an ambush, temporary tents and a barter board line the transfer hall. Line 1 delegates hail your headlights peacefully.
+}
++ {flag_saved_captive} [{lang_ko:은혜 보답: 전에 구해준 포로가 우호 증정 (+160L · +부품 1 · 불만 -5%)|Captive Gift: Freed prisoner shares supplies (+160L/+1 Part)}]
+    ~ delta_fuel = delta_fuel + 160
+    ~ delta_parts = delta_parts + 1
+    ~ delta_disc = delta_disc - 5
+    -> singil_b_step2
++ {not flag_saved_captive and fuel >= 90} [{lang_ko:공정 교역: 경유 90L 나눠주고 상호 통행 협약 (-불만 4% · 우호 기억)|Fair Trade: Give 90L Fuel for alliance (-4% Disc · Remembered)}]
+    ~ delta_fuel = delta_fuel - 90
+    ~ delta_disc = delta_disc - 4
+    ~ set_flag = "helped_locals"
+    -> singil_b_step2
++ [{lang_ko:강행: 야간 교역소 창고 강탈 (+경유 220L/+식량 8 · 반격/불만 위험)|Push: Raid trading post depot (+220L/+8 Food · Risk)}]
+    { (has_guard and roll < 22) or (not has_guard and roll < 44) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 8
+        {lang_ko:
+            교역소 자경단이 경보탄을 쏘며 반격했다!
+        - else:
+            Station militia returned fire with flare rounds!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 220
+        ~ delta_food = delta_food + 8
+        ~ delta_disc = delta_disc + 6
+        -> DONE
+    }
++ [{lang_ko:후퇴: 거래 거절 후 본선 복귀 (안전 · 보상 50%)|Retreat: Decline trade and pull back (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= singil_b_step2
+{lang_ko:
+    2단계 — 1호선 교환 보관소
+    신뢰를 얻은 1호선 관리자가 창고 열쇠를 건네며 원하는 보급품을 고르라고 제안한다.
+- else:
+    Step 2 — Line 1 Barter Locker
+    Trust secured, the Line 1 quartermaster lets your team pick one supply bundle.
+}
++ [{lang_ko:건조 식량과 방역 미스트 확보 (+식량 10 · +미스트 1)|Take rations & mist (+10 Food · +1 Mist)}]
+    ~ delta_food = delta_food + 10
+    ~ delta_mist = delta_mist + 1
+    -> DONE
++ [{lang_ko:철도 보수 부품 세트 확보 (+부품 2)|Take rail repair parts (+2 Parts)}]
+    ~ delta_parts = delta_parts + 2
+    -> DONE
+
+
+=== EVT_515_BALSAN_B ===
+{lang_ko:
+    515 발산 — 병원 지하 포자 격리 연구동 (변형)
+    폐쇄된 연구동 유리벽 너머로 영하의 추위에서도 푸르게 숨 쉬는 심부 균사체 배양기가 가동 중이다. 연구 노트가 책상에 펼쳐져 있다.
+- else:
+    515 Balsan — Sub-Basement Spore Research Wing (Variant)
+    Behind cracked glass, a cold-adapted mycelial incubator still glows blue. Open research logs reveal notes on human symbiosis.
+}
++ {has_doctor or has_uvc} [{lang_ko:전문 채취: 의사/UV-C로 안전하게 시료와 노트 확보 (무소모 · 포자 연구)|Clean Sample: Recover specimen & logs safely (Free · Spore Arc)}]
+    ~ set_flag = "spore_sample"
+    -> balsan_b_step2
++ {not has_doctor and not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 살포 후 시료 회수 (포자 연구)|Safe: Spray 1 Mist & gather sample (Spore Arc)}]
+    ~ delta_mist = delta_mist - 1
+    ~ set_flag = "spore_sample"
+    -> balsan_b_step2
++ [{lang_ko:강행: 배양실 문 강제 개방 (+약 2 · 시료 확보 · 높은 포자 위험)|Push: Force incubator bay (+2 Meds · Sample · High spore risk)}]
+    ~ set_flag = "spore_sample"
+    { (has_doctor and roll < 26) or (not has_doctor and roll < 46) :
+        ~ delta_contam = delta_contam + 9
+        ~ crew_exposed = true
+        {lang_ko:
+            배양액 병이 깨지며 강한 포자가 터졌으나 핵심 시료는 간신히 챙겼다!
+        - else:
+            A broken flask flooded the bay with spores, yet you escaped with the sample!
+        }
+        -> DONE
+    - else:
+        ~ delta_meds = delta_meds + 2
+        -> balsan_b_step2
+    }
++ [{lang_ko:후퇴: 연구동 접근 포기 (안전 · 보상 50%)|Retreat: Seal the research wing (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= balsan_b_step2
+{lang_ko:
+    2단계 — 저온 배양 백업실
+    연구 기록과 함께 백업 냉장고 안에 항진균제와 제독 카트리지가 보관돼 있다.
+- else:
+    Step 2 — Cryo Backup Lab
+    Beside the notes, a backup chiller holds intact antifungals and sterilizing mist.
+}
++ [{lang_ko:고순도 항진균제 2세트 확보 (+약 2)|Take 2 antifungal sets (+2 Meds)}]
+    ~ delta_meds = delta_meds + 2
+    -> DONE
++ [{lang_ko:항진균제 및 대량 미스트 확보 (+약 1 · +미스트 2)|Take meds & bulk mist (+1 Meds · +2 Mist)}]
+    ~ delta_meds = delta_meds + 1
+    ~ delta_mist = delta_mist + 2
+    -> DONE
+
+
+=== EVT_524_MARKET_B ===
+{lang_ko:
+    524 영등포시장 — 동결 지하상가 약탈단 아지트 (변형)
+    유령승강장 대신 인근 약탈단이 지하상가 통로를 점거해 철조망을 쳤다. 안쪽 창고에서 묶여 있는 민간인의 신음 소리가 들린다.
+- else:
+    524 YDP Market — Frozen Raider Hideout (Variant)
+    Armed raiders fortified the mall concourse with razor wire. Muffled cries echo from a captive locked behind their supply gate.
+}
++ {has_guard or has_armor} [{lang_ko:전술 제압: 경호원/장갑으로 아지트 무력 해체 (무소모 · 안전)|Tactical Raid: Break hideout cleanly (Free · Safe)}]
+    -> market_b_step2
++ {not has_guard and not has_armor and fuel >= 100} [{lang_ko:거래: 경유 100L 바치고 신속 통과|Safe: Pay 100L Fuel to pass unharmed}]
+    ~ delta_fuel = delta_fuel - 100
+    -> market_b_step2
++ [{lang_ko:강행: 철조망 정면 돌파 (+경유 200L/+부품 2 · 교전 부상 위험)|Push: Storm the wire (+200L/+2 Parts · Combat risk)}]
+    { (has_guard and roll < 22) or (not has_guard and roll < 44) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 5
+        {lang_ko:
+            매복 사격에 대원이 파편상을 입어 급히 후퇴했다!
+        - else:
+            Ambush fire forced a hasty retreat with injuries!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 200
+        ~ delta_parts = delta_parts + 2
+        -> market_b_step2
+    }
++ [{lang_ko:후퇴: 상가 외곽 우회 (안전 · 보상 50%)|Retreat: Skirt around hideout (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= market_b_step2
+{lang_ko:
+    2단계 — 아지트 안쪽 창고
+    약탈단이 밀려난 자리에는 포로가 갇힌 철문과 약탈품 드럼통이 나란히 놓여 있다.
+- else:
+    Step 2 — Back Storeroom
+    With raiders routed, a locked cell and stolen diesel drums stand side by side.
+}
++ [{lang_ko:포로를 구출하고 식량 확보 (+식량 6 · 불만 -6% · 서사 기억)|Free captive & take rations (+6 Food · -6% Disc · Remembered)}]
+    ~ delta_food = delta_food + 6
+    ~ delta_disc = delta_disc - 6
+    ~ set_flag = "saved_captive"
+    -> DONE
++ [{lang_ko:약탈품 경유·부품 전량 압수 (+경유 220L · +부품 2)|Seize stolen diesel & parts (+220L Fuel · +2 Parts)}]
+    ~ delta_fuel = delta_fuel + 220
+    ~ delta_parts = delta_parts + 2
     -> DONE

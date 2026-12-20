@@ -7,14 +7,22 @@ using UnityEngine;
 namespace LastStation
 {
     /// <summary>
-    /// Runs multi-step station narrative interludes (Day 1 opening, Day 3/10/Line 0 interludes)
-    /// and renders dynamic Ink epilogues tailored to persistent story flags and run history.
+    /// Smart Story Director running the non-repeating daily event deck (60 Seconds!-style),
+    /// 3 multi-stage alternative ending arcs (Airlift / Republic / Symbiosis),
+    /// Day 1 seed-varied openings, Line 0 truth, and 7 dynamic Ink epilogues.
     /// </summary>
     public static class StationStoryRunner
     {
         private static Story _activeStory;
         private static string _activeKey;
         private static string _lastText = "";
+
+        private static readonly HashSet<string> RepeatableArcKnots = new HashSet<string>
+        {
+            "ARC_AIRLIFT_LAUNCH",
+            "ARC_REPUBLIC_FOUND",
+            "ARC_SPORE_BLOOM_END"
+        };
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatic()
@@ -42,24 +50,107 @@ namespace LastStation
             return !string.IsNullOrEmpty(LoadStoryJson());
         }
 
+        private static bool HasSeenKnot(GameState s, string knot)
+        {
+            return FacilitySystem.HasStoryFlag(s, "seen_" + knot);
+        }
+
         public static bool TryQueueMorningStory(GameState s)
         {
             if (s == null || s.phase != DayPhase.MorningGate) return false;
             if (!string.IsNullOrEmpty(s.activeStoryKnot)) return false;
             if (!HasCompiledStory()) return false;
 
+            int daysSinceLast = s.day - s.lastStoryDay;
             string nextKnot = "";
-            if (s.line0AnomalyCount >= 2 && !FacilitySystem.HasStoryFlag(s, "interlude_line0_truth"))
+
+            // Priority 1: Stage 3 Arc Climaxes (can trigger every 2 days once prerequisites met)
+            if (daysSinceLast >= 2)
+            {
+                if (FacilitySystem.HasStoryFlag(s, "airlift_cipher") && FacilitySystem.IsStationOpened(s, "512"))
+                    nextKnot = "ARC_AIRLIFT_LAUNCH";
+                else if (FacilitySystem.HasStoryFlag(s, "republic_pact") && (FacilitySystem.IsStationOpened(s, "512") || FacilitySystem.IsStationOpened(s, "526")))
+                    nextKnot = "ARC_REPUBLIC_FOUND";
+                else if (FacilitySystem.HasStoryFlag(s, "spore_serum") && !FacilitySystem.HasStoryFlag(s, "spore_rejected"))
+                    nextKnot = "ARC_SPORE_BLOOM_END";
+            }
+
+            // Priority 2: Line 0 truth (immediate once resonance >= 2)
+            if (string.IsNullOrEmpty(nextKnot) && s.line0AnomalyCount >= 2 && !HasSeenKnot(s, "INTERLUDE_LINE0_TRUTH"))
+            {
                 nextKnot = "INTERLUDE_LINE0_TRUTH";
-            else if (s.day >= 10 && !FacilitySystem.HasStoryFlag(s, "interlude_day10"))
-                nextKnot = "INTERLUDE_DAY10_MIDPOINT";
-            else if (s.day >= 3 && !FacilitySystem.HasStoryFlag(s, "interlude_day3"))
-                nextKnot = "INTERLUDE_DAY3_FREEZE";
+            }
+
+            // Priority 3: Stage 2 Multi-step Arc Progressions
+            if (string.IsNullOrEmpty(nextKnot) && daysSinceLast >= 1)
+            {
+                if (FacilitySystem.HasStoryFlag(s, "airlift_signal")
+                    && !FacilitySystem.HasStoryFlag(s, "airlift_cipher")
+                    && !FacilitySystem.HasStoryFlag(s, "airlift_aborted")
+                    && !HasSeenKnot(s, "ARC_AIRLIFT_DECODE"))
+                {
+                    nextKnot = "ARC_AIRLIFT_DECODE";
+                }
+                else if (FacilitySystem.HasStoryFlag(s, "helped_locals")
+                    && !FacilitySystem.HasStoryFlag(s, "republic_pact")
+                    && !FacilitySystem.HasStoryFlag(s, "republic_aborted")
+                    && !HasSeenKnot(s, "ARC_REPUBLIC_PACT"))
+                {
+                    nextKnot = "ARC_REPUBLIC_PACT";
+                }
+                else if (FacilitySystem.HasStoryFlag(s, "spore_sample")
+                    && !FacilitySystem.HasStoryFlag(s, "spore_serum")
+                    && !FacilitySystem.HasStoryFlag(s, "spore_rejected")
+                    && !HasSeenKnot(s, "ARC_SPORE_TRIAL"))
+                {
+                    nextKnot = "ARC_SPORE_TRIAL";
+                }
+            }
+
+            // Priority 4: 60 Seconds!-style non-repeating Daily Random Event Deck (every 2 days)
+            if (string.IsNullOrEmpty(nextKnot) && s.day >= 3 && daysSinceLast >= 2)
+            {
+                var pool = new List<string>();
+                if (s.day <= 8 && !HasSeenKnot(s, "INTERLUDE_DAY3_FREEZE")) pool.Add("INTERLUDE_DAY3_FREEZE");
+                if (s.day >= 8 && !HasSeenKnot(s, "INTERLUDE_DAY10_MIDPOINT")) pool.Add("INTERLUDE_DAY10_MIDPOINT");
+
+                if (!FacilitySystem.HasStoryFlag(s, "has_cat") && !HasSeenKnot(s, "DECK_TUNNEL_CAT"))
+                    pool.Add("DECK_TUNNEL_CAT");
+                if (FacilitySystem.HasStoryFlag(s, "has_cat") && !HasSeenKnot(s, "DECK_CAT_DISCOVERY"))
+                    pool.Add("DECK_CAT_DISCOVERY");
+
+                string[] generalDeck =
+                {
+                    "DECK_FOOD_THIEF",
+                    "DECK_SPORE_CULT",
+                    "DECK_MIL_RADIO",
+                    "DECK_GEN_OVERCLOCK",
+                    "DECK_PIPE_CRACK",
+                    "DECK_MYSTERY_KNOCK",
+                    "DECK_BLACK_MARKET",
+                    "DECK_VENDING_JACKPOT",
+                    "DECK_CHILD_DRAWING",
+                    "DECK_OLD_STATIONMASTER",
+                    "DECK_COLD_DREAM"
+                };
+                for (int i = 0; i < generalDeck.Length; i++)
+                {
+                    if (!HasSeenKnot(s, generalDeck[i]))
+                        pool.Add(generalDeck[i]);
+                }
+
+                if ((s.discontent >= 30f || s.banishCount >= 1) && !HasSeenKnot(s, "DECK_MUTINY_WHISPER"))
+                    pool.Add("DECK_MUTINY_WHISPER");
+
+                if (pool.Count > 0)
+                    nextKnot = pool[GameRng.NextInt(s, pool.Count)];
+            }
 
             if (string.IsNullOrEmpty(nextKnot)) return false;
 
             s.activeStoryKnot = nextKnot;
             s.activeStoryStateJson = "";
+            s.lastStoryDay = s.day;
             ClearSession();
             return true;
         }
@@ -71,7 +162,7 @@ namespace LastStation
             string storyJson = LoadStoryJson();
             if (string.IsNullOrEmpty(storyJson)) return false;
 
-            string key = $"{s.seed}_{s.activeStoryKnot}";
+            string key = $"{s.seed}_{s.day}_{s.activeStoryKnot}";
             if (_activeStory != null && _activeKey == key)
             {
                 _activeStory.variablesState["lang_ko"] = Loc.Current == GameLang.KO;
@@ -130,6 +221,7 @@ namespace LastStation
             if (choiceIndex < 0 || choiceIndex >= _activeStory.currentChoices.Count) return false;
 
             _activeStory.variablesState["lang_ko"] = Loc.Current == GameLang.KO;
+            _activeStory.variablesState["roll"] = GameRng.NextInt(s, 100);
             _activeStory.ChooseChoiceIndex(choiceIndex);
             _lastText = _activeStory.ContinueMaximally().Trim();
             s.activeStoryStateJson = _activeStory.state.ToJson();
@@ -137,7 +229,8 @@ namespace LastStation
             if (_activeStory.currentChoices.Count == 0)
             {
                 finished = true;
-                summaryText = ApplyOutcomeAndBuildSummary(s, _activeStory, _lastText);
+                string completedKnot = s.activeStoryKnot;
+                summaryText = ApplyOutcomeAndBuildSummary(s, _activeStory, completedKnot, _lastText);
                 // Clear immediately so reloading on the closing card can never double-grant rewards
                 s.activeStoryKnot = "";
                 s.activeStoryStateJson = "";
@@ -177,13 +270,37 @@ namespace LastStation
 
         private static void InjectVariables(Story story, GameState s, bool isKo)
         {
+            bool hasDoc = false, hasGuard = false, hasEng = false;
+            if (s.residents != null)
+            {
+                for (int i = 0; i < s.residents.Count; i++)
+                {
+                    var r = s.residents[i];
+                    if (r == null || r.isOnExpedition || r.isQuarantined || r.injuryDaysLeft > 0) continue;
+                    if (r.role == SpecialistRole.Doctor) hasDoc = true;
+                    else if (r.role == SpecialistRole.Guard) hasGuard = true;
+                    else if (r.role == SpecialistRole.Engineer) hasEng = true;
+                }
+            }
+
             story.variablesState["lang_ko"] = isKo;
+            story.variablesState["run_theme"] = Math.Abs(s.seed == int.MinValue ? 0 : s.seed) % 3;
             story.variablesState["day"] = s.day;
             story.variablesState["survivors"] = s.residents != null ? s.residents.Count : 1;
             story.variablesState["fuel"] = s.fuel;
             story.variablesState["food"] = s.food;
+            story.variablesState["parts"] = s.parts;
+            story.variablesState["meds"] = s.meds;
+            story.variablesState["mist"] = s.mist;
+            story.variablesState["water"] = Mathf.RoundToInt(s.waterLevel);
+            story.variablesState["contam"] = Mathf.RoundToInt(s.contamination);
+            story.variablesState["disc"] = Mathf.RoundToInt(s.discontent);
             story.variablesState["banish_count"] = s.banishCount;
             story.variablesState["line0_anomaly"] = s.line0AnomalyCount;
+            story.variablesState["has_doctor"] = hasDoc;
+            story.variablesState["has_guard"] = hasGuard;
+            story.variablesState["has_engineer"] = hasEng;
+            story.variablesState["roll"] = GameRng.NextInt(s, 100);
             story.variablesState["policy_strict"] = s.policy == B2Policy.StrictElite;
             story.variablesState["policy_open"] = s.policy == B2Policy.OpenRation;
             story.variablesState["flag_saved_captive"] = FacilitySystem.HasStoryFlag(s, "saved_captive");
@@ -191,9 +308,15 @@ namespace LastStation
             story.variablesState["flag_ghost_note"] = FacilitySystem.HasStoryFlag(s, "ghost_note");
             story.variablesState["flag_line0_key"] = FacilitySystem.HasStoryFlag(s, "line0_key");
             story.variablesState["flag_met_marcus"] = FacilitySystem.HasStoryFlag(s, "met_marcus");
+            story.variablesState["flag_has_cat"] = FacilitySystem.HasStoryFlag(s, "has_cat");
+            story.variablesState["flag_airlift_signal"] = FacilitySystem.HasStoryFlag(s, "airlift_signal");
+            story.variablesState["flag_airlift_cipher"] = FacilitySystem.HasStoryFlag(s, "airlift_cipher");
+            story.variablesState["flag_republic_pact"] = FacilitySystem.HasStoryFlag(s, "republic_pact");
+            story.variablesState["flag_spore_sample"] = FacilitySystem.HasStoryFlag(s, "spore_sample");
+            story.variablesState["flag_spore_serum"] = FacilitySystem.HasStoryFlag(s, "spore_serum");
         }
 
-        private static string ApplyOutcomeAndBuildSummary(GameState s, Story story, string finalNarrative)
+        private static string ApplyOutcomeAndBuildSummary(GameState s, Story story, string completedKnot, string finalNarrative)
         {
             var vars = story.variablesState;
             int dFuel = GetInt(vars, "delta_fuel");
@@ -201,20 +324,32 @@ namespace LastStation
             int dFood = GetInt(vars, "delta_food");
             int dMeds = GetInt(vars, "delta_meds");
             int dMist = GetInt(vars, "delta_mist");
+            int dWater = GetInt(vars, "delta_water");
             int dContam = GetInt(vars, "delta_contam");
             int dDisc = GetInt(vars, "delta_disc");
             int dLine0 = GetInt(vars, "delta_line0");
             string setFlag = GetString(vars, "set_flag");
+            string triggerEnding = GetString(vars, "trigger_ending");
 
             s.fuel = Mathf.Clamp(s.fuel + dFuel, 0, s.maxFuel);
             s.parts = Mathf.Max(0, s.parts + dParts);
             s.food = Mathf.Max(0, s.food + dFood);
             s.meds = Mathf.Max(0, s.meds + dMeds);
             s.mist = Mathf.Max(0, s.mist + dMist);
+            s.waterLevel = Mathf.Clamp(s.waterLevel + dWater, 0f, 100f);
             s.contamination = Mathf.Clamp(s.contamination + dContam, 0f, 100f);
             s.discontent = Mathf.Clamp(s.discontent + dDisc, 0f, 100f);
             if (dLine0 > 0) s.line0AnomalyCount += dLine0;
             if (!string.IsNullOrEmpty(setFlag)) FacilitySystem.SetStoryFlag(s, setFlag);
+
+            if (!string.IsNullOrEmpty(completedKnot) && !RepeatableArcKnots.Contains(completedKnot))
+                FacilitySystem.SetStoryFlag(s, "seen_" + completedKnot);
+
+            if (!string.IsNullOrEmpty(triggerEnding))
+            {
+                TriggerStoryVictory(s, triggerEnding);
+                return finalNarrative;
+            }
 
             var parts = new List<string>();
             if (dFuel != 0) parts.Add(Loc.T($"경유 {dFuel:+#;-#;0}L", $"Fuel {dFuel:+#;-#;0}L"));
@@ -222,6 +357,7 @@ namespace LastStation
             if (dFood != 0) parts.Add(Loc.T($"식량 {dFood:+#;-#;0}", $"Food {dFood:+#;-#;0}"));
             if (dMeds != 0) parts.Add(Loc.T($"약 {dMeds:+#;-#;0}", $"Meds {dMeds:+#;-#;0}"));
             if (dMist != 0) parts.Add(Loc.T($"미스트 {dMist:+#;-#;0}", $"Mist {dMist:+#;-#;0}"));
+            if (dWater != 0) parts.Add(Loc.T($"수위 {dWater:+#;-#;0}%", $"Water {dWater:+#;-#;0}%"));
             if (dContam != 0) parts.Add(Loc.T($"포자 {dContam:+#;-#;0}%", $"Spore {dContam:+#;-#;0}%"));
             if (dDisc != 0) parts.Add(Loc.T($"불만 {dDisc:+#;-#;0}%", $"Disc {dDisc:+#;-#;0}%"));
             if (dLine0 > 0) parts.Add(Loc.T($"제0노선 공명 +{dLine0}", $"Line 0 +{dLine0}"));
@@ -233,6 +369,44 @@ namespace LastStation
             return string.IsNullOrEmpty(finalNarrative)
                 ? deltaLine
                 : $"{finalNarrative}\n\n[{deltaLine}]";
+        }
+
+        private static void TriggerStoryVictory(GameState s, string endingKey)
+        {
+            s.phase = DayPhase.Victory;
+            if (endingKey == "AIRLIFT")
+            {
+                s.endTitleKo = "구조기 엔딩 — 김포 83m 극지 수송기 탈출!";
+                s.endTitleEn = "AIRLIFT ENDING — GIMPO RUNWAY EVACUATION";
+                s.endDescKo = $"Day {s.day}: 군용 암호를 해독하고 김포공항 활주로 유도등을 밝혀 생존자 {s.residents.Count}명 전원이 극지 쇄빙 수송기에 탑승했습니다!";
+                s.endDescEn = $"Day {s.day}: Cracked the polar beacon and lit Gimpo's runway — all {s.residents.Count} survivors airlifted to safety!";
+                AppendEpilogue(s, "EPILOGUE_AIRLIFT");
+            }
+            else if (endingKey == "REPUBLIC")
+            {
+                s.endTitleKo = "건국 엔딩 — 5호선 서울 지하 자치 공화국!";
+                s.endTitleEn = "REPUBLIC ENDING — LINE 5 UNDERGROUND CAPITAL";
+                s.endDescKo = $"Day {s.day}: 인근 역 대표단과 손잡고 송전망을 연결해 {s.residents.Count}명의 시민과 함께 서울 지하 재건의 수도를 선포했습니다!";
+                s.endDescEn = $"Day {s.day}: United neighboring stations around Yanghwa's power grid, founding the Line 5 Underground Republic with {s.residents.Count} citizens!";
+                AppendEpilogue(s, "EPILOGUE_REPUBLIC");
+            }
+            else if (endingKey == "SYMBIOSIS")
+            {
+                s.endTitleKo = "공생 엔딩 — 심부 발광 균사체 신인류 정착!";
+                s.endTitleEn = "SYMBIOSIS ENDING — LIVING UNDERGROUND STATION";
+                s.endDescKo = $"Day {s.day}: 내한성 균사체 공생 혈청을 안정화해 난방 없이도 온기가 흐르는 지하 생태계에 {s.residents.Count}명 전원이 정착했습니다!";
+                s.endDescEn = $"Day {s.day}: Stabilized the cold-adapted mycelial serum, settling all {s.residents.Count} survivors inside a warm living station!";
+                AppendEpilogue(s, "EPILOGUE_SYMBIOSIS");
+            }
+            FacilitySystem.AddScadaLog(s, Loc.T($"[엔딩 달성] {s.endTitleKo}", $"[ENDING] {s.endTitleEn}"));
+        }
+
+        private static void AppendEpilogue(GameState s, string knotName)
+        {
+            string epiKo = BuildDynamicEpilogue(s, knotName, true);
+            string epiEn = BuildDynamicEpilogue(s, knotName, false);
+            if (!string.IsNullOrEmpty(epiKo)) s.endDescKo += "\n\n" + epiKo;
+            if (!string.IsNullOrEmpty(epiEn)) s.endDescEn += "\n\n" + epiEn;
         }
 
         private static int GetInt(VariablesState vars, string name)

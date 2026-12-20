@@ -161,6 +161,7 @@ namespace LastStation
         public string pendingSuspectResidentId;
         public int line0AnomalyCount;
         public int banishCount;
+        public int lastStoryDay;
         public string activeStoryKnot;
         public string activeStoryStateJson;
         public List<string> storyFlags = new List<string>();

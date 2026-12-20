@@ -144,7 +144,7 @@ namespace LastStation
                 {
                     if (_gm.ChooseStationStory(idx, out bool done, out string summary))
                     {
-                        if (done)
+                        if (done && _gm.State.phase != DayPhase.Victory && _gm.State.phase != DayPhase.GameOver)
                         {
                             _storyResultText = summary;
                             Refresh();

@@ -240,20 +240,21 @@ namespace LastStation
                 var rtTarget = FacilitySystem.FindStationRuntime(s, targetId);
                 bool firstVisit = rtTarget != null && rtTarget.visitCount == 0;
                 bool hasTransponder = FacilitySystem.HasChip(s, "CHIP_LINE0_TRANSPONDER");
+                bool useVariantB = ((s.seed ^ BalanceConfig.StableHash(targetId)) & 1) == 1;
 
                 if (targetId == "528") pickedEventId = "EVT_528_HAN_RIVER";
                 else if (firstVisit && targetId == "512") pickedEventId = "EVT_512_GIMPO";
                 else if (firstVisit && targetId == "513") pickedEventId = "EVT_513_SONGJEONG";
                 else if (firstVisit && targetId == "514") pickedEventId = "EVT_514_MAGOK";
-                else if (firstVisit && targetId == "515") pickedEventId = "EVT_MEDICAL_VAULT";
+                else if (firstVisit && targetId == "515") pickedEventId = useVariantB ? "EVT_515_BALSAN_B" : "EVT_MEDICAL_VAULT";
                 else if (firstVisit && targetId == "518") pickedEventId = "EVT_518_KKACHISAN";
                 else if (firstVisit && targetId == "234-3") pickedEventId = "EVT_234_DEPOT";
-                else if (firstVisit && targetId == "520") pickedEventId = "EVT_520_MOKDONG";
-                else if (firstVisit && targetId == "521") pickedEventId = "EVT_521_OMOKGYO";
+                else if (firstVisit && targetId == "520") pickedEventId = useVariantB ? "EVT_520_MOKDONG_B" : "EVT_520_MOKDONG";
+                else if (firstVisit && targetId == "521") pickedEventId = useVariantB ? "EVT_521_OMOKGYO_B" : "EVT_521_OMOKGYO";
                 else if (firstVisit && targetId == "522") pickedEventId = "EVT_522_YANGPYEONG";
-                else if (firstVisit && targetId == "523") pickedEventId = "EVT_523_YDP_GU";
-                else if (firstVisit && targetId == "524") pickedEventId = "EVT_524_GHOST_PLATFORM";
-                else if (firstVisit && targetId == "525") pickedEventId = "EVT_525_SINGIL";
+                else if (firstVisit && targetId == "523") pickedEventId = useVariantB ? "EVT_523_YDP_GU_B" : "EVT_523_YDP_GU";
+                else if (firstVisit && targetId == "524") pickedEventId = useVariantB ? "EVT_524_MARKET_B" : "EVT_524_GHOST_PLATFORM";
+                else if (firstVisit && targetId == "525") pickedEventId = useVariantB ? "EVT_525_SINGIL_B" : "EVT_525_SINGIL";
                 else if (firstVisit && targetId == "526") pickedEventId = "EVT_526_YEOUIDO_IFC";
                 else if (firstVisit && targetId == "527") pickedEventId = "EVT_527_FLOODGATE";
                 else if (s.line0AnomalyCount >= 2 && GameRng.NextInt(s, 100) < (hasTransponder ? 45 : 25))

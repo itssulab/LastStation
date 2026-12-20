@@ -59,10 +59,12 @@ namespace LastStation
             {
                 "EVT_H2S", "EVT_RATS", "EVT_AMBUSH", "EVT_SHELTER", "EVT_SURGE", "EVT_GHOST10",
                 "EVT_MEDICAL_VAULT", "EVT_LINE0_ECHO", "EVT_512_GIMPO", "EVT_513_SONGJEONG",
-                "EVT_514_MAGOK", "EVT_518_KKACHISAN", "EVT_234_DEPOT", "EVT_520_MOKDONG",
-                "EVT_521_OMOKGYO", "EVT_522_YANGPYEONG", "EVT_523_YDP_GU", "EVT_524_GHOST_PLATFORM",
-                "EVT_525_SINGIL", "EVT_526_YEOUIDO_IFC", "EVT_527_FLOODGATE", "EVT_528_HAN_RIVER",
-                "EVT_LINE0_SIGNAL", "EVT_FROZEN_TRAIN", "EVT_SPORE_BLOOM", "EVT_RADIO_GHOST"
+                "EVT_514_MAGOK", "EVT_515_BALSAN_B", "EVT_518_KKACHISAN", "EVT_234_DEPOT",
+                "EVT_520_MOKDONG", "EVT_520_MOKDONG_B", "EVT_521_OMOKGYO", "EVT_521_OMOKGYO_B",
+                "EVT_522_YANGPYEONG", "EVT_523_YDP_GU", "EVT_523_YDP_GU_B", "EVT_524_GHOST_PLATFORM",
+                "EVT_524_MARKET_B", "EVT_525_SINGIL", "EVT_525_SINGIL_B", "EVT_526_YEOUIDO_IFC",
+                "EVT_527_FLOODGATE", "EVT_528_HAN_RIVER", "EVT_LINE0_SIGNAL", "EVT_FROZEN_TRAIN",
+                "EVT_SPORE_BLOOM", "EVT_RADIO_GHOST"
             };
             for (int profile = 0; profile < 3; profile++)
             {
@@ -97,38 +99,57 @@ namespace LastStation
             var stationStory = new Ink.Runtime.Story(stationInk.storyJson);
             string[] interactiveStationKnots =
             {
-                "OPENING_INTRO", "INTERLUDE_DAY3_FREEZE", "INTERLUDE_DAY10_MIDPOINT", "INTERLUDE_LINE0_TRUTH"
+                "OPENING_INTRO", "INTERLUDE_DAY3_FREEZE", "INTERLUDE_DAY10_MIDPOINT", "INTERLUDE_LINE0_TRUTH",
+                "DECK_TUNNEL_CAT", "DECK_CAT_DISCOVERY", "DECK_FOOD_THIEF", "DECK_SPORE_CULT",
+                "DECK_MIL_RADIO", "DECK_GEN_OVERCLOCK", "DECK_PIPE_CRACK", "DECK_MYSTERY_KNOCK",
+                "DECK_BLACK_MARKET", "DECK_VENDING_JACKPOT", "DECK_CHILD_DRAWING", "DECK_OLD_STATIONMASTER",
+                "DECK_MUTINY_WHISPER", "DECK_COLD_DREAM",
+                "ARC_AIRLIFT_DECODE", "ARC_AIRLIFT_LAUNCH", "ARC_REPUBLIC_PACT",
+                "ARC_REPUBLIC_FOUND", "ARC_SPORE_TRIAL", "ARC_SPORE_BLOOM_END"
             };
-            foreach (var k in interactiveStationKnots)
+            for (int profile = 0; profile < 2; profile++)
             {
-                stationStory.ResetState();
-                stationStory.variablesState["fuel"] = 500;
-                stationStory.variablesState["food"] = 10;
-                stationStory.variablesState["flag_helped_locals"] = true;
-                stationStory.variablesState["flag_ghost_note"] = true;
-                stationStory.variablesState["flag_line0_key"] = true;
-                stationStory.variablesState["banish_count"] = 2;
-                stationStory.ChoosePathString(k);
-                stationStory.ContinueMaximally();
-                if (stationStory.currentChoices.Count == 0 || stationStory.currentChoices.Count > 3)
-                    throw new System.Exception($"[VerifyBatch] StationStories knot {k} step 1 has invalid choice count: {stationStory.currentChoices.Count}");
-
-                stationStory.ChooseChoiceIndex(0);
-                stationStory.ContinueMaximally();
-                if (stationStory.currentChoices.Count > 3)
-                    throw new System.Exception($"[VerifyBatch] StationStories knot {k} step 2 has too many choices: {stationStory.currentChoices.Count}");
-                if (stationStory.currentChoices.Count > 0)
+                foreach (var k in interactiveStationKnots)
                 {
+                    stationStory.ResetState();
+                    bool rich = profile == 0;
+                    stationStory.variablesState["fuel"] = rich ? 500 : 0;
+                    stationStory.variablesState["food"] = rich ? 20 : 0;
+                    stationStory.variablesState["parts"] = rich ? 5 : 0;
+                    stationStory.variablesState["meds"] = rich ? 3 : 0;
+                    stationStory.variablesState["mist"] = rich ? 2 : 0;
+                    stationStory.variablesState["has_doctor"] = rich;
+                    stationStory.variablesState["has_guard"] = rich;
+                    stationStory.variablesState["has_engineer"] = rich;
+                    stationStory.variablesState["flag_helped_locals"] = rich;
+                    stationStory.variablesState["flag_ghost_note"] = rich;
+                    stationStory.variablesState["flag_line0_key"] = rich;
+                    stationStory.variablesState["flag_met_marcus"] = rich;
+                    stationStory.variablesState["flag_has_cat"] = rich;
+                    stationStory.variablesState["banish_count"] = rich ? 2 : 0;
+                    stationStory.ChoosePathString(k);
+                    stationStory.ContinueMaximally();
+                    if (stationStory.currentChoices.Count == 0 || stationStory.currentChoices.Count > 3)
+                        throw new System.Exception($"[VerifyBatch] StationStories knot {k} (profile={profile}) step 1 has invalid choice count: {stationStory.currentChoices.Count}");
+
                     stationStory.ChooseChoiceIndex(0);
                     stationStory.ContinueMaximally();
-                    if (stationStory.currentChoices.Count != 0)
-                        throw new System.Exception($"[VerifyBatch] StationStories knot {k} did not terminate after step 2!");
+                    if (stationStory.currentChoices.Count > 3)
+                        throw new System.Exception($"[VerifyBatch] StationStories knot {k} (profile={profile}) step 2 has too many choices: {stationStory.currentChoices.Count}");
+                    if (stationStory.currentChoices.Count > 0)
+                    {
+                        stationStory.ChooseChoiceIndex(0);
+                        stationStory.ContinueMaximally();
+                        if (stationStory.currentChoices.Count != 0)
+                            throw new System.Exception($"[VerifyBatch] StationStories knot {k} (profile={profile}) did not terminate after step 2!");
+                    }
                 }
             }
 
             string[] epilogueKnots =
             {
-                "EPILOGUE_ESCAPE_ALL", "EPILOGUE_ESCAPE_TRUE", "EPILOGUE_ESCAPE_EIGHT", "EPILOGUE_LINE0_HIDDEN"
+                "EPILOGUE_ESCAPE_ALL", "EPILOGUE_ESCAPE_TRUE", "EPILOGUE_ESCAPE_EIGHT",
+                "EPILOGUE_LINE0_HIDDEN", "EPILOGUE_AIRLIFT", "EPILOGUE_REPUBLIC", "EPILOGUE_SYMBIOSIS"
             };
             foreach (var k in epilogueKnots)
             {
@@ -143,6 +164,7 @@ namespace LastStation
                     stationStory.variablesState["flag_met_marcus"] = true;
                     stationStory.variablesState["flag_ghost_note"] = true;
                     stationStory.variablesState["flag_line0_key"] = true;
+                    stationStory.variablesState["flag_has_cat"] = true;
                     stationStory.ChoosePathString(k);
                     string txt = stationStory.ContinueMaximally().Trim();
                     if (string.IsNullOrEmpty(txt))
