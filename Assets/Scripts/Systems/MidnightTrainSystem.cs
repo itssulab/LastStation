@@ -132,6 +132,8 @@ namespace LastStation
                     rewardMist = 1
                 });
             }
+
+            SaveSystem.Save(s);
         }
 
         public static bool TryAcceptInvoice(GameState s, int index)

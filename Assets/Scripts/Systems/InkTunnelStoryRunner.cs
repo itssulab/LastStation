@@ -68,6 +68,7 @@ namespace LastStation
                 if (!string.IsNullOrEmpty(pe.inkStateJson))
                 {
                     _activeStory.state.LoadJson(pe.inkStateJson);
+                    _activeStory.variablesState["lang_ko"] = Loc.Current == GameLang.KO;
                     _lastText = _activeStory.currentText ?? "";
                     return true;
                 }

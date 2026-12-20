@@ -244,7 +244,8 @@ namespace LastStation
             CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out dWater, out dContam, out dDisc);
 
             int foodNeed = CalcDailyFoodNeed(s);
-            if (s.food >= foodNeed)
+            int availableFood = s.food + GetBaseWorkerFoodProduction(s);
+            if (availableFood >= foodNeed)
             {
                 if (s.policy == B2Policy.OpenRation) dDisc -= 3f;
                 else if (s.policy == B2Policy.StrictElite) dDisc += 2f;
@@ -472,6 +473,7 @@ namespace LastStation
             AddScadaLog(s, Loc.T(
                 $"[의무실] {r.nameKo} 음압 병상 긴급 격리 수용 (약 소모 0, 역내 오염 확산 차단!).",
                 $"[Infirmary] {r.nameEn} isolated in negative-pressure bed (0 Meds, spore leak stopped!)."));
+            SaveSystem.Save(s);
             return true;
         }
 

@@ -395,11 +395,11 @@ namespace LastStation
                 int col = rowIdx % 2;
                 int row = rowIdx / 2;
                 rowIdx++;
-                if (row >= 5) continue;
+                if (row >= 7) continue;
 
                 float x0 = col * 0.50f;
-                float y1 = 1f - row * 0.195f;
-                float y0 = y1 - 0.175f;
+                float y1 = 1f - row * 0.142f;
+                float y0 = y1 - 0.130f;
 
                 string lbl = $"{(chosen ? Loc.T("[탑승] ", "[Board] ") : "")}{(Loc.Current == GameLang.KO ? r.nameKo : r.nameEn)} ({FacilitySystem.GetRoleName(r.role)})";
                 if (!eligible)
@@ -411,7 +411,7 @@ namespace LastStation
                     else lbl += Loc.T(" [피로]", " [Fatig]");
                 }
 
-                var btn = UITheme.CreateButton(_crewListRoot, $"Crew_{r.id}", lbl, UITheme.BtnNormal, 12);
+                var btn = UITheme.CreateButton(_crewListRoot, $"Crew_{r.id}", lbl, UITheme.BtnNormal, 11);
                 UITheme.SetAnchors(btn.GetComponent<RectTransform>(), x0, y0, x0 + 0.49f, y1, 1f);
                 UITheme.StyleButton(btn, eligible && !hasPendingExp, chosen ? UITheme.BtnPrimary : UITheme.BtnNormal, chosen ? UITheme.ColdCyan : UITheme.BorderLight);
 

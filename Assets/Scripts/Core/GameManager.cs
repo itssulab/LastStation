@@ -170,6 +170,7 @@ namespace LastStation
                 State.residents[i].isFatigued = false;
 
             State.phase = DayPhase.AfternoonExpedition;
+            SaveSystem.Save(State);
             NotifyChanged();
         }
 
@@ -230,6 +231,7 @@ namespace LastStation
         {
             if (State == null || State.phase != DayPhase.AfternoonExpedition) return;
             State.phase = DayPhase.NightPlant;
+            SaveSystem.Save(State);
             NotifyChanged();
         }
 
@@ -272,6 +274,7 @@ namespace LastStation
             else if (floor == 2) State.b2DoctorId = nextId;
             else State.b3EngineerId = nextId;
 
+            SaveSystem.Save(State);
             NotifyChanged();
         }
 
@@ -296,6 +299,7 @@ namespace LastStation
                     break;
                 }
             }
+            SaveSystem.Save(State);
             NotifyChanged();
         }
 

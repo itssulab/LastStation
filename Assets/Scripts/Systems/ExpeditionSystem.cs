@@ -751,6 +751,7 @@ namespace LastStation
                 s.endDescKo = $"Day {s.day}: 모터카 정원 8명만 태우고 44t 방수문을 돌파했습니다. (잔류 인원 {leftBehind}명)";
                 s.endDescEn = $"Day {s.day}: Escaped with 8 aboard the Motorcar. ({leftBehind} left behind at Yanghwa)";
             }
+            SaveSystem.Save(s);
         }
     }
 }

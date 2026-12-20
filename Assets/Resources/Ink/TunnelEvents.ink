@@ -43,7 +43,7 @@ VAR is_retreat = false
 + {not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 소모하여 가스 중화|Safe: Spend 1 Mist to neutralize H2S}]
     ~ delta_mist = delta_mist - 1
     -> h2s_valve_room
-+ {not has_uvc and not has_mist} [{lang_ko:비상 환기: 경유 90L 추가 소모해 양압 돌파|Emergency Purge: Burn +90L Fuel for positive pressure}]
++ {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 추가 소모해 양압 돌파|Emergency Purge: Burn +90L Fuel for positive pressure}]
     ~ delta_fuel = delta_fuel - 90
     -> h2s_valve_room
 + [{lang_ko:강행: 조명 끄고 무환기 고속 돌파 (고보상 · 폭발/부상 위험)|Push: Kill lights and floor it (High loot · Blast/injury risk)}]
@@ -127,7 +127,7 @@ VAR is_retreat = false
 + {not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 분사 후 진압|Safe: Deploy 1 Mist canister to clear swarm}]
     ~ delta_mist = delta_mist - 1
     -> rats_wreck
-+ {not has_uvc and not has_mist} [{lang_ko:비상 환기: 경유 90L 배기가스 역분사 돌파|Emergency: Burn +90L Fuel exhaust purge}]
++ {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 배기가스 역분사 돌파|Emergency: Burn +90L Fuel exhaust purge}]
     ~ delta_fuel = delta_fuel - 90
     -> rats_wreck
 + [{lang_ko:강행: 헤드라이트 점멸·충각 돌파 (+부품 2 · 부상/노출 위험)|Push: Ram straight through (+2 Parts · Scratch/injury risk)}]
@@ -192,7 +192,7 @@ VAR is_retreat = false
 }
 + {has_armor} [{lang_ko:강철 장갑: 장갑 전면 돌파로 위협 무력화 (무소모 · 안전)|Steel Armor: Plow through barricade safely (Free)}]
     -> ambush_aftermath
-+ {not has_armor} [{lang_ko:안전: 경유 120L 바치고 신속 통과|Safe: Pay 120L diesel toll and pass}]
++ {not has_armor and fuel >= 120} [{lang_ko:안전: 경유 120L 바치고 신속 통과|Safe: Pay 120L diesel toll and pass}]
     ~ delta_fuel = delta_fuel - 120
     {lang_ko:
         통행료를 내고 교전 없이 목적지까지 진출했다.
@@ -257,7 +257,7 @@ VAR is_retreat = false
 }
 + {has_cargo} [{lang_ko:화물 적재함: 원격 윈치로 안전 인양 (무소모 · 안전)|Cargo Bay: Winch crates remotely (Free · Safe)}]
     -> shelter_inner
-+ {not has_cargo} [{lang_ko:안전: 경유 90L 들여 인양 크레인 가동|Safe: Spend 90L fuel to run hoist crane}]
++ {not has_cargo and fuel >= 90} [{lang_ko:안전: 경유 90L 들여 인양 크레인 가동|Safe: Spend 90L fuel to run hoist crane}]
     ~ delta_fuel = delta_fuel - 90
     -> shelter_inner
 + [{lang_ko:강행: 균열 천장 아래 수작업 반출 (+경유 200L/+부품 2 · 낙반 위험)|Push: Haul manually under cracked roof (+200L/+2 Parts · Collapse risk)}]
@@ -306,7 +306,7 @@ VAR is_retreat = false
 }
 + {has_drain} [{lang_ko:배수 펌프: 고속 배수하며 안전 돌파 (무소모)|Drain Pump: Pump through cleanly (Free)}]
     -> surge_sump
-+ {not has_drain} [{lang_ko:안전: 경유 110L 보조 양수 우회|Safe: Burn 110L fuel for auxiliary pumping}]
++ {not has_drain and fuel >= 110} [{lang_ko:안전: 경유 110L 보조 양수 우회|Safe: Burn 110L fuel for auxiliary pumping}]
     ~ delta_fuel = delta_fuel - 110
     -> surge_sump
 + [{lang_ko:강행: 침수 궤도 수중 주행 강행 (+경유 150L/+부품 2 · 쇼트/부상 위험)|Push: Drive through rising water (+150L/+2 Parts · Short/injury risk)}]
@@ -359,7 +359,7 @@ VAR is_retreat = false
 + {not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 살포 후 상자 회수|Safe: Sterilize shaft with 1 Mist}]
     ~ delta_mist = delta_mist - 1
     -> ghost_vault
-+ {not has_uvc and not has_mist} [{lang_ko:비상 환기: 경유 90L 양압 분사 후 진입|Emergency Purge: Burn 90L fuel to purge shaft}]
++ {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 양압 분사 후 진입|Emergency Purge: Burn 90L fuel to purge shaft}]
     ~ delta_fuel = delta_fuel - 90
     -> ghost_vault
 + [{lang_ko:강행: 방독면만 믿고 깊숙이 탐색 (+경유 280L/+부품 2 · 50% 감염)|Push: Dive in on filter mask (+280L/+2 Parts · 50% spore risk)}]
@@ -410,7 +410,7 @@ VAR is_retreat = false
 + {has_doctor or has_engineer} [{lang_ko:전문가 우회: 비상 코드를 해제하고 무손실 개방 (+약 2)|Specialist Override: Bypass lock cleanly (+2 Meds)}]
     ~ delta_meds = delta_meds + 2
     -> med_step2
-+ [{lang_ko:전력 점프: 경유 80L로 도어 액추에이터 가동 (+약 1)|Jumpstart: Spend 80L fuel to power actuator (+1 Meds)}]
++ {fuel >= 80} [{lang_ko:전력 점프: 경유 80L로 도어 액추에이터 가동 (+약 1)|Jumpstart: Spend 80L fuel to power actuator (+1 Meds)}]
     ~ delta_fuel = delta_fuel - 80
     ~ delta_meds = delta_meds + 1
     -> med_step2

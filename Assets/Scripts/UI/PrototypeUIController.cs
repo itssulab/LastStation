@@ -552,11 +552,14 @@ namespace LastStation
             int baseDrop = Mathf.Clamp(Mathf.CeilToInt(s.residents.Count * BalanceConfig.MidnightBaseFoodRatio), BalanceConfig.MidnightBaseFoodMin, BalanceConfig.MidnightBaseFoodMax);
             int netFoodBurn = Mathf.Max(1, dailyFood - workerFood - baseDrop);
             int foodDays = s.food / netFoodBurn;
+            bool starveTonight = (s.food + workerFood) < dailyFood;
+            string starveKo = starveTonight ? "  (금일 식량 부족!)" : "";
+            string starveEn = starveTonight ? "  (Starve tonight!)" : "";
 
-            _hudPopText.color = (s.residents.Count > cap || fuelDays <= 1 || foodDays <= 1) ? UITheme.AlertRed : UITheme.WarmAmber;
+            _hudPopText.color = (s.residents.Count > cap || fuelDays <= 1 || foodDays <= 1 || starveTonight) ? UITheme.AlertRed : UITheme.WarmAmber;
             _hudPopText.text = Loc.T(
-                $"인원: {s.residents.Count}/{cap}  |  식량소모: {dailyFood}/일  |  잔여: 경유 ~{fuelDays}일 · 식량 ~{foodDays}일",
-                $"Pop: {s.residents.Count}/{cap}  |  Food: {dailyFood}/d  |  Runway: Fuel ~{fuelDays}d · Food ~{foodDays}d");
+                $"인원: {s.residents.Count}/{cap}  |  식량소모: {dailyFood}/일  |  잔여: 경유 ~{fuelDays}일 · 식량 ~{foodDays}일{starveKo}",
+                $"Pop: {s.residents.Count}/{cap}  |  Food: {dailyFood}/d  |  Runway: Fuel ~{fuelDays}d · Food ~{foodDays}d{starveEn}");
 
             UITheme.SetBarValue(_barWaterFill, s.waterLevel / 100f);
             _barWaterText.text = Loc.T($"수위 {s.waterLevel:0}%", $"Water {s.waterLevel:0}%");
