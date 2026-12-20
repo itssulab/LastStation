@@ -42,6 +42,8 @@ namespace LastStation
                 Mathf.CeilToInt(s.residents.Count * BalanceConfig.MidnightBaseFoodRatio),
                 BalanceConfig.MidnightBaseFoodMin,
                 BalanceConfig.MidnightBaseFoodMax);
+            if (FacilitySystem.HasChip(s, "CHIP_LINE0_TRANSPONDER"))
+                baseFood += 2;
             s.food += baseFood;
             FacilitySystem.AddScadaLog(s, Loc.T(
                 $"[자정 기본 배급] 무인 화차에서 비상 식량 +{baseFood} 하역.",

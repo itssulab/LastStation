@@ -12,15 +12,17 @@ namespace LastStation
         private bool _built;
         private bool _suppressSliderEvents;
 
-        // 2-Click Reset Safety
+        // 2-Click Reset Safety & Difficulty Selection
         private bool _resetArmed;
         private float _resetConfirmTimer;
+        private GameDifficulty _selectedNextDifficulty = GameDifficulty.Standard;
 
         // Top HUD
         private Text _hudDayPhaseText;
         private Text _hudTempText;
         private Text _hudResText;
         private Text _hudPopText;
+        private Button _diffBtn;
         private Text _langBtnText;
         private Button _resetBtn;
         private Image _barWaterFill;
@@ -154,6 +156,7 @@ namespace LastStation
         private GameObject _endModal;
         private Text _endTitleText;
         private Text _endDescText;
+        private Button _endDiffBtn;
         private Button _endRestartBtn;
 
         public void Initialize(GameManager gm)
@@ -256,26 +259,34 @@ namespace LastStation
             // 3 equal-height, horizontally aligned progress bars
             var wRt = new GameObject("WaterBar", typeof(RectTransform)).GetComponent<RectTransform>();
             wRt.SetParent(hud, false);
-            UITheme.SetAnchors(wRt, 0.580f, 0.20f, 0.672f, 0.80f, 0f);
+            UITheme.SetAnchors(wRt, 0.575f, 0.20f, 0.653f, 0.80f, 0f);
             _barWaterFill = UITheme.CreateFilledBar(wRt, "Fill", UITheme.Hex("#0E131A"), UITheme.FloodBlue, out _barWaterText);
 
             var cRt = new GameObject("ContamBar", typeof(RectTransform)).GetComponent<RectTransform>();
             cRt.SetParent(hud, false);
-            UITheme.SetAnchors(cRt, 0.679f, 0.20f, 0.771f, 0.80f, 0f);
+            UITheme.SetAnchors(cRt, 0.659f, 0.20f, 0.737f, 0.80f, 0f);
             _barContamFill = UITheme.CreateFilledBar(cRt, "Fill", UITheme.Hex("#0E131A"), UITheme.Hex("#65A30D"), out _barContamText);
 
             var dRt = new GameObject("DiscBar", typeof(RectTransform)).GetComponent<RectTransform>();
             dRt.SetParent(hud, false);
-            UITheme.SetAnchors(dRt, 0.778f, 0.20f, 0.870f, 0.80f, 0f);
+            UITheme.SetAnchors(dRt, 0.743f, 0.20f, 0.821f, 0.80f, 0f);
             _barDiscFill = UITheme.CreateFilledBar(dRt, "Fill", UITheme.Hex("#0E131A"), UITheme.AlertRed, out _barDiscText);
 
-            var langBtn = UITheme.CreateButton(hud, "LangBtn", "EN", UITheme.BtnNormal, 14);
-            UITheme.SetAnchors(langBtn.GetComponent<RectTransform>(), 0.878f, 0.20f, 0.930f, 0.80f, 0f);
+            _diffBtn = UITheme.CreateButton(hud, "DiffBtn", "", UITheme.BtnNormal, 12);
+            UITheme.SetAnchors(_diffBtn.GetComponent<RectTransform>(), 0.828f, 0.20f, 0.884f, 0.80f, 0f);
+            _diffBtn.onClick.AddListener(() =>
+            {
+                _selectedNextDifficulty = BalanceConfig.NextDifficulty(_selectedNextDifficulty);
+                Refresh();
+            });
+
+            var langBtn = UITheme.CreateButton(hud, "LangBtn", "EN", UITheme.BtnNormal, 13);
+            UITheme.SetAnchors(langBtn.GetComponent<RectTransform>(), 0.890f, 0.20f, 0.936f, 0.80f, 0f);
             _langBtnText = langBtn.GetComponentInChildren<Text>();
             langBtn.onClick.AddListener(() => Loc.Toggle());
 
-            _resetBtn = UITheme.CreateButton(hud, "NewRunBtn", "", UITheme.BtnNormal, 13);
-            UITheme.SetAnchors(_resetBtn.GetComponent<RectTransform>(), 0.935f, 0.20f, 0.992f, 0.80f, 0f);
+            _resetBtn = UITheme.CreateButton(hud, "NewRunBtn", "", UITheme.BtnNormal, 12);
+            UITheme.SetAnchors(_resetBtn.GetComponent<RectTransform>(), 0.942f, 0.20f, 0.994f, 0.80f, 0f);
             _resetBtn.onClick.AddListener(() =>
             {
                 if (!_resetArmed)
@@ -288,7 +299,7 @@ namespace LastStation
                 {
                     _resetArmed = false;
                     SaveSystem.DeleteSave();
-                    _gm.StartNewRun();
+                    _gm.StartNewRun(null, _selectedNextDifficulty);
                 }
             });
         }
@@ -532,7 +543,8 @@ namespace LastStation
             // Top HUD
             int temp = FacilitySystem.GetSurfaceTemp(s);
             string phaseStr = GetPhaseLabel(s.phase);
-            _hudDayPhaseText.text = $"DAY {s.day}  |  {phaseStr}";
+            string runDiffTag = BalanceConfig.GetDifficultyLabel(s.difficulty);
+            _hudDayPhaseText.text = $"DAY {s.day} [{runDiffTag}] | {phaseStr}";
             _hudTempText.color = temp <= -70 ? UITheme.AlertRed : UITheme.ColdCyan;
             _hudTempText.text = Loc.T($"지상 기온: {temp}°C", $"Surface: {temp}C") +
                                 (s.activeCrisis != CrisisType.None ? $"  [{s.activeCrisis}]" : "");
@@ -550,6 +562,7 @@ namespace LastStation
             int dailyFood = FacilitySystem.CalcDailyFoodNeed(s);
             int workerFood = FacilitySystem.GetBaseWorkerFoodProduction(s);
             int baseDrop = Mathf.Clamp(Mathf.CeilToInt(s.residents.Count * BalanceConfig.MidnightBaseFoodRatio), BalanceConfig.MidnightBaseFoodMin, BalanceConfig.MidnightBaseFoodMax);
+            if (FacilitySystem.HasChip(s, "CHIP_LINE0_TRANSPONDER")) baseDrop += 2;
             int netFoodBurn = Mathf.Max(1, dailyFood - workerFood - baseDrop);
             int foodDays = s.food / netFoodBurn;
             bool starveTonight = (s.food + workerFood) < dailyFood;
@@ -567,6 +580,17 @@ namespace LastStation
             _barContamText.text = Loc.T($"포자 {s.contamination:0}%", $"Spore {s.contamination:0}%");
             UITheme.SetBarValue(_barDiscFill, s.discontent / 100f);
             _barDiscText.text = Loc.T($"불만 {s.discontent:0}%", $"Disc {s.discontent:0}%");
+
+            Color diffBg = _selectedNextDifficulty == GameDifficulty.Hardcore
+                ? UITheme.BtnDanger
+                : (_selectedNextDifficulty == GameDifficulty.Relief ? UITheme.BtnSuccess : UITheme.BtnNormal);
+            Color? diffBorder = _selectedNextDifficulty == GameDifficulty.Hardcore
+                ? UITheme.AlertRed
+                : (_selectedNextDifficulty == GameDifficulty.Relief ? UITheme.SporeGreen : (Color?)null);
+            _diffBtn.GetComponentInChildren<Text>().text = Loc.T(
+                $"난이도\n{BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}",
+                $"Mode\n{BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}");
+            UITheme.StyleButton(_diffBtn, true, diffBg, diffBorder);
 
             _langBtnText.text = Loc.Current == GameLang.KO ? "EN" : "한국어";
             RefreshResetBtnVisual();
@@ -669,7 +693,10 @@ namespace LastStation
             _b2TreatBtn.GetComponentInChildren<Text>().text = Loc.T($"항진균제 즉시완치 (보유 {s.meds})", $"Instant Cure (-1 Meds / {s.meds})");
             UITheme.StyleButton(_b2TreatBtn, canMeds, UITheme.BtnSuccess, UITheme.SporeGreen);
 
-            _b2BanishBtn.GetComponentInChildren<Text>().text = Loc.T("감염·격리자 추방 (약 0 / 불만+12)", "Banish Sick (0 Meds / +12% Disc)");
+            float banishPen = FacilitySystem.HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
+            _b2BanishBtn.GetComponentInChildren<Text>().text = Loc.T(
+                $"감염·격리자 추방 (약 0 / 불만+{banishPen:0})",
+                $"Banish Sick (0 Meds / +{banishPen:0}% Disc)");
             UITheme.StyleButton(_b2BanishBtn, hasBanishTarget, UITheme.BtnDanger, UITheme.AlertRed);
 
             // B3 Floor
@@ -790,13 +817,27 @@ namespace LastStation
             _chipHdr.text = Loc.T("[관제 프로토콜 칩]", "[CONTROL PROTOCOL CHIPS]");
             _scadaLogText.text = string.Join("\n", s.scadaLogs);
             _radioLogText.text = string.Join("\n", s.radioLogs);
-            var chipNames = new List<string>();
-            for (int i = 0; i < s.unlockedChips.Count; i++)
+            var chipLines = new List<string>();
+            if (s.unlockedChips.Count <= 4)
             {
-                var c = ContentDatabase.GetChip(s.unlockedChips[i]);
-                if (c != null) chipNames.Add($"• {(Loc.Current == GameLang.KO ? c.nameKo : c.nameEn)}: {(Loc.Current == GameLang.KO ? c.descKo : c.descEn)}");
+                for (int i = 0; i < s.unlockedChips.Count; i++)
+                {
+                    var c = ContentDatabase.GetChip(s.unlockedChips[i]);
+                    if (c != null) chipLines.Add($"• {(Loc.Current == GameLang.KO ? c.nameKo : c.nameEn)}: {(Loc.Current == GameLang.KO ? c.descKo : c.descEn)}");
+                }
             }
-            _chipsText.text = chipNames.Count > 0 ? string.Join("\n", chipNames) : Loc.T("없음 (자정 열차로 해금)", "None yet (Unlock via Midnight Train)");
+            else
+            {
+                for (int i = 0; i < s.unlockedChips.Count; i += 2)
+                {
+                    var c1 = ContentDatabase.GetChip(s.unlockedChips[i]);
+                    var c2 = (i + 1 < s.unlockedChips.Count) ? ContentDatabase.GetChip(s.unlockedChips[i + 1]) : null;
+                    string n1 = c1 != null ? $"• {(Loc.Current == GameLang.KO ? c1.nameKo : c1.nameEn)}" : "";
+                    string n2 = c2 != null ? $"   • {(Loc.Current == GameLang.KO ? c2.nameKo : c2.nameEn)}" : "";
+                    chipLines.Add(n1 + n2);
+                }
+            }
+            _chipsText.text = chipLines.Count > 0 ? string.Join("\n", chipLines) : Loc.T("없음 (자정 열차로 해금)", "None yet (Unlock via Midnight Train)");
 
             // Update Cross-Section Pixel Dioramas!
             _diorama.RefreshAll(s);
@@ -823,6 +864,10 @@ namespace LastStation
                 _endTitleText.color = s.phase == DayPhase.Victory ? UITheme.SporeGreen : UITheme.AlertRed;
                 _endTitleText.text = Loc.T(s.endTitleKo, s.endTitleEn);
                 _endDescText.text = Loc.T(s.endDescKo, s.endDescEn);
+                _endDiffBtn.GetComponentInChildren<Text>().text = Loc.T(
+                    $"다음 런 난이도: {BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}",
+                    $"Next Difficulty: {BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}");
+                UITheme.StyleButton(_endDiffBtn, true, diffBg, diffBorder);
                 _endRestartBtn.GetComponentInChildren<Text>().text = Loc.T("새 런 시작", "Start New Run");
                 UITheme.StyleButton(_endRestartBtn, true, UITheme.BtnPrimary, UITheme.ColdCyan);
             }

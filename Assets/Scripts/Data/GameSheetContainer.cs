@@ -156,6 +156,7 @@ namespace LastStation
             BalanceConfig.SecondTripPartsCost = GetInt("SecondTripPartsCost", BalanceConfig.SecondTripPartsCost);
             BalanceConfig.ExpeditionPushInjuryDays = GetInt("ExpeditionPushInjuryDays", BalanceConfig.ExpeditionPushInjuryDays);
             BalanceConfig.RaiderSortieInjuryDays = GetInt("RaiderSortieInjuryDays", BalanceConfig.RaiderSortieInjuryDays);
+            BalanceConfig.CaptureStandardSnapshot();
         }
     }
 }

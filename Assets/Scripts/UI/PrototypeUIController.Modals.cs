@@ -118,12 +118,20 @@ namespace LastStation
             _endDescText = UITheme.CreateText(box, "Desc", "", 18, TextAnchor.MiddleCenter, UITheme.TextLight);
             UITheme.SetAnchors(_endDescText.rectTransform, 0.06f, 0.30f, 0.94f, 0.62f);
 
+            _endDiffBtn = UITheme.CreateButton(box, "EndDiffBtn", "", UITheme.BtnNormal, 16);
+            UITheme.SetAnchors(_endDiffBtn.GetComponent<RectTransform>(), 0.08f, 0.08f, 0.48f, 0.24f, 4f);
+            _endDiffBtn.onClick.AddListener(() =>
+            {
+                _selectedNextDifficulty = BalanceConfig.NextDifficulty(_selectedNextDifficulty);
+                Refresh();
+            });
+
             _endRestartBtn = UITheme.CreateButton(box, "RestartBtn", "", UITheme.BtnPrimary, 18);
-            UITheme.SetAnchors(_endRestartBtn.GetComponent<RectTransform>(), 0.25f, 0.08f, 0.75f, 0.24f, 4f);
+            UITheme.SetAnchors(_endRestartBtn.GetComponent<RectTransform>(), 0.52f, 0.08f, 0.92f, 0.24f, 4f);
             _endRestartBtn.onClick.AddListener(() =>
             {
                 SaveSystem.DeleteSave();
-                _gm.StartNewRun();
+                _gm.StartNewRun(null, _selectedNextDifficulty);
             });
 
             _endModal.SetActive(false);

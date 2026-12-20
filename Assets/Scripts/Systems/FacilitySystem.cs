@@ -92,7 +92,10 @@ namespace LastStation
         public static int GetBaseWorkerFoodProduction(GameState s)
         {
             int workers = GetActiveBaseWorkers(s);
-            return BalanceConfig.WorkersPerFoodProduced > 0 ? workers / BalanceConfig.WorkersPerFoodProduced : 0;
+            int per = HasChip(s, "CHIP_HYDRO_LED")
+                ? Mathf.Max(1, BalanceConfig.WorkersPerFoodProduced - 1)
+                : BalanceConfig.WorkersPerFoodProduced;
+            return per > 0 ? workers / per : 0;
         }
 
         public static bool IsGuardActiveAtB1(GameState s)
@@ -176,6 +179,7 @@ namespace LastStation
             float plantFactor = s.b3PlantLv == 1 ? 1.0f : (s.b3PlantLv == 2 ? 0.78f : 0.60f);
             float pu = (23.0f + cappedDay * 0.45f) * plantFactor;
             if (s.activeCrisis == CrisisType.GroundwaterSurge) pu *= 1.55f;
+            if (HasChip(s, "CHIP_SUMP_INVERTER")) pu *= 0.80f;
             return pu;
         }
 
@@ -242,6 +246,7 @@ namespace LastStation
             float effHeat = Mathf.Clamp(s.heatRatio * scale, 0f, 1.2f);
 
             CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out dWater, out dContam, out dDisc);
+            if (HasChip(s, "CHIP_SUMP_INVERTER")) dWater -= 1.5f;
 
             int foodNeed = CalcDailyFoodNeed(s);
             int availableFood = s.food + GetBaseWorkerFoodProduction(s);
@@ -250,6 +255,7 @@ namespace LastStation
                 if (s.policy == B2Policy.OpenRation) dDisc -= 3f;
                 else if (s.policy == B2Policy.StrictElite) dDisc += 2f;
                 else dDisc -= 1f;
+                if (HasChip(s, "CHIP_MORALE_PA")) dDisc -= 2f;
             }
             else
             {
@@ -289,6 +295,7 @@ namespace LastStation
             float effHeat = Mathf.Clamp(s.heatRatio * scale, 0f, 1.2f);
 
             CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out float dWater, out float dContam, out float dDisc);
+            if (HasChip(s, "CHIP_SUMP_INVERTER")) dWater -= 1.5f;
             s.waterLevel += dWater;
             s.contamination += dContam;
             s.discontent += dDisc;
@@ -323,6 +330,7 @@ namespace LastStation
                 if (s.policy == B2Policy.OpenRation) s.discontent -= 3f;
                 else if (s.policy == B2Policy.StrictElite) s.discontent += 2f;
                 else s.discontent -= 1f;
+                if (HasChip(s, "CHIP_MORALE_PA")) s.discontent -= 2f;
             }
             else
             {
@@ -350,7 +358,7 @@ namespace LastStation
                 if (r.isOnExpedition) continue;
                 if (r.injuryDaysLeft > 0)
                 {
-                    int healStep = docActive ? 2 : 1;
+                    int healStep = (docActive ? 2 : 1) + (HasChip(s, "CHIP_TRAUMA_KIT") ? 1 : 0);
                     r.injuryDaysLeft = Mathf.Max(0, r.injuryDaysLeft - healStep);
                     if (r.injuryDaysLeft == 0)
                     {
@@ -507,10 +515,11 @@ namespace LastStation
 
             ClearFloorSlotsFor(s, r.id);
             s.residents.Remove(r);
-            s.discontent = Mathf.Min(100f, s.discontent + 12f);
+            float pen = HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
+            s.discontent = Mathf.Min(100f, s.discontent + pen);
             AddScadaLog(s, Loc.T(
-                $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (약 소모 0, 불만 +12%).",
-                $"[Banished] {r.nameEn} expelled from station (0 Meds, +12% Discontent)."));
+                $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (약 소모 0, 불만 +{pen:0}%).",
+                $"[Banished] {r.nameEn} expelled from station (0 Meds, +{pen:0}% Discontent)."));
             CheckGameOver(s);
             SaveSystem.Save(s);
             return true;

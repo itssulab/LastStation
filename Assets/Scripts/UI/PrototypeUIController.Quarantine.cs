@@ -177,8 +177,10 @@ namespace LastStation
                 UITheme.StyleButton(_qBtnRaiderDefend, true, defNow >= c.raidPower ? UITheme.BtnPrimary : UITheme.BtnNormal, defNow >= c.raidPower ? UITheme.ColdCyan : UITheme.BorderLight);
 
                 bool canBribe = QuarantineSystem.CanBribeRaiders(s);
-                string bribeCostKo = s.fuel >= BalanceConfig.RaiderBribeFuel ? $"경유 {BalanceConfig.RaiderBribeFuel}L" : $"식량 {BalanceConfig.RaiderBribeFood}";
-                string bribeCostEn = s.fuel >= BalanceConfig.RaiderBribeFuel ? $"{BalanceConfig.RaiderBribeFuel}L Fuel" : $"{BalanceConfig.RaiderBribeFood} Food";
+                int bribeFuel = QuarantineSystem.GetRaiderBribeFuel(s);
+                int bribeFood = QuarantineSystem.GetRaiderBribeFood(s);
+                string bribeCostKo = s.fuel >= bribeFuel ? $"경유 {bribeFuel}L" : $"식량 {bribeFood}";
+                string bribeCostEn = s.fuel >= bribeFuel ? $"{bribeFuel}L Fuel" : $"{bribeFood} Food";
                 _qBtnRaiderBribe.GetComponentInChildren<Text>().text = canBribe
                     ? Loc.T($"협상 타결 ({bribeCostKo})\n무혈 철수 · 불만+{BalanceConfig.RaiderBribeDiscontent:0}", $"Bribe ({bribeCostEn})\nSafe · +{BalanceConfig.RaiderBribeDiscontent:0}% Disc")
                     : Loc.T("협상 불가\n(경유/식량 부족)", "Cannot Bribe\n(Need Fuel/Food)");

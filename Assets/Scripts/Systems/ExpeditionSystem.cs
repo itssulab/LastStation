@@ -65,6 +65,8 @@ namespace LastStation
             // Always calculate fuel cost, parts cost & distance first so UI displays accurate numbers even in Inspect Mode!
             int openSegFuel = FacilitySystem.HasChip(s, "CHIP_FAST_RAIL") ? 14 : 22;
             int cost = GetOperationCost(so.nodeType);
+            if (FacilitySystem.HasChip(s, "CHIP_DIESEL_ADDITIVE"))
+                cost = Mathf.RoundToInt(cost * 0.75f);
             int unopened = 0;
             bool flooded = false;
 
@@ -83,7 +85,8 @@ namespace LastStation
             bool hasDrain = FacilitySystem.HasEquippedModule(s, MotorcarModule.DrainPump);
             if (flooded && !hasDrain)
             {
-                cost += 80; // Softlock prevention: passable with penalty
+                int floodExtraFuel = FacilitySystem.HasChip(s, "CHIP_FLOOD_BYPASS") ? 35 : 80;
+                cost += floodExtraFuel; // Softlock prevention: passable with penalty
                 res.missingDrainPenalty = true;
             }
             res.includesFloodedStation = flooded;
@@ -449,13 +452,13 @@ namespace LastStation
             if (so.nodeType == StationNodeType.Major)
                 dim = visits == 0 ? 1.0f : (visits == 1 ? 0.65f : 0.45f);
             else
-                dim = visits == 0 ? 1.0f : 0.20f;
+                dim = visits == 0 ? 1.0f : (FacilitySystem.HasChip(s, "CHIP_AUTO_RECYCLE") ? 0.35f : 0.20f);
 
             float crewBonus = 1.0f + Mathf.Max(0, pe.crewIds.Count - 1) * 0.08f + engineers * 0.05f;
             float policyBonus = s.policy == B2Policy.StrictElite ? 1.15f : 1.0f;
             float cargoBonus = FacilitySystem.HasEquippedModule(s, MotorcarModule.CargoBay) ? 1.40f : 1.0f;
             float motorBonus = 1.0f + (s.motorcarLv - 1) * 0.10f;
-            float floodMult = pe.missingDrainPenalty ? 0.50f : 1.0f;
+            float floodMult = pe.missingDrainPenalty ? (FacilitySystem.HasChip(s, "CHIP_FLOOD_BYPASS") ? 0.75f : 0.50f) : 1.0f;
             float manualMult = pe.isManualSalvage ? BalanceConfig.ManualSalvageLootScale : 1.0f;
 
             if (pe.missingDrainPenalty)
@@ -648,13 +651,13 @@ namespace LastStation
 
             float dim = so.nodeType == StationNodeType.Major
                 ? (visits == 0 ? 1.0f : (visits == 1 ? 0.65f : 0.45f))
-                : (visits == 0 ? 1.0f : 0.20f);
+                : (visits == 0 ? 1.0f : (FacilitySystem.HasChip(s, "CHIP_AUTO_RECYCLE") ? 0.35f : 0.20f));
 
             float crewBonus = 1.0f + Mathf.Max(0, pe.crewIds.Count - 1) * 0.08f + engineers * 0.05f;
             float policyBonus = s.policy == B2Policy.StrictElite ? 1.15f : 1.0f;
             float cargoBonus = FacilitySystem.HasEquippedModule(s, MotorcarModule.CargoBay) ? 1.40f : 1.0f;
             float motorBonus = 1.0f + (s.motorcarLv - 1) * 0.10f;
-            float floodMult = pe.missingDrainPenalty ? 0.50f : 1.0f;
+            float floodMult = pe.missingDrainPenalty ? (FacilitySystem.HasChip(s, "CHIP_FLOOD_BYPASS") ? 0.75f : 0.50f) : 1.0f;
             float manualMult = pe.isManualSalvage ? BalanceConfig.ManualSalvageLootScale : 1.0f;
 
             bool crewExposed = outcome.crewExposed;

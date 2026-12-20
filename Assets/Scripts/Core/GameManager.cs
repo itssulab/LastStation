@@ -42,6 +42,7 @@ namespace LastStation
             if (loaded != null && loaded.residents != null && loaded.residents.Count > 0 && loaded.stations != null && loaded.stations.Count == 19)
             {
                 if (loaded.pendingExpedition == null) loaded.pendingExpedition = new PendingExpeditionData();
+                BalanceConfig.ApplyDifficulty(loaded.difficulty);
                 State = loaded;
                 NotifyChanged();
             }
@@ -51,25 +52,28 @@ namespace LastStation
             }
         }
 
-        public void StartNewRun(int? customSeed = null)
+        public void StartNewRun(int? customSeed = null, GameDifficulty difficulty = GameDifficulty.Standard)
         {
             ContentDatabase.EnsureInit();
+            BalanceConfig.ApplyDifficulty(difficulty);
+            BalanceConfig.GetStartingResources(difficulty, out int startFuel, out int startFood, out int startMeds, out int startParts, out int startMist);
             int seed = customSeed ?? Guid.NewGuid().GetHashCode();
             var rng = new System.Random(seed);
 
             var s = new GameState
             {
                 saveVersion = SaveSystem.CurrentSaveVersion,
+                difficulty = difficulty,
                 seed = seed,
                 day = 1,
                 phase = DayPhase.MorningGate,
                 expeditionDoneToday = false,
-                fuel = 3000,
+                fuel = startFuel,
                 maxFuel = 30000,
-                food = 32,
-                meds = 2,
-                parts = 2,
-                mist = 2,
+                food = startFood,
+                meds = startMeds,
+                parts = startParts,
+                mist = startMist,
                 waterLevel = 10f,
                 contamination = 5f,
                 discontent = 10f,

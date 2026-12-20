@@ -8,7 +8,7 @@ FoodPerPersonNormal,1.5,Daily food per resident (Default / StrictElite)
 FoodPerPersonOpenRation,1.2,Daily food per resident (OpenRation)
 MidnightBaseFoodRatio,0.65,Midnight train base food drop ratio per resident
 MidnightBaseFoodMin,3,Minimum base food drop at midnight
-MidnightBaseFoodMax,7,Maximum base food drop at midnight
+MidnightBaseFoodMax,8,Maximum base food drop at midnight
 WorkerFuelReductionPerPerson,0.015,Fuel discount per active base worker
 MaxWorkerFuelReduction,0.12,Max fuel discount from active base workers
 WorkerDefenseBonusPerPerson,4,B1 defense bonus per active base worker

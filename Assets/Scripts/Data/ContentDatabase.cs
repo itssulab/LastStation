@@ -400,6 +400,26 @@ namespace LastStation
                 "이미 개통한 선로 통과 경유 소모 22L -> 14L.", "Cuts opened-segment transit diesel cost from 22L to 14L.");
             AddChip("CHIP_STRICT_GATE", "고압 개찰구 차단 칩", "High-Voltage Gate Chip",
                 "B1 약탈 방어력 +20 및 야간 포자 자연 정화 +2.", "+20 B1 raid defense and +2 extra daily spore purge.");
+            AddChip("CHIP_HYDRO_LED", "B2 수경 LED 증설 칩", "B2 Hydro-LED Chip",
+                "B2 자급 식량 생산 인원 기준 3명->2명당 +1 식량.", "Lowers B2 worker food production threshold from 3 to 2 workers per +1 Food.");
+            AddChip("CHIP_SUMP_INVERTER", "인버터 배수 펌프 칩", "Sump Inverter Chip",
+                "배수 전력 수요 -20% 및 야간 수위 자연 하강 -1.5% 추가.", "Cuts pump power demand by 20% and adds -1.5% nightly water drain.");
+            AddChip("CHIP_THERMAL_SCAN", "적외선 포자 분광 칩", "IR Spore Specter Chip",
+                "B1 방폭셔터 Lv.1에서도 정밀 검역 스캔 즉시 활성화.", "Enables Precision Quarantine Scan even at B1 Blast Door Lv.1.");
+            AddChip("CHIP_DIESEL_ADDITIVE", "극저온 경유 첨가제 칩", "Cryo-Diesel Additive Chip",
+                "모터카 원정 기본 작전 연료 소모 -25% 영구 절감.", "Permanently reduces expedition operation fuel cost by 25%.");
+            AddChip("CHIP_AUTO_RECYCLE", "폐자재 분해 회수 칩", "Salvage Recycler Chip",
+                "개통된 일반 역 재방문 시 보상 하한 20%->35% 상향.", "Raises repeat-visit Minor station loot floor from 20% to 35%.");
+            AddChip("CHIP_MORALE_PA", "역내 안내방송 복구 칩", "PA Broadcast Chip",
+                "식량 충족 시 매일 불만도 추가 -2% 회복 및 추방 페널티 12%->8%.", "Extra -2% daily Discontent when fed and cuts banish penalty from 12% to 8%.");
+            AddChip("CHIP_TRAUMA_KIT", "자동 제세동 의무 칩", "Trauma Auto-Kit Chip",
+                "부상 회복 속도 +1일/밤 및 기습 요격 부상 확률 -15%.", "+1 faster nightly injury recovery and -15% Counter-Sortie injury chance.");
+            AddChip("CHIP_FLOOD_BYPASS", "임시 차수 바이패스 칩", "Flood Bypass Chip",
+                "배수 펌프 없이 침수 역 통과 시 추가 경유 80L->35L 및 보상 50%->75%.", "Cuts flooded-track penalty without Drain Pump to +35L fuel and 75% haul.");
+            AddChip("CHIP_TRADE_DECODER", "교역 암호 해독 칩", "Trade Cipher Chip",
+                "외부 교역단 수령 자원 +25% 증가 및 약탈 협상 비용 -25%.", "Grants +25% trader payouts and -25% raider bribe costs.");
+            AddChip("CHIP_LINE0_TRANSPONDER", "제0노선 응답기 칩", "Line 0 Transponder Chip",
+                "자정 화차 기본 식량 +2 추가 및 제0노선 이상현상 감지율 2배.", "Adds +2 Midnight Train base food and doubles Line 0 anomaly echo rate.");
         }
 
         private static void AddChip(string id, string ko, string en, string dKo, string dEn)

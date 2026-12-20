@@ -120,6 +120,7 @@ namespace LastStation
     public class GameState
     {
         public int saveVersion = SaveSystem.CurrentSaveVersion;
+        public GameDifficulty difficulty = GameDifficulty.Standard;
         public int seed;
         public uint rngState;
         public int day = 1;

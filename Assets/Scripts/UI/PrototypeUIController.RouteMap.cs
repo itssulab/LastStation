@@ -438,8 +438,11 @@ namespace LastStation
             var selRt = FacilitySystem.FindStationRuntime(s, _selectedStationId);
             var eval = ExpeditionSystem.EvaluateRoute(s, _selectedStationId);
 
+            bool hasFloodBypass = FacilitySystem.HasChip(s, "CHIP_FLOOD_BYPASS");
             string floodDesc = selRt != null && selRt.floodTimer == 0
-                ? Loc.T("침수 구역 (배수 모듈 미장착 시 +80L/보상50%)", "Flooded (+80L/50% haul without Drain Module)")
+                ? (hasFloodBypass
+                    ? Loc.T("침수 구역 (바이패스 칩: 배수 모듈 없이 +35L/보상75%)", "Flooded (Bypass Chip: +35L/75% haul without Drain)")
+                    : Loc.T("침수 구역 (배수 모듈 미장착 시 +80L/보상50%)", "Flooded (+80L/50% haul without Drain Module)"))
                 : (selRt != null && selRt.floodTimer > 0 ? Loc.T($"비상발전기 잔여: {selRt.floodTimer}일", $"Flood timer: D-{selRt.floodTimer}") : Loc.T("침수 안전", "Flood Safe"));
             string specDesc = selRt != null && selRt.trappedSpecialist != SpecialistRole.None && !selRt.specialistRescued
                 ? Loc.T($"고립 전문가: {FacilitySystem.GetRoleName(selRt.trappedSpecialist)}", $"Trapped: {selRt.trappedSpecialist}")

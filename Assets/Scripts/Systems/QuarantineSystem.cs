@@ -465,7 +465,7 @@ namespace LastStation
 
         private static string GetScanText(GameState s, bool actuallyInfected, bool suspicious, bool ko)
         {
-            bool highPrecision = s.b1DoorLv >= 2 || FacilitySystem.IsDoctorActiveAtB2(s);
+            bool highPrecision = s.b1DoorLv >= 2 || FacilitySystem.IsDoctorActiveAtB2(s) || FacilitySystem.HasChip(s, "CHIP_THERMAL_SCAN");
             if (highPrecision)
             {
                 if (actuallyInfected)
@@ -491,9 +491,23 @@ namespace LastStation
             return def;
         }
 
+        public static int GetRaiderBribeFuel(GameState s)
+        {
+            return FacilitySystem.HasChip(s, "CHIP_TRADE_DECODER")
+                ? Mathf.RoundToInt(BalanceConfig.RaiderBribeFuel * 0.75f)
+                : BalanceConfig.RaiderBribeFuel;
+        }
+
+        public static int GetRaiderBribeFood(GameState s)
+        {
+            return FacilitySystem.HasChip(s, "CHIP_TRADE_DECODER")
+                ? Mathf.RoundToInt(BalanceConfig.RaiderBribeFood * 0.75f)
+                : BalanceConfig.RaiderBribeFood;
+        }
+
         public static bool CanBribeRaiders(GameState s)
         {
-            return s != null && (s.fuel >= BalanceConfig.RaiderBribeFuel || s.food >= BalanceConfig.RaiderBribeFood);
+            return s != null && (s.fuel >= GetRaiderBribeFuel(s) || s.food >= GetRaiderBribeFood(s));
         }
 
         public static void ResolveSurvivorChoice(GameState s, GateContactData c, int choice)
@@ -598,21 +612,23 @@ namespace LastStation
             // choice: 0 = Hold Shutter, 1 = Bribe/Negotiate, 2 = Counter-Sortie (+30 Def, injury risk)
             if (choice == 1)
             {
-                if (s.fuel >= BalanceConfig.RaiderBribeFuel)
+                int bribeFuel = GetRaiderBribeFuel(s);
+                int bribeFood = GetRaiderBribeFood(s);
+                if (s.fuel >= bribeFuel)
                 {
-                    s.fuel -= BalanceConfig.RaiderBribeFuel;
+                    s.fuel -= bribeFuel;
                     s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
                     FacilitySystem.AddScadaLog(s, Loc.T(
-                        $"[협상 타결] 약탈단에게 경유 {BalanceConfig.RaiderBribeFuel}L를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
-                        $"[Negotiated] Paid raiders {BalanceConfig.RaiderBribeFuel}L Fuel to stand down. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
+                        $"[협상 타결] 약탈단에게 경유 {bribeFuel}L를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
+                        $"[Negotiated] Paid raiders {bribeFuel}L Fuel to stand down. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
                 }
-                else if (s.food >= BalanceConfig.RaiderBribeFood)
+                else if (s.food >= bribeFood)
                 {
-                    s.food -= BalanceConfig.RaiderBribeFood;
+                    s.food -= bribeFood;
                     s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
                     FacilitySystem.AddScadaLog(s, Loc.T(
-                        $"[협상 타결] 약탈단에게 식량 {BalanceConfig.RaiderBribeFood}개를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
-                        $"[Negotiated] Paid raiders {BalanceConfig.RaiderBribeFood} Food to withdraw. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
+                        $"[협상 타결] 약탈단에게 식량 {bribeFood}개를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
+                        $"[Negotiated] Paid raiders {bribeFood} Food to withdraw. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
                 }
                 else
                 {
@@ -638,7 +654,8 @@ namespace LastStation
                 if (sortieDef >= c.raidPower)
                 {
                     s.parts += BalanceConfig.RaiderSortieSalvageParts;
-                    bool injured = chosen != null && GameRng.NextInt(s, 100) < BalanceConfig.RaiderSortieWinInjuryChancePct;
+                    int injPct = Mathf.Max(5, BalanceConfig.RaiderSortieWinInjuryChancePct - (FacilitySystem.HasChip(s, "CHIP_TRAUMA_KIT") ? 15 : 0));
+                    bool injured = chosen != null && GameRng.NextInt(s, 100) < injPct;
                     if (injured)
                     {
                         FacilitySystem.ClearFloorSlotsFor(s, chosen.id);
@@ -718,8 +735,13 @@ namespace LastStation
             if (accept && HasResource(s, c.giveType, c.giveAmount))
             {
                 ModifyResource(s, c.giveType, -c.giveAmount);
-                ModifyResource(s, c.receiveType, c.receiveAmount);
-                FacilitySystem.AddScadaLog(s, Loc.T($"[교역 성사] {c.scanClueKo}", $"[Trade] {c.scanClueEn}"));
+                int recv = FacilitySystem.HasChip(s, "CHIP_TRADE_DECODER")
+                    ? Mathf.CeilToInt(c.receiveAmount * 1.25f)
+                    : c.receiveAmount;
+                ModifyResource(s, c.receiveType, recv);
+                string bonusKo = recv > c.receiveAmount ? $" (암호 해독 +{recv - c.receiveAmount})" : "";
+                string bonusEn = recv > c.receiveAmount ? $" (Cipher +{recv - c.receiveAmount})" : "";
+                FacilitySystem.AddScadaLog(s, Loc.T($"[교역 성사] {c.scanClueKo}{bonusKo}", $"[Trade] {c.scanClueEn}{bonusEn}"));
             }
             else
             {

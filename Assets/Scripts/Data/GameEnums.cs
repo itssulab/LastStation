@@ -77,4 +77,11 @@ namespace LastStation
         GroundwaterSurge,
         HeavyRaiderWave
     }
+
+    public enum GameDifficulty
+    {
+        Standard = 0, // 표준 (기존 밸런스 — 구 세이브 기본값 호환)
+        Relief = 1,   // 관제 입문
+        Hardcore = 2  // 영하 60°C 극한
+    }
 }
