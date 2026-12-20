@@ -23,6 +23,7 @@ namespace LastStation
                 int idx = i;
                 float xMin = 0.03f + i * 0.32f;
                 var card = UITheme.CreatePanel(box, $"Invoice_{i}", UITheme.PanelSlate, true);
+                _invoiceCardImgs.Add(card.GetComponent<Image>());
                 UITheme.SetAnchors(card, xMin, 0.24f, xMin + 0.30f, 0.74f);
                 UITheme.GetOrAddBorder(card, UITheme.BorderLight, 1f);
 
@@ -171,6 +172,9 @@ namespace LastStation
                 _invoiceTexts[i].text = (inv.isAnomalyMystery ? Loc.T("[규격 외 요청]\n", "[ANOMALY REQUEST]\n") : Loc.T($"[청구 송장 {inv.slotCode}]\n", $"[Invoice {inv.slotCode}]\n")) +
                                         Loc.T($"적재 비용: -{costStr}\n\n{retStr}", $"Load Cost: -{costStr}\n\n{retStr}");
 
+                if (i < _invoiceCardImgs.Count)
+                    UIVisualPolish.ApplyLine0Glitch(_invoiceCardImgs[i], inv.isAnomalyMystery);
+
                 bool canPay = !inv.acceptedTonight && QuarantineSystem.HasResource(s, inv.costType, inv.costAmount);
                 _invoiceBtns[i].GetComponentInChildren<Text>().text = inv.acceptedTonight
                     ? Loc.T("적재 완료 (내일 도착)", "Loaded (Due Tomorrow)")
@@ -180,6 +184,7 @@ namespace LastStation
 
             bool showLine0 = MidnightTrainSystem.IsLine0EndingUnlocked(s);
             _trainLine0EndingBtn.gameObject.SetActive(showLine0);
+            UIVisualPolish.ApplyLine0Glitch(_trainLine0EndingBtn.GetComponent<Image>(), showLine0);
             if (showLine0)
             {
                 int line0Cost = MidnightTrainSystem.GetLine0EndingFuelCost(s);

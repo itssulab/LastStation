@@ -51,7 +51,6 @@ namespace LastStation
         public string scanClueEn;
         public string cargoSummaryKo;
         public string cargoSummaryEn;
-        public int trueInfectionChancePct;
         public bool isGroup;
         public int groupSize = 1;
         public bool hasSingleFeverMember;
@@ -160,7 +159,6 @@ namespace LastStation
 
         public bool pendingReturningSuspect;
         public string pendingSuspectResidentId;
-        public bool radioMidgameHintShown;
         public int line0AnomalyCount;
 
         public CrisisType activeCrisis = CrisisType.None;

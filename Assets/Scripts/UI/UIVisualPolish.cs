@@ -164,6 +164,158 @@ namespace LastStation
         }
 
         /// <summary>
+        /// Smoothly tweens a filled gauge bar's fillAmount using LitMotion.
+        /// </summary>
+        public static void AnimateBarFill(Image fillImg, float targetRatio01)
+        {
+            if (fillImg == null) return;
+            float target = targetRatio01 <= 0.001f ? 0f : Mathf.Max(0.04f, Mathf.Clamp01(targetRatio01));
+            float start = fillImg.fillAmount;
+            if (Mathf.Abs(start - target) < 0.002f)
+            {
+                fillImg.fillAmount = target;
+                return;
+            }
+
+            int key = RuntimeHelpers.GetHashCode(fillImg);
+            var h = LMotion.Create(start, target, 0.28f)
+                .WithEase(Ease.OutCubic)
+                .Bind(v =>
+                {
+                    if (fillImg != null) fillImg.fillAmount = v;
+                })
+                .AddTo(fillImg.gameObject);
+            TrackHandle(key, h);
+        }
+
+        /// <summary>
+        /// Reveals the newest top line of SCADA logs with a typewriter effect while keeping history visible.
+        /// </summary>
+        public static void AnimateTypewriter(Text target, string fullText, int highlightLineLen)
+        {
+            if (target == null) return;
+            if (string.IsNullOrEmpty(fullText) || highlightLineLen <= 0 || highlightLineLen > fullText.Length)
+            {
+                target.text = fullText;
+                return;
+            }
+
+            string rest = fullText.Length > highlightLineLen ? fullText.Substring(highlightLineLen) : "";
+            string firstLine = fullText.Substring(0, highlightLineLen);
+            int key = RuntimeHelpers.GetHashCode(target);
+            var h = LMotion.Create(0, firstLine.Length, 0.35f)
+                .WithEase(Ease.Linear)
+                .Bind(len =>
+                {
+                    if (target != null)
+                        target.text = firstLine.Substring(0, Mathf.Clamp(len, 0, firstLine.Length)) + rest;
+                })
+                .AddTo(target.gameObject);
+            TrackHandle(key, h);
+        }
+
+        /// <summary>
+        /// Glides the B4 motorcar sprite down the rail into the tunnel portal on dispatch.
+        /// </summary>
+        public static void AnimateMotorcarLaunch(RectTransform motorcarRt)
+        {
+            if (motorcarRt == null || !motorcarRt.gameObject.activeInHierarchy) return;
+            Vector2 start = motorcarRt.anchoredPosition;
+            Vector2 end = start + new Vector2(140f, 0f);
+            int key = RuntimeHelpers.GetHashCode(motorcarRt);
+            var h = LMotion.Create(start, end, 0.45f)
+                .WithEase(Ease.InCubic)
+                .WithOnComplete(() =>
+                {
+                    if (motorcarRt != null) motorcarRt.anchoredPosition = start;
+                })
+                .Bind(p =>
+                {
+                    if (motorcarRt != null) motorcarRt.anchoredPosition = p;
+                })
+                .AddTo(motorcarRt.gameObject);
+            TrackHandle(key, h);
+        }
+
+        /// <summary>
+        /// Applies icy cyan frost tint & subtle blur during -75C extreme cold fronts.
+        /// </summary>
+        public static void ApplyFrostEffect(Image target, bool extremeCold)
+        {
+            if (target == null) return;
+            var fx = target.GetComponent<UIEffect>();
+            if (!extremeCold)
+            {
+                if (fx != null)
+                {
+                    fx.colorFilter = ColorFilter.None;
+                    fx.colorIntensity = 0f;
+                    fx.samplingFilter = SamplingFilter.None;
+                    fx.samplingIntensity = 0f;
+                }
+                return;
+            }
+            if (fx == null) fx = target.gameObject.AddComponent<UIEffect>();
+            fx.colorFilter = ColorFilter.Multiply;
+            fx.color = new Color(0.68f, 0.88f, 1f, 1f);
+            fx.colorIntensity = 0.70f;
+            fx.samplingFilter = SamplingFilter.BlurFast;
+            fx.samplingIntensity = 0.22f;
+        }
+
+        /// <summary>
+        /// Applies green chromatic aberration warning when spore contamination hits 60%+.
+        /// </summary>
+        public static void ApplySporeAlertEffect(Image target, float contamination)
+        {
+            if (target == null) return;
+            var fx = target.GetComponent<UIEffect>();
+            if (contamination < 60f)
+            {
+                if (fx != null)
+                {
+                    fx.samplingFilter = SamplingFilter.None;
+                    fx.samplingIntensity = 0f;
+                    fx.colorFilter = ColorFilter.None;
+                    fx.colorIntensity = 0f;
+                }
+                return;
+            }
+            if (fx == null) fx = target.gameObject.AddComponent<UIEffect>();
+            float t = Mathf.Clamp01((contamination - 60f) / 40f);
+            fx.samplingFilter = SamplingFilter.RgbShift;
+            fx.samplingIntensity = Mathf.Lerp(0.15f, 0.45f, t);
+            fx.colorFilter = ColorFilter.Multiply;
+            fx.color = new Color(0.84f, 1f, 0.72f, 1f);
+            fx.colorIntensity = Mathf.Lerp(0.25f, 0.55f, t);
+        }
+
+        /// <summary>
+        /// Applies retro + RGB shift glitch effect for Line 0 anomalies and hidden ending UI.
+        /// </summary>
+        public static void ApplyLine0Glitch(Image target, bool active)
+        {
+            if (target == null) return;
+            var fx = target.GetComponent<UIEffect>();
+            if (!active)
+            {
+                if (fx != null)
+                {
+                    fx.toneFilter = ToneFilter.None;
+                    fx.toneIntensity = 0f;
+                    fx.samplingFilter = SamplingFilter.None;
+                    fx.samplingIntensity = 0f;
+                }
+                return;
+            }
+            if (fx == null) fx = target.gameObject.AddComponent<UIEffect>();
+            fx.toneFilter = ToneFilter.Retro;
+            fx.toneIntensity = 0.55f;
+            fx.samplingFilter = SamplingFilter.RgbShift;
+            fx.samplingIntensity = 0.42f;
+        }
+
+        /// <summary>
         /// Applies grayscale blackout desaturation to a floor backdrop image via UIEffect v5.
         /// </summary>
         public static void SetBlackoutEffect(Image target, bool active)
@@ -277,6 +429,34 @@ namespace LastStation
 
             uiPart.RefreshParticles();
             return ps;
+        }
+
+        /// <summary>
+        /// Creates a non-looping one-shot burst UIParticle emitter for tactile click/event feedback.
+        /// </summary>
+        public static ParticleSystem CreateBurstUIParticle(RectTransform parent, string name, Color col, float size, float speed, float lifetime, float scale)
+        {
+            var uiPart = CreateUIParticleHost(parent, name, 0.05f, 0.05f, 0.95f, 0.95f, scale);
+            var ps = CreateChildParticleSystem(uiPart.transform, $"{name}_PS", col, size, lifetime, 0f);
+            ps.Stop(true, ParticleSystemStopBehavior.StopEmittingAndClear);
+
+            var main = ps.main;
+            main.loop = false;
+            main.playOnAwake = false;
+            main.startSpeed = speed;
+            main.maxParticles = 40;
+
+            var shape = ps.shape;
+            shape.shapeType = ParticleSystemShapeType.Circle;
+            shape.radius = 0.8f;
+
+            uiPart.RefreshParticles();
+            return ps;
+        }
+
+        public static void EmitBurst(ParticleSystem ps, int count = 24)
+        {
+            if (ps != null) ps.Emit(count);
         }
 
         private static UIParticle CreateUIParticleHost(RectTransform parent, string name, float minX, float minY, float maxX, float maxY, float scale)

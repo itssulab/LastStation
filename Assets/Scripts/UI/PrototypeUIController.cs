@@ -139,10 +139,12 @@ namespace LastStation
         private GameObject _trainModal;
         private RectTransform _trainBox;
         private Text _trainHeaderText;
+        private readonly List<Image> _invoiceCardImgs = new List<Image>();
         private readonly List<Text> _invoiceTexts = new List<Text>();
         private readonly List<Button> _invoiceBtns = new List<Button>();
         private Button _trainLine0EndingBtn;
         private Button _trainNextDayBtn;
+        private string _lastTopScadaLog = "";
 
         private GameObject _policyModal;
         private Text _policyTitleText;
@@ -202,6 +204,16 @@ namespace LastStation
                     if (_stationBorders.TryGetValue(_urgentFloodRedIds[i], out var border) && _urgentFloodRedIds[i] != _selectedStationId)
                         border.SetColor(c);
                 }
+            }
+
+            if (_gm != null && _gm.State != null)
+            {
+                var st = _gm.State;
+                float pulse = 0.5f + 0.5f * Mathf.Sin(Time.unscaledTime * 6.0f);
+                Color warnCol = Color.Lerp(UITheme.TextLight, UITheme.AlertRed, pulse);
+                if (_barWaterText != null) _barWaterText.color = st.waterLevel >= 75f ? warnCol : UITheme.TextLight;
+                if (_barContamText != null) _barContamText.color = st.contamination >= 75f ? warnCol : UITheme.TextLight;
+                if (_barDiscText != null) _barDiscText.color = st.discontent >= 75f ? warnCol : UITheme.TextLight;
             }
         }
 
@@ -332,7 +344,11 @@ namespace LastStation
             UITheme.SetAnchors(_b1UpgradeBtn.GetComponent<RectTransform>(), 0.51f, 0.52f, 0.73f, 0.90f, 4f);
             _b1UpgradeBtn.onClick.AddListener(() =>
             {
-                if (FacilitySystem.TryUpgradeB1Door(_gm.State)) _gm.NotifyChanged();
+                if (FacilitySystem.TryUpgradeB1Door(_gm.State))
+                {
+                    _diorama.PlayWeldSparkBurst();
+                    _gm.NotifyChanged();
+                }
             });
 
             _b1GuardBtn = UITheme.CreateButton(b1, "AssignGuard", "", UITheme.BtnNormal, 14);
@@ -396,7 +412,11 @@ namespace LastStation
             UITheme.SetAnchors(_b3UpgradeBtn.GetComponent<RectTransform>(), 0.015f, 0.06f, 0.148f, 0.45f, 2f);
             _b3UpgradeBtn.onClick.AddListener(() =>
             {
-                if (FacilitySystem.TryUpgradeB3Plant(_gm.State)) _gm.NotifyChanged();
+                if (FacilitySystem.TryUpgradeB3Plant(_gm.State))
+                {
+                    _diorama.PlayWeldSparkBurst();
+                    _gm.NotifyChanged();
+                }
             });
 
             _b3EngineerBtn = UITheme.CreateButton(b3, "AssignEngineer", "", UITheme.BtnNormal, 12);
@@ -405,7 +425,11 @@ namespace LastStation
 
             _b3MistPurgeBtn = UITheme.CreateButton(b3, "SprayMistBtn", "", UITheme.BtnSuccess, 12);
             UITheme.SetAnchors(_b3MistPurgeBtn.GetComponent<RectTransform>(), 0.293f, 0.06f, 0.430f, 0.45f, 2f);
-            _b3MistPurgeBtn.onClick.AddListener(() => _gm.TrySprayStationMist());
+            _b3MistPurgeBtn.onClick.AddListener(() =>
+            {
+                if (_gm.TrySprayStationMist())
+                    _diorama.PlayMistBurst();
+            });
 
             _pumpLbl = UITheme.CreateText(b3, "PumpLbl", "", 14, TextAnchor.MiddleLeft, UITheme.ColdCyan, FontStyle.Bold);
             UITheme.SetAnchors(_pumpLbl.rectTransform, 0.44f, 0.68f, 0.56f, 0.92f);
@@ -442,7 +466,11 @@ namespace LastStation
             UITheme.SetAnchors(_b4UpgradeBtn.GetComponent<RectTransform>(), 0.015f, 0.06f, 0.16f, 0.50f, 2f);
             _b4UpgradeBtn.onClick.AddListener(() =>
             {
-                if (FacilitySystem.TryUpgradeMotorcar(_gm.State)) _gm.NotifyChanged();
+                if (FacilitySystem.TryUpgradeMotorcar(_gm.State))
+                {
+                    _diorama.PlayWeldSparkBurst();
+                    _gm.NotifyChanged();
+                }
             });
 
             _b4SlotABtn = UITheme.CreateButton(b4, "SlotA", "", UITheme.BtnNormal, 12);
@@ -463,7 +491,11 @@ namespace LastStation
                 float yMin = row == 0 ? 0.50f : 0.08f;
                 var btn = UITheme.CreateButton(b4, $"Craft_{m}", "", UITheme.BtnNormal, 11);
                 UITheme.SetAnchors(btn.GetComponent<RectTransform>(), xMin, yMin, xMin + 0.105f, yMin + 0.40f, 2f);
-                btn.onClick.AddListener(() => _gm.TryCraftModule(m));
+                btn.onClick.AddListener(() =>
+                {
+                    if (_gm.TryCraftModule(m))
+                        _diorama.PlayWeldSparkBurst();
+                });
                 _craftModuleBtns[m] = btn;
             }
 
@@ -575,11 +607,11 @@ namespace LastStation
                 $"인원: {s.residents.Count}/{cap}  |  식량소모: {dailyFood}/일  |  잔여: 경유 ~{fuelDays}일 · 식량 ~{foodDays}일{starveKo}",
                 $"Pop: {s.residents.Count}/{cap}  |  Food: {dailyFood}/d  |  Runway: Fuel ~{fuelDays}d · Food ~{foodDays}d{starveEn}");
 
-            UITheme.SetBarValue(_barWaterFill, s.waterLevel / 100f);
+            UIVisualPolish.AnimateBarFill(_barWaterFill, s.waterLevel / 100f);
             _barWaterText.text = Loc.T($"수위 {s.waterLevel:0}%", $"Water {s.waterLevel:0}%");
-            UITheme.SetBarValue(_barContamFill, s.contamination / 100f);
+            UIVisualPolish.AnimateBarFill(_barContamFill, s.contamination / 100f);
             _barContamText.text = Loc.T($"포자 {s.contamination:0}%", $"Spore {s.contamination:0}%");
-            UITheme.SetBarValue(_barDiscFill, s.discontent / 100f);
+            UIVisualPolish.AnimateBarFill(_barDiscFill, s.discontent / 100f);
             _barDiscText.text = Loc.T($"불만 {s.discontent:0}%", $"Disc {s.discontent:0}%");
 
             Color diffBg = _selectedNextDifficulty == GameDifficulty.Hardcore
@@ -816,7 +848,16 @@ namespace LastStation
             _scadaHdr.text = Loc.T("[SCADA 자동 관제 로그]", "[SCADA CONTROL LOGS]");
             _radioHdr.text = Loc.T("[비상 단파 라디오]", "[EMERGENCY SHORTWAVE RADIO]");
             _chipHdr.text = Loc.T("[관제 프로토콜 칩]", "[CONTROL PROTOCOL CHIPS]");
-            _scadaLogText.text = string.Join("\n", s.scadaLogs);
+            string joinedScada = string.Join("\n", s.scadaLogs);
+            if (s.scadaLogs.Count > 0 && s.scadaLogs[0] != _lastTopScadaLog)
+            {
+                _lastTopScadaLog = s.scadaLogs[0];
+                UIVisualPolish.AnimateTypewriter(_scadaLogText, joinedScada, s.scadaLogs[0].Length);
+            }
+            else
+            {
+                _scadaLogText.text = joinedScada;
+            }
             _radioLogText.text = string.Join("\n", s.radioLogs);
             var chipLines = new List<string>();
             if (s.unlockedChips.Count <= 4)

@@ -221,11 +221,15 @@ namespace LastStation
             NotifyChanged();
         }
 
-        public void TrySprayStationMist()
+        public bool TrySprayStationMist()
         {
-            if (State == null) return;
+            if (State == null) return false;
             if (FacilitySystem.TrySprayStationMist(State))
+            {
                 NotifyChanged();
+                return true;
+            }
+            return false;
         }
 
         public void ProceedToNightPlant()
@@ -304,11 +308,15 @@ namespace LastStation
             NotifyChanged();
         }
 
-        public void TryCraftModule(MotorcarModule mod)
+        public bool TryCraftModule(MotorcarModule mod)
         {
-            if (State == null) return;
+            if (State == null) return false;
             if (FacilitySystem.TryCraftModule(State, mod))
+            {
                 NotifyChanged();
+                return true;
+            }
+            return false;
         }
 
         // B2 Option 1: Move unquarantined confirmed-infected resident into open B2 bed (0 Meds!)

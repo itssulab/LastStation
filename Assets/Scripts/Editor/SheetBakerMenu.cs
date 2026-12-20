@@ -35,7 +35,7 @@ namespace LastStation
             }
 
             AssetDatabase.Refresh();
-            Debug.Log($"[SheetBaker] Baked Stations ({container.Stations?.Count ?? 0}), Chips ({container.Chips?.Count ?? 0}), Balance ({container.Balance?.Count ?? 0}) -> {jsonDir}");
+            Debug.Log($"[SheetBaker] Baked Stations ({container.Stations?.Count ?? 0}), Chips ({container.Chips?.Count ?? 0}), Balance ({container.Balance?.Count ?? 0}), Radio ({container.Radio?.Count ?? 0}), Visitors ({container.Visitors?.Count ?? 0}) -> {jsonDir}");
         }
 
         public static void BakeAndVerifyBatch()
@@ -89,7 +89,7 @@ namespace LastStation
                     throw new System.Exception($"[VerifyBatch] Knot {k} has invalid choice count: {story.currentChoices.Count}");
             }
 
-            Debug.Log($"[VerifyBatch] ALL PASSED! Stations={container.Stations.Count}, Chips={container.Chips.Count}, Balance={container.Balance.Count}, InkKnots={expectedKnots.Length} (compiled & <=3 choices each)");
+            Debug.Log($"[VerifyBatch] ALL PASSED! Stations={container.Stations.Count}, Chips={container.Chips.Count}, Balance={container.Balance.Count}, Radio={container.Radio.Count}, Visitors={container.Visitors.Count}, InkKnots={expectedKnots.Length} (compiled & <=3 choices each)");
         }
     }
 }

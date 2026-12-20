@@ -7,11 +7,13 @@ namespace LastStation
     public class StationDioramaController : MonoBehaviour
     {
         // B1 Diorama
+        private Image _b1DioramaBg;
         private Image _b1DoorImg;
         private Image _b1GuardImg;
         private readonly Image[] _b1VisitorImgs = new Image[3];
 
         // B2 Diorama
+        private Image _b2DioramaBg;
         private Image _b2StoveGlow;
         private Text _b2AwayBadge;
         private readonly RectTransform[] _b2CharRoots = new RectTransform[14];
@@ -25,6 +27,7 @@ namespace LastStation
         private Image _b2DoctorImg;
 
         // B3 Diorama
+        private Image _b3DioramaBg;
         private Image _b3WaterFillImg;
         private Image _b3GenImg;
         private Image _b3EngImg;
@@ -53,6 +56,9 @@ namespace LastStation
         private ParticleSystem _b1SnowPs;
         private ParticleSystem _b2SporePs;
         private ParticleSystem _b3SparkPs;
+        private ParticleSystem _mistBurstPs;
+        private ParticleSystem _weldBurstPs;
+        private ParticleSystem _impactBurstPs;
 
         private static Image MakeSpriteImg(Transform parent, string name, Sprite sp, Color? col = null)
         {
@@ -69,6 +75,7 @@ namespace LastStation
         public void BuildB1Diorama(RectTransform b1Floor)
         {
             var bg = UITheme.CreatePanel(b1Floor, "B1_Diorama", UITheme.Hex("#161D26"), true);
+            _b1DioramaBg = bg.GetComponent<Image>();
             UITheme.SetAnchors(bg, 0.015f, 0.06f, 0.495f, 0.61f);
             UITheme.GetOrAddBorder(bg, UITheme.BorderLight, 1f);
 
@@ -99,11 +106,13 @@ namespace LastStation
             _b1GuardImg.gameObject.SetActive(false);
 
             _b1SnowPs = UIVisualPolish.CreateBlizzardUIParticle(bg);
+            _impactBurstPs = UIVisualPolish.CreateBurstUIParticle(bg, "ImpactBurstFX", UITheme.AlertRed, 0.22f, 3.8f, 0.55f, 18f);
         }
 
         public void BuildB2Diorama(RectTransform b2Floor)
         {
             var bg = UITheme.CreatePanel(b2Floor, "B2_Diorama", UITheme.Hex("#1A1C22"), true);
+            _b2DioramaBg = bg.GetComponent<Image>();
             UITheme.SetAnchors(bg, 0.015f, 0.05f, 0.685f, 0.72f);
             UITheme.GetOrAddBorder(bg, UITheme.BorderLight, 1f);
 
@@ -168,11 +177,13 @@ namespace LastStation
             _b2DoctorImg.gameObject.SetActive(false);
 
             _b2SporePs = UIVisualPolish.CreateSporeUIParticle(bg);
+            _mistBurstPs = UIVisualPolish.CreateBurstUIParticle(bg, "MistBurstFX", new Color(0.85f, 0.96f, 1f, 0.85f), 0.34f, 2.2f, 1.1f, 22f);
         }
 
         public void BuildB3Diorama(RectTransform b3Floor)
         {
             var bg = UITheme.CreatePanel(b3Floor, "B3_Diorama", UITheme.Hex("#161C24"), true);
+            _b3DioramaBg = bg.GetComponent<Image>();
             UITheme.SetAnchors(bg, 0.015f, 0.48f, 0.43f, 0.75f);
             UITheme.GetOrAddBorder(bg, UITheme.BorderLight, 1f);
 
@@ -208,7 +219,13 @@ namespace LastStation
             _b3FanRotorRt = rotorImg.rectTransform;
 
             _b3SparkPs = UIVisualPolish.CreateSparkUIParticle(bg);
+            _weldBurstPs = UIVisualPolish.CreateBurstUIParticle(bg, "WeldBurstFX", UITheme.WarmAmber, 0.18f, 4.2f, 0.55f, 16f);
         }
+
+        public void PlayMistBurst() => UIVisualPolish.EmitBurst(_mistBurstPs, 28);
+        public void PlayWeldSparkBurst() => UIVisualPolish.EmitBurst(_weldBurstPs, 24);
+        public void PlayImpactBurst() => UIVisualPolish.EmitBurst(_impactBurstPs, 24);
+        public void PlayMotorcarLaunch() => UIVisualPolish.AnimateMotorcarLaunch(_b4MotorcarImg != null ? _b4MotorcarImg.rectTransform : null);
 
         public void BuildB4Dioramas(RectTransform b4Floor)
         {
@@ -340,6 +357,7 @@ namespace LastStation
             // 2. B2 Living Characters & Infirmary Pods
             int livingSlot = 0;
             int awayCount = 0;
+            int overflowLiving = 0;
             var quarantinedList = new List<ResidentData>();
 
             for (int i = 0; i < s.residents.Count; i++)
@@ -389,6 +407,10 @@ namespace LastStation
                     }
                     livingSlot++;
                 }
+                else
+                {
+                    overflowLiving++;
+                }
             }
             _b2ActiveLivingCount = livingSlot;
             for (int i = livingSlot; i < _b2CharRoots.Length; i++)
@@ -398,9 +420,24 @@ namespace LastStation
 
             if (_b2AwayBadge != null)
             {
-                _b2AwayBadge.gameObject.SetActive(awayCount > 0);
-                if (awayCount > 0)
-                    _b2AwayBadge.text = Loc.T($"[터널 원정중 {awayCount}명]", $"[{awayCount} Away in Tunnel]");
+                bool showBadge = awayCount > 0 || overflowLiving > 0;
+                _b2AwayBadge.gameObject.SetActive(showBadge);
+                if (showBadge)
+                {
+                    var partsKo = new List<string>();
+                    var partsEn = new List<string>();
+                    if (overflowLiving > 0)
+                    {
+                        partsKo.Add($"+{overflowLiving}명 대기");
+                        partsEn.Add($"+{overflowLiving} Overflow");
+                    }
+                    if (awayCount > 0)
+                    {
+                        partsKo.Add($"터널 원정중 {awayCount}명");
+                        partsEn.Add($"{awayCount} Away");
+                    }
+                    _b2AwayBadge.text = Loc.T($"[{string.Join(" · ", partsKo)}]", $"[{string.Join(" · ", partsEn)}]");
+                }
             }
 
             int maxBeds = FacilitySystem.GetMaxInfirmaryBeds(s);
@@ -504,7 +541,10 @@ namespace LastStation
                 var em = _b3SparkPs.emission;
                 em.rateOverTime = s.blackoutDays > 0 ? 0f : (s.pumpRatio > 1.05f || s.ventRatio > 1.05f ? 10f : 3f);
             }
+            int surfTemp = FacilitySystem.GetSurfaceTemp(s);
             UIVisualPolish.SetBlackoutEffect(_b3GenImg, s.blackoutDays > 0);
+            UIVisualPolish.ApplyFrostEffect(_b1DioramaBg, surfTemp <= -70);
+            UIVisualPolish.ApplySporeAlertEffect(_b2DioramaBg, s.contamination);
         }
 
         private static void UpdateOverlay(Image img, MotorcarModule mod)

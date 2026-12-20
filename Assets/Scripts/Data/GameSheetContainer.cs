@@ -49,6 +49,40 @@ namespace LastStation
         }
     }
 
+    public class RadioSheet : Sheet<RadioSheet.Row>
+    {
+        public class Row : SheetRow<string>
+        {
+            public int Day { get; private set; }
+            public string TextKo { get; private set; }
+            public string TextEn { get; private set; }
+        }
+    }
+
+    public class VisitorSheet : Sheet<VisitorSheet.Row>
+    {
+        public class Row : SheetRow<string>
+        {
+            public string TitleKo { get; private set; }
+            public string TitleEn { get; private set; }
+            public string DescKo { get; private set; }
+            public string DescEn { get; private set; }
+            public bool IsGroup { get; private set; }
+            public int GroupSize { get; private set; }
+            public bool HasSingleFever { get; private set; }
+            public SpecialistRole LeadRole { get; private set; }
+            public int SuspiciousPct { get; private set; }
+            public int InfectPct { get; private set; }
+            public int CarryFuelMin { get; private set; }
+            public int CarryFuelMax { get; private set; }
+            public int CarryFoodMin { get; private set; }
+            public int CarryFoodMax { get; private set; }
+            public int CarryParts { get; private set; }
+            public int CarryMeds { get; private set; }
+            public int CarryMist { get; private set; }
+        }
+    }
+
     public class GameSheetContainer : SheetContainerBase
     {
         public GameSheetContainer(ILogger logger) : base(logger) { }
@@ -56,6 +90,8 @@ namespace LastStation
         public StationSheet Stations { get; private set; }
         public ChipSheet Chips { get; private set; }
         public BalanceSheet Balance { get; private set; }
+        public RadioSheet Radio { get; private set; }
+        public VisitorSheet Visitors { get; private set; }
     }
 
     /// <summary>

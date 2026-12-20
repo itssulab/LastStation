@@ -10,13 +10,19 @@ namespace LastStation
         {
             "김태호", "박지연", "이준혁", "최수진", "정우성", "강민지",
             "조현우", "윤서아", "임동건", "한예은", "오승민", "서하늘",
-            "배성훈", "신유나", "남도현", "문채원", "류진수", "홍다은"
+            "배성훈", "신유나", "남도현", "문채원", "류진수", "홍다은",
+            "권민수", "황보라", "안재현", "송지효", "전도연", "유승호",
+            "장원영", "허성태", "노민우", "고윤정", "양세종", "구교환",
+            "차은우", "변요한", "김고은", "박정민", "이솜", "주지훈"
         };
         private static readonly string[] NamesEn =
         {
             "Taeho", "Jiyeon", "Junhyuk", "Sujin", "Woosung", "Minji",
             "Hyunwoo", "Seoah", "Donggun", "Yeeun", "Seungmin", "Haneul",
-            "Sunghoon", "Yuna", "Dohyun", "Chaewon", "Jinsu", "Daeun"
+            "Sunghoon", "Yuna", "Dohyun", "Chaewon", "Jinsu", "Daeun",
+            "Minsu", "Bora", "Jaehyun", "Jihyo", "Doyeon", "Seungho",
+            "Wonyoung", "Sungtae", "Minwoo", "Yunjung", "Sejong", "Kyohwan",
+            "Eunwoo", "Yohan", "Goeun", "Jungmin", "Esom", "Jihoon"
         };
 
         private static System.Random MakeRng(int seed, int day, int salt)
@@ -150,7 +156,54 @@ namespace LastStation
 
         private static GateContactData BuildVariedVisitorCard(GameState s, System.Random rng, int avoidIndex, out int pickedIndex)
         {
-            // 10 distinct visitor archetypes so every encounter has its own story, role, and cargo!
+            var visitorSheet = GameSheetLoader.LoadSynchronously()?.Visitors;
+            if (visitorSheet != null && visitorSheet.Count > 0)
+            {
+                pickedIndex = rng.Next(visitorSheet.Count);
+                if (pickedIndex == avoidIndex && visitorSheet.Count > 1)
+                    pickedIndex = (pickedIndex + 1 + rng.Next(visitorSheet.Count - 1)) % visitorSheet.Count;
+
+                var row = visitorSheet[pickedIndex];
+                if (row != null)
+                {
+                    bool sus = row.SuspiciousPct >= 100 || (row.SuspiciousPct > 0 && rng.Next(100) < row.SuspiciousPct);
+                    bool inf = sus && (row.InfectPct >= 100 || (row.InfectPct > 0 && rng.Next(100) < row.InfectPct));
+                    int fuel = row.CarryFuelMax > row.CarryFuelMin
+                        ? rng.Next(row.CarryFuelMin, row.CarryFuelMax)
+                        : row.CarryFuelMin;
+                    int food = row.CarryFoodMax > row.CarryFoodMin
+                        ? rng.Next(row.CarryFoodMin, row.CarryFoodMax)
+                        : row.CarryFoodMin;
+
+                    string titleKo = fuel > 0 ? $"{row.TitleKo} (+{fuel}L)" : row.TitleKo;
+                    string titleEn = fuel > 0 ? $"{row.TitleEn} (+{fuel}L)" : row.TitleEn;
+
+                    var sheetCard = new GateContactData
+                    {
+                        contactType = GateContactType.SurvivorCard,
+                        titleKo = titleKo,
+                        titleEn = titleEn,
+                        descKo = row.DescKo,
+                        descEn = row.DescEn,
+                        scanClueKo = GetScanText(s, inf, sus, true),
+                        scanClueEn = GetScanText(s, inf, sus, false),
+                        isGroup = row.IsGroup,
+                        groupSize = Mathf.Max(1, row.GroupSize),
+                        hasSingleFeverMember = row.HasSingleFever,
+                        leadRole = row.LeadRole,
+                        leadActuallyInfected = inf,
+                        carryFuel = fuel,
+                        carryFood = food,
+                        carryParts = row.CarryParts,
+                        carryMeds = row.CarryMeds,
+                        carryMist = row.CarryMist
+                    };
+                    FillCargoSummary(sheetCard);
+                    return sheetCard;
+                }
+            }
+
+            // Fallback hardcoded 10 archetypes
             pickedIndex = rng.Next(10);
             if (pickedIndex == avoidIndex)
                 pickedIndex = (pickedIndex + 1 + rng.Next(8)) % 10;

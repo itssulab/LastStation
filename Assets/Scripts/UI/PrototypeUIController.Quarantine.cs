@@ -54,6 +54,7 @@ namespace LastStation
             {
                 var c = _gm.State.todayContacts[_gm.State.currentContactIndex];
                 QuarantineSystem.ResolveRaider(_gm.State, c, 0);
+                _diorama.PlayImpactBurst();
                 _gm.NotifyChanged();
             });
 
@@ -72,6 +73,7 @@ namespace LastStation
             {
                 var c = _gm.State.todayContacts[_gm.State.currentContactIndex];
                 QuarantineSystem.ResolveRaider(_gm.State, c, 2);
+                _diorama.PlayImpactBurst();
                 _gm.NotifyChanged();
             });
 

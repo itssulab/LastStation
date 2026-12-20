@@ -69,11 +69,24 @@ namespace LastStation
         public static void EmitForDay(GameState s)
         {
             if (s == null) return;
+
+            var radioSheet = GameSheetLoader.LoadSynchronously()?.Radio;
+            if (radioSheet != null && radioSheet.Count > 0)
+            {
+                foreach (var row in radioSheet)
+                {
+                    if (row != null && row.Day == s.day)
+                    {
+                        FacilitySystem.AddRadioLog(s, Loc.T(row.TextKo, row.TextEn));
+                        return;
+                    }
+                }
+            }
+
             int idx = s.day - 1;
             if (idx < 0 || idx >= DailyMessages.Length) return;
             var msg = DailyMessages[idx];
             FacilitySystem.AddRadioLog(s, Loc.T(msg.ko, msg.en));
-            if (s.day == 6) s.radioMidgameHintShown = true;
         }
     }
 }

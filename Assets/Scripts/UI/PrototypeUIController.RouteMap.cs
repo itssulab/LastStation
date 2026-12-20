@@ -52,9 +52,27 @@ namespace LastStation
             _crewHdrText = UITheme.CreateText(crewPanel, "CrewHdr", "", 15, TextAnchor.MiddleLeft, UITheme.ColdCyan, FontStyle.Bold);
             UITheme.SetAnchors(_crewHdrText.rectTransform, 0.02f, 0.85f, 0.98f, 0.97f);
 
-            _crewListRoot = new GameObject("CrewList", typeof(RectTransform)).GetComponent<RectTransform>();
-            _crewListRoot.SetParent(crewPanel, false);
-            UITheme.SetAnchors(_crewListRoot, 0.02f, 0.31f, 0.98f, 0.84f);
+            var crewScrollGo = new GameObject("CrewScroll", typeof(RectTransform), typeof(Image), typeof(RectMask2D), typeof(ScrollRect));
+            crewScrollGo.transform.SetParent(crewPanel, false);
+            var crewScrollRt = crewScrollGo.GetComponent<RectTransform>();
+            UITheme.SetAnchors(crewScrollRt, 0.02f, 0.31f, 0.98f, 0.84f);
+            crewScrollGo.GetComponent<Image>().color = new Color(0f, 0f, 0f, 0.14f);
+
+            _crewListRoot = new GameObject("CrewListContent", typeof(RectTransform)).GetComponent<RectTransform>();
+            _crewListRoot.SetParent(crewScrollRt, false);
+            _crewListRoot.anchorMin = new Vector2(0f, 1f);
+            _crewListRoot.anchorMax = new Vector2(1f, 1f);
+            _crewListRoot.pivot = new Vector2(0.5f, 1f);
+            _crewListRoot.anchoredPosition = Vector2.zero;
+            _crewListRoot.sizeDelta = new Vector2(0f, 180f);
+
+            var crewScroll = crewScrollGo.GetComponent<ScrollRect>();
+            crewScroll.viewport = crewScrollRt;
+            crewScroll.content = _crewListRoot;
+            crewScroll.horizontal = false;
+            crewScroll.vertical = true;
+            crewScroll.movementType = ScrollRect.MovementType.Clamped;
+            crewScroll.scrollSensitivity = 28f;
 
             _mapLoadoutHdrText = UITheme.CreateText(crewPanel, "LoadoutHdr", "", 13, TextAnchor.MiddleLeft, UITheme.WarmAmber, FontStyle.Bold);
             UITheme.SetAnchors(_mapLoadoutHdrText.rectTransform, 0.02f, 0.20f, 0.98f, 0.29f);
@@ -237,6 +255,7 @@ namespace LastStation
             if (s == null || _selectedCrewIds.Count == 0) return;
             if (_gm.LaunchExpedition(_selectedStationId, _selectedCrewIds))
             {
+                _diorama.PlayMotorcarLaunch();
                 _routeModal.SetActive(false);
             }
         }
@@ -385,6 +404,8 @@ namespace LastStation
             });
 
             int rowIdx = 0;
+            const float rowStride = 32f;
+            const float btnHeight = 28f;
             for (int i = 0; i < s.residents.Count; i++)
             {
                 var r = s.residents[i];
@@ -395,11 +416,6 @@ namespace LastStation
                 int col = rowIdx % 2;
                 int row = rowIdx / 2;
                 rowIdx++;
-                if (row >= 7) continue;
-
-                float x0 = col * 0.50f;
-                float y1 = 1f - row * 0.142f;
-                float y0 = y1 - 0.130f;
 
                 string lbl = $"{(chosen ? Loc.T("[탑승] ", "[Board] ") : "")}{(Loc.Current == GameLang.KO ? r.nameKo : r.nameEn)} ({FacilitySystem.GetRoleName(r.role)})";
                 if (!eligible)
@@ -412,7 +428,12 @@ namespace LastStation
                 }
 
                 var btn = UITheme.CreateButton(_crewListRoot, $"Crew_{r.id}", lbl, UITheme.BtnNormal, 11);
-                UITheme.SetAnchors(btn.GetComponent<RectTransform>(), x0, y0, x0 + 0.49f, y1, 1f);
+                var btnRt = btn.GetComponent<RectTransform>();
+                float x0 = col * 0.50f;
+                btnRt.anchorMin = new Vector2(x0, 1f);
+                btnRt.anchorMax = new Vector2(x0 + 0.49f, 1f);
+                btnRt.offsetMin = new Vector2(2f, -(row * rowStride + btnHeight + 2f));
+                btnRt.offsetMax = new Vector2(-2f, -(row * rowStride + 2f));
                 UITheme.StyleButton(btn, eligible && !hasPendingExp, chosen ? UITheme.BtnPrimary : UITheme.BtnNormal, chosen ? UITheme.ColdCyan : UITheme.BorderLight);
 
                 string capturedId = r.id;
@@ -424,6 +445,8 @@ namespace LastStation
                 });
                 _crewToggleBtns.Add(btn);
             }
+            int totalRows = Mathf.CeilToInt(rowIdx / 2f);
+            _crewListRoot.sizeDelta = new Vector2(0f, Mathf.Max(160f, totalRows * rowStride + 6f));
 
             _mapSlotABtn.GetComponentInChildren<Text>().text = $"[S1] {FacilitySystem.GetModuleName(s.moduleSlotA)}";
             _mapSlotBBtn.GetComponentInChildren<Text>().text = $"[S2] {FacilitySystem.GetModuleName(s.moduleSlotB)}";
