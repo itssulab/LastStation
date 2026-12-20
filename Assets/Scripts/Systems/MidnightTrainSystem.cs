@@ -26,6 +26,8 @@ namespace LastStation
 
                     if (del.grantsChip)
                         GrantRandomChip(s);
+                    if (del.isAnomalyMystery)
+                        s.line0AnomalyCount++;
 
                     FacilitySystem.AddScadaLog(s, Loc.T(
                         $"[제0노선 반송 도착] {del.noteKo}",
@@ -36,7 +38,10 @@ namespace LastStation
             }
 
             // 2. Minimal base ration drop
-            int baseFood = Mathf.Clamp(s.residents.Count / 2, 2, 5);
+            int baseFood = Mathf.Clamp(
+                Mathf.CeilToInt(s.residents.Count * BalanceConfig.MidnightBaseFoodRatio),
+                BalanceConfig.MidnightBaseFoodMin,
+                BalanceConfig.MidnightBaseFoodMax);
             s.food += baseFood;
             FacilitySystem.AddScadaLog(s, Loc.T(
                 $"[자정 기본 배급] 무인 화차에서 비상 식량 +{baseFood} 하역.",
@@ -47,16 +52,30 @@ namespace LastStation
             s.tonightInvoices.Clear();
             var rng = new System.Random(s.seed + s.day * 4099);
 
-            // Slot A: Parts -> Food + Mist (Elite policy boosts Mist)
+            // Slot A: Alternates by day parity so Parts aren't taxed every single night
             int mistBonus = s.policy == B2Policy.StrictElite ? 2 : 1;
-            s.tonightInvoices.Add(new TrainInvoiceData
+            if (s.day % 2 == 0)
             {
-                slotCode = "A",
-                costType = ResourceType.Parts,
-                costAmount = 2,
-                rewardFood = 24,
-                rewardMist = mistBonus
-            });
+                s.tonightInvoices.Add(new TrainInvoiceData
+                {
+                    slotCode = "A",
+                    costType = ResourceType.Fuel,
+                    costAmount = 260,
+                    rewardFood = 22,
+                    rewardMist = mistBonus
+                });
+            }
+            else
+            {
+                s.tonightInvoices.Add(new TrainInvoiceData
+                {
+                    slotCode = "A",
+                    costType = ResourceType.Parts,
+                    costAmount = 1,
+                    rewardFood = 18,
+                    rewardMist = mistBonus
+                });
+            }
 
             // Slot B: Meds -> Chip OR Food -> Mist
             if (s.unlockedChips.Count < ContentDatabase.Chips.Count && rng.Next(100) < 55)
@@ -163,8 +182,8 @@ namespace LastStation
                 del.parts = inv.rewardParts;
                 del.fuel = inv.rewardFuel;
                 del.grantsChip = inv.grantsChip;
-                del.noteKo = $"식량 +{del.food}, 미스트 +{del.mist}, 부품 +{del.parts}" + (del.grantsChip ? " + 관제 칩" : "");
-                del.noteEn = $"Food +{del.food}, Mist +{del.mist}, Parts +{del.parts}" + (del.grantsChip ? " + Protocol Chip" : "");
+                del.noteKo = (del.fuel > 0 ? $"경유 +{del.fuel}L, " : "") + $"식량 +{del.food}, 미스트 +{del.mist}, 부품 +{del.parts}" + (del.grantsChip ? " + 관제 칩" : "");
+                del.noteEn = (del.fuel > 0 ? $"Fuel +{del.fuel}L, " : "") + $"Food +{del.food}, Mist +{del.mist}, Parts +{del.parts}" + (del.grantsChip ? " + Protocol Chip" : "");
             }
 
             s.pendingDeliveries.Add(del);
@@ -172,6 +191,7 @@ namespace LastStation
                 $"[화차 적재 완료] 슬롯 {inv.slotCode} 발송. 익일 00:00 반송 예정.",
                 $"[Car Loaded] Slot {inv.slotCode} dispatched. Return due tomorrow 00:00."
             ));
+            SaveSystem.Save(s);
             return true;
         }
 

@@ -123,8 +123,9 @@ namespace LastStation
                 var subRng = MakeRng(s.seed, s.day, 701 + i * 53);
                 if (i == 0 && (s.activeCrisis == CrisisType.HeavyRaiderWave || subRng.Next(100) < 55))
                 {
-                    int power = s.day < 15 ? 60 : 85;
-                    if (s.activeCrisis == CrisisType.HeavyRaiderWave) power = 105;
+                    int basePower = s.day < 15 ? BalanceConfig.RaiderBaseThreatMid : BalanceConfig.RaiderBaseThreatLate;
+                    int popThreat = Mathf.Max(0, s.residents.Count - BalanceConfig.RaiderPopThreatThreshold) * BalanceConfig.RaiderThreatPerExtraPop;
+                    int power = basePower + popThreat + (s.activeCrisis == CrisisType.HeavyRaiderWave ? 25 : 0);
 
                     s.todayContacts.Add(new GateContactData
                     {
@@ -485,7 +486,14 @@ namespace LastStation
             int def = s.b1DoorLv * 30;
             if (FacilitySystem.IsGuardActiveAtB1(s)) def += 40;
             if (FacilitySystem.HasChip(s, "CHIP_STRICT_GATE")) def += 20;
+            int workerDef = Mathf.Min(BalanceConfig.MaxWorkerDefenseBonus, FacilitySystem.GetActiveBaseWorkers(s) * BalanceConfig.WorkerDefenseBonusPerPerson);
+            def += workerDef;
             return def;
+        }
+
+        public static bool CanBribeRaiders(GameState s)
+        {
+            return s != null && (s.fuel >= BalanceConfig.RaiderBribeFuel || s.food >= BalanceConfig.RaiderBribeFood);
         }
 
         public static void ResolveSurvivorChoice(GameState s, GateContactData c, int choice)
@@ -585,8 +593,96 @@ namespace LastStation
             AdvanceContact(s);
         }
 
-        public static void ResolveRaider(GameState s, GateContactData c)
+        public static void ResolveRaider(GameState s, GateContactData c, int choice = 0)
         {
+            // choice: 0 = Hold Shutter, 1 = Bribe/Negotiate, 2 = Counter-Sortie (+30 Def, injury risk)
+            if (choice == 1)
+            {
+                if (s.fuel >= BalanceConfig.RaiderBribeFuel)
+                {
+                    s.fuel -= BalanceConfig.RaiderBribeFuel;
+                    s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
+                    FacilitySystem.AddScadaLog(s, Loc.T(
+                        $"[협상 타결] 약탈단에게 경유 {BalanceConfig.RaiderBribeFuel}L를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
+                        $"[Negotiated] Paid raiders {BalanceConfig.RaiderBribeFuel}L Fuel to stand down. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
+                }
+                else if (s.food >= BalanceConfig.RaiderBribeFood)
+                {
+                    s.food -= BalanceConfig.RaiderBribeFood;
+                    s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
+                    FacilitySystem.AddScadaLog(s, Loc.T(
+                        $"[협상 타결] 약탈단에게 식량 {BalanceConfig.RaiderBribeFood}개를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
+                        $"[Negotiated] Paid raiders {BalanceConfig.RaiderBribeFood} Food to withdraw. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
+                }
+                else
+                {
+                    return;
+                }
+                AdvanceContact(s);
+                return;
+            }
+
+            if (choice == 2)
+            {
+                int sortieDef = GetB1DefensePower(s) + BalanceConfig.RaiderSortieDefenseBonus;
+                var defenders = new List<ResidentData>();
+                for (int i = 0; i < s.residents.Count; i++)
+                {
+                    var r = s.residents[i];
+                    if (!r.isCommander && !r.isOnExpedition && !r.isQuarantined && r.injuryDaysLeft <= 0)
+                        defenders.Add(r);
+                }
+
+                ResidentData chosen = defenders.Count > 0 ? defenders[GameRng.NextInt(s, defenders.Count)] : null;
+
+                if (sortieDef >= c.raidPower)
+                {
+                    s.parts += BalanceConfig.RaiderSortieSalvageParts;
+                    bool injured = chosen != null && GameRng.NextInt(s, 100) < BalanceConfig.RaiderSortieWinInjuryChancePct;
+                    if (injured)
+                    {
+                        FacilitySystem.ClearFloorSlotsFor(s, chosen.id);
+                        chosen.injuryDaysLeft = BalanceConfig.RaiderSortieInjuryDays;
+                    }
+                    string injKo = injured ? $" / {chosen.nameKo} 부상({BalanceConfig.RaiderSortieInjuryDays}일)" : "";
+                    string injEn = injured ? $" / {chosen.nameEn} injured ({BalanceConfig.RaiderSortieInjuryDays}d)" : "";
+                    FacilitySystem.AddScadaLog(s, Loc.T(
+                        $"[기습 요격 성공!] 역공 방어력({sortieDef}) >= 습격({c.raidPower}). 노획 부품 +{BalanceConfig.RaiderSortieSalvageParts}{injKo}!",
+                        $"[Counter-Sortie Win!] Sortie ({sortieDef}) >= Raid ({c.raidPower}). Salvaged +{BalanceConfig.RaiderSortieSalvageParts} Parts{injEn}!"));
+                }
+                else
+                {
+                    if (s.fuel >= 180)
+                    {
+                        s.fuel -= 180;
+                        s.discontent = Mathf.Min(100f, s.discontent + 10f);
+                        FacilitySystem.AddScadaLog(s, Loc.T(
+                            $"[기습 요격 실패] 역공({sortieDef}) < 습격({c.raidPower}). 경유 180L 손실 + 불만 +10%.",
+                            $"[Sortie Failed] Defense ({sortieDef}) < Raid ({c.raidPower}). Lost 180L Fuel + 10% Disc."));
+                    }
+                    else
+                    {
+                        int lostFood = Mathf.Min(s.food, 6);
+                        s.food -= lostFood;
+                        s.discontent = Mathf.Min(100f, s.discontent + 10f);
+                        FacilitySystem.AddScadaLog(s, Loc.T(
+                            $"[기습 요격 실패] 역공({sortieDef}) < 습격({c.raidPower}). 식량 {lostFood} 손실 + 불만 +10%.",
+                            $"[Sortie Failed] Defense ({sortieDef}) < Raid ({c.raidPower}). Lost {lostFood} Food + 10% Disc."));
+                    }
+                    if (chosen != null)
+                    {
+                        FacilitySystem.ClearFloorSlotsFor(s, chosen.id);
+                        chosen.injuryDaysLeft = BalanceConfig.RaiderSortieInjuryDays;
+                        FacilitySystem.AddScadaLog(s, Loc.T(
+                            $"[교전 부상] {chosen.nameKo} 기습전 중 부상 ({BalanceConfig.RaiderSortieInjuryDays}일 요양 필요).",
+                            $"[Sortie Injury] {chosen.nameEn} wounded in clash ({BalanceConfig.RaiderSortieInjuryDays}d recovery)."));
+                    }
+                }
+                AdvanceContact(s);
+                return;
+            }
+
+            // choice == 0: Hold the Shutter (clean defense, no free parts farming)
             int def = GetB1DefensePower(s);
             if (def >= c.raidPower)
             {
@@ -703,6 +799,7 @@ namespace LastStation
                     "[오전 완료] 오후 5호선 원정 단계로 전환됨. (전일 원정 대원 피로 회복)",
                     "[Morning Done] Afternoon Line 5 Expedition phase active. (Crew fatigue cleared)"));
             }
+            SaveSystem.Save(s);
         }
 
         public static bool HasResource(GameState s, ResourceType t, int amt)

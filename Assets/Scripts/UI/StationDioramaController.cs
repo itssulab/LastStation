@@ -49,6 +49,11 @@ namespace LastStation
         private Image _cctvThermalBox;
         private readonly Image[] _cctvSilhouettes = new Image[3];
 
+        // UIParticle emitters (ParticleEffectForUGUI)
+        private ParticleSystem _b1SnowPs;
+        private ParticleSystem _b2SporePs;
+        private ParticleSystem _b3SparkPs;
+
         private static Image MakeSpriteImg(Transform parent, string name, Sprite sp, Color? col = null)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Image));
@@ -92,6 +97,8 @@ namespace LastStation
             _b1GuardImg = MakeSpriteImg(bg, "GuardSprite", ProceduralSprites.GetCharacterSprite(SpecialistRole.Guard, false, false));
             UITheme.SetAnchors(_b1GuardImg.rectTransform, 0.82f, 0.06f, 0.96f, 0.88f);
             _b1GuardImg.gameObject.SetActive(false);
+
+            _b1SnowPs = UIVisualPolish.CreateBlizzardUIParticle(bg);
         }
 
         public void BuildB2Diorama(RectTransform b2Floor)
@@ -159,6 +166,8 @@ namespace LastStation
             _b2DoctorImg = MakeSpriteImg(infZone, "DoctorSprite", ProceduralSprites.GetCharacterSprite(SpecialistRole.Doctor, false, false));
             UITheme.SetAnchors(_b2DoctorImg.rectTransform, 0.80f, 0.08f, 0.98f, 0.84f);
             _b2DoctorImg.gameObject.SetActive(false);
+
+            _b2SporePs = UIVisualPolish.CreateSporeUIParticle(bg);
         }
 
         public void BuildB3Diorama(RectTransform b3Floor)
@@ -197,6 +206,8 @@ namespace LastStation
             var rotorImg = MakeSpriteImg(fanHouse.rectTransform, "FanRotor", ProceduralSprites.GetFanRotorSprite());
             UITheme.SetAnchors(rotorImg.rectTransform, 0.08f, 0.08f, 0.92f, 0.92f);
             _b3FanRotorRt = rotorImg.rectTransform;
+
+            _b3SparkPs = UIVisualPolish.CreateSparkUIParticle(bg);
         }
 
         public void BuildB4Dioramas(RectTransform b4Floor)
@@ -361,6 +372,11 @@ namespace LastStation
                         _b2CharLabels[livingSlot].color = UITheme.AlertRed;
                         _b2CharLabels[livingSlot].text = "!" + shortName;
                     }
+                    else if (r.injuryDaysLeft > 0)
+                    {
+                        _b2CharLabels[livingSlot].color = UITheme.WarmAmber;
+                        _b2CharLabels[livingSlot].text = Loc.T($"{shortName}(부)", $"{shortName}(Inj)");
+                    }
                     else if (r.isFatigued)
                     {
                         _b2CharLabels[livingSlot].color = UITheme.TextMuted;
@@ -470,6 +486,25 @@ namespace LastStation
                 _b4DeadEndGlowA.gameObject.SetActive(false);
                 _b4DeadEndGlowB.gameObject.SetActive(false);
             }
+            // Dynamic UIParticle rates & UIEffect blackout desaturation
+            if (_b1SnowPs != null)
+            {
+                int temp = FacilitySystem.GetSurfaceTemp(s);
+                float severity = Mathf.InverseLerp(-15f, -75f, temp);
+                var em = _b1SnowPs.emission;
+                em.rateOverTime = Mathf.Lerp(10f, 45f, severity);
+            }
+            if (_b2SporePs != null)
+            {
+                var em = _b2SporePs.emission;
+                em.rateOverTime = s.contamination >= 10f ? Mathf.Lerp(2f, 28f, (s.contamination - 10f) / 90f) : 0f;
+            }
+            if (_b3SparkPs != null)
+            {
+                var em = _b3SparkPs.emission;
+                em.rateOverTime = s.blackoutDays > 0 ? 0f : (s.pumpRatio > 1.05f || s.ventRatio > 1.05f ? 10f : 3f);
+            }
+            UIVisualPolish.SetBlackoutEffect(_b3GenImg, s.blackoutDays > 0);
         }
 
         private static void UpdateOverlay(Image img, MotorcarModule mod)
@@ -503,6 +538,7 @@ namespace LastStation
                     var role = (i == 0 && !raid && !trade) ? c.leadRole : (trade ? SpecialistRole.Guard : SpecialistRole.None);
                     sil.sprite = ProceduralSprites.GetCharacterSprite(role, false, raid);
                     sil.color = raid ? new Color(1f, 0.7f, 0.7f, 1f) : new Color(0.75f, 0.94f, 0.98f, 0.95f);
+                    UIVisualPolish.ApplyCctvEffect(sil, raid);
 
                     // Center 1 sprite nicely or spread 2-3 sprites
                     float startX = count == 1 ? 0.32f : (count == 2 ? 0.16f : 0.05f);

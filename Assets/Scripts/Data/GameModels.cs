@@ -20,6 +20,7 @@ namespace LastStation
         public int quarantineDaysLeft;
         public bool isFatigued;
         public bool isOnExpedition;
+        public int injuryDaysLeft;
     }
 
     [Serializable]
@@ -107,8 +108,10 @@ namespace LastStation
         public List<string> crewIds = new List<string>();
         public int fuelCost;
         public bool missingDrainPenalty;
+        public bool isManualSalvage;
         public string eventId;
         public bool eventResolved;
+        public string inkStateJson;
         public string summaryKo;
         public string summaryEn;
     }
@@ -118,6 +121,7 @@ namespace LastStation
     {
         public int saveVersion = SaveSystem.CurrentSaveVersion;
         public int seed;
+        public uint rngState;
         public int day = 1;
         public DayPhase phase = DayPhase.MorningGate;
         public bool expeditionDoneToday;
@@ -151,10 +155,12 @@ namespace LastStation
         public float pumpRatio = 1f;
         public float ventRatio = 1f;
         public float heatRatio = 1f;
+        public int blackoutDays;
 
         public bool pendingReturningSuspect;
         public string pendingSuspectResidentId;
         public bool radioMidgameHintShown;
+        public int line0AnomalyCount;
 
         public CrisisType activeCrisis = CrisisType.None;
         public int activeCrisisDaysLeft;

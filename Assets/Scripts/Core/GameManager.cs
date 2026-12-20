@@ -78,6 +78,8 @@ namespace LastStation
                 motorcarLv = 1
             };
 
+            GameRng.Init(s, seed);
+
             // Commander (Stationmaster): fixed at base, cannot board expedition
             s.residents.Add(new ResidentData
             {
@@ -180,6 +182,7 @@ namespace LastStation
             FacilitySystem.AddScadaLog(State, Loc.T(
                 "[야간 설비 단계] 원정대는 터널 야영 후 내일 오전 복귀합니다. B3 전력을 조정하세요.",
                 "[Night Plant Phase] Crew advances overnight and returns at dawn. Adjust B3 sliders."));
+            SaveSystem.Save(State);
             NotifyChanged();
             return true;
         }
@@ -187,6 +190,14 @@ namespace LastStation
         public void ResolveDawnExpeditionChoice(int choiceIndex)
         {
             if (State == null || State.phase != DayPhase.ExpeditionReturn) return;
+            if (InkTunnelStoryRunner.TryChoose(State, choiceIndex, out bool finished, out var outcome))
+            {
+                if (finished)
+                    ExpeditionSystem.ResolveReturningExpeditionFromInk(State, outcome);
+                SaveSystem.Save(State);
+                NotifyChanged();
+                return;
+            }
             ExpeditionSystem.ResolveReturningExpedition(State, choiceIndex);
             SaveSystem.Save(State);
             NotifyChanged();
@@ -195,10 +206,12 @@ namespace LastStation
         public void CompleteExpeditionReturn()
         {
             if (State == null || State.phase != DayPhase.ExpeditionReturn) return;
+            InkTunnelStoryRunner.ClearSession();
             if (State.pendingExpedition != null)
             {
                 State.pendingExpedition.active = false;
                 State.pendingExpedition.eventResolved = false;
+                State.pendingExpedition.inkStateJson = "";
             }
             QuarantineSystem.GenerateMorningContacts(State);
             State.phase = (State.day == 5 && State.policy == B2Policy.None) ? DayPhase.Day5PolicyChoice : DayPhase.MorningGate;
@@ -330,6 +343,16 @@ namespace LastStation
             {
                 var r = State.residents[i];
                 if (!r.isOnExpedition && r.isQuarantined && FacilitySystem.TryAdministerMeds(State, r.id))
+                {
+                    NotifyChanged();
+                    return;
+                }
+            }
+            // Otherwise heal an injured resident immediately
+            for (int i = 0; i < State.residents.Count; i++)
+            {
+                var r = State.residents[i];
+                if (!r.isOnExpedition && r.injuryDaysLeft > 0 && FacilitySystem.TryAdministerMeds(State, r.id))
                 {
                     NotifyChanged();
                     return;

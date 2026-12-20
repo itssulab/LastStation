@@ -67,7 +67,32 @@ namespace LastStation
 
         public static bool IsResidentActiveForSlot(ResidentData r, SpecialistRole requiredRole)
         {
-            return r != null && r.role == requiredRole && !r.isQuarantined && !r.isFatigued && !r.isOnExpedition;
+            return r != null && r.role == requiredRole && !r.isQuarantined && !r.isFatigued && !r.isOnExpedition && r.injuryDaysLeft <= 0;
+        }
+
+        public static int GetActiveBaseWorkers(GameState s)
+        {
+            if (s == null || s.residents == null) return 0;
+            int count = 0;
+            for (int i = 0; i < s.residents.Count; i++)
+            {
+                var r = s.residents[i];
+                if (!r.isCommander && !r.isQuarantined && !r.isOnExpedition && !r.isConfirmedInfected && r.injuryDaysLeft <= 0)
+                    count++;
+            }
+            return count;
+        }
+
+        public static float GetWorkerFuelMultiplier(GameState s)
+        {
+            float reduction = Mathf.Min(BalanceConfig.MaxWorkerFuelReduction, GetActiveBaseWorkers(s) * BalanceConfig.WorkerFuelReductionPerPerson);
+            return 1f - reduction;
+        }
+
+        public static int GetBaseWorkerFoodProduction(GameState s)
+        {
+            int workers = GetActiveBaseWorkers(s);
+            return BalanceConfig.WorkersPerFoodProduced > 0 ? workers / BalanceConfig.WorkersPerFoodProduced : 0;
         }
 
         public static bool IsGuardActiveAtB1(GameState s)
@@ -168,13 +193,43 @@ namespace LastStation
             float v = GetVentDemandPU(s) * Mathf.Clamp(s.ventRatio, 0f, 1.2f);
             float engMult = IsEngineerActiveAtB3(s) ? 0.85f : 1.0f;
             float gridMult = GetGridMultiplier(s);
-            return Mathf.CeilToInt((h + p + v) * 6.1f * gridMult * engMult);
+            float workerMult = GetWorkerFuelMultiplier(s);
+            return Mathf.CeilToInt((h + p + v) * 6.1f * gridMult * engMult * workerMult);
         }
 
         public static int CalcDailyFoodNeed(GameState s)
         {
-            float perPerson = s.policy == B2Policy.OpenRation ? 1.65f : 2.0f;
+            float perPerson = s.policy == B2Policy.OpenRation
+                ? BalanceConfig.FoodPerPersonOpenRation
+                : BalanceConfig.FoodPerPersonNormal;
             return Mathf.CeilToInt(s.residents.Count * perPerson);
+        }
+
+        private static void CalcPowerSystemDeltas(float effPump, float effVent, float effHeat, bool hasStrictGate, out float dWater, out float dContam, out float dDisc)
+        {
+            if (effPump >= 1.05f) dWater = -5.5f;
+            else if (effPump >= 0.99f) dWater = -3.5f;
+            else if (effPump >= BalanceConfig.PowerEcoThreshold) dWater = 18f * (1f - effPump);
+            else dWater = 4.5f + 65f * (BalanceConfig.PowerEcoThreshold - effPump);
+
+            float extraPurge = hasStrictGate ? 2.0f : 0f;
+            if (effVent >= 0.99f)
+            {
+                float over = Mathf.Clamp01((effVent - 1.0f) / 0.2f);
+                dContam = -(Mathf.Lerp(6.0f, 14.0f, over) + extraPurge);
+            }
+            else if (effVent >= BalanceConfig.PowerEcoThreshold)
+            {
+                dContam = 14f * (1f - effVent);
+            }
+            else
+            {
+                dContam = 3.5f + 42f * (BalanceConfig.PowerEcoThreshold - effVent);
+            }
+
+            if (effHeat >= 0.99f) dDisc = 0f;
+            else if (effHeat >= BalanceConfig.PowerEcoThreshold) dDisc = 18f * (1f - effHeat);
+            else dDisc = 4.5f + 50f * (BalanceConfig.PowerEcoThreshold - effHeat);
         }
 
         public static void CalcNightGaugeDeltas(GameState s, out float dWater, out float dContam, out float dDisc)
@@ -186,23 +241,7 @@ namespace LastStation
             float effVent = Mathf.Clamp(s.ventRatio * scale, 0f, 1.2f);
             float effHeat = Mathf.Clamp(s.heatRatio * scale, 0f, 1.2f);
 
-            float pShort = Mathf.Clamp01(1f - effPump);
-            float vShort = Mathf.Clamp01(1f - effVent);
-            float hShort = Mathf.Clamp01(1f - effHeat);
-
-            dWater = pShort > 0.01f ? (60f * pShort) : -(effPump > 1.05f ? 5.5f : 3.5f);
-            float extraPurge = HasChip(s, "CHIP_STRICT_GATE") ? 2.0f : 0f;
-            if (vShort > 0.01f)
-            {
-                dContam = 36f * vShort;
-            }
-            else
-            {
-                float over = Mathf.Clamp01((effVent - 1.0f) / 0.2f);
-                float purge = Mathf.Lerp(6.0f, 14.0f, over) + extraPurge;
-                dContam = -purge;
-            }
-            dDisc = hShort > 0.01f ? (45f * hShort) : 0f;
+            CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out dWater, out dContam, out dDisc);
 
             int foodNeed = CalcDailyFoodNeed(s);
             if (s.food >= foodNeed)
@@ -232,6 +271,7 @@ namespace LastStation
         public static void ResolveNightPlant(GameState s)
         {
             int projectedFuel = CalcProjectedFuelCost(s);
+            bool fuelShort = (projectedFuel > 0 && s.fuel < projectedFuel) || (s.fuel <= 0 && projectedFuel == 0);
             float scale = 1f;
             if (projectedFuel > 0 && s.fuel < projectedFuel)
             {
@@ -247,29 +287,32 @@ namespace LastStation
             float effVent = Mathf.Clamp(s.ventRatio * scale, 0f, 1.2f);
             float effHeat = Mathf.Clamp(s.heatRatio * scale, 0f, 1.2f);
 
-            float pumpShortfall = Mathf.Clamp01(1f - effPump);
-            float ventShortfall = Mathf.Clamp01(1f - effVent);
-            float heatShortfall = Mathf.Clamp01(1f - effHeat);
+            CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out float dWater, out float dContam, out float dDisc);
+            s.waterLevel += dWater;
+            s.contamination += dContam;
+            s.discontent += dDisc;
 
-            if (pumpShortfall > 0.01f)
-                s.waterLevel += 60f * pumpShortfall;
-            else
-                s.waterLevel -= (effPump > 1.05f ? 5.5f : 3.5f);
-
-            float extraPurge = HasChip(s, "CHIP_STRICT_GATE") ? 2.0f : 0f;
-            if (ventShortfall > 0.01f)
+            if (fuelShort)
             {
-                s.contamination += 36f * ventShortfall;
+                s.blackoutDays++;
+                AddScadaLog(s, Loc.T(
+                    $"[비상 정전 {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}일] 경유 부족! 비상 배터리로 버티는 중 — 내일 경유 미확보 시 역사 동결!",
+                    $"[BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}] Diesel short! Emergency battery active — secure fuel by tomorrow!"));
             }
             else
             {
-                float over = Mathf.Clamp01((effVent - 1.0f) / 0.2f);
-                float purge = Mathf.Lerp(6.0f, 14.0f, over) + extraPurge;
-                s.contamination -= purge;
+                s.blackoutDays = 0;
             }
 
-            if (heatShortfall > 0.01f)
-                s.discontent += 45f * heatShortfall;
+            // Active citizen hydroponic / ration stretching bonus
+            int workerFood = GetBaseWorkerFoodProduction(s);
+            if (workerFood > 0)
+            {
+                s.food += workerFood;
+                AddScadaLog(s, Loc.T(
+                    $"[B2 자급 작업] 가동 인력 배급 정비·수경 재배로 식량 +{workerFood} 확보.",
+                    $"[B2 Upkeep] Base workers stretched rations & hydroponics: +{workerFood} Food."));
+            }
 
             // Food consumption (integer ceil)
             int foodNeed = CalcDailyFoodNeed(s);
@@ -304,6 +347,18 @@ namespace LastStation
             {
                 var r = s.residents[i];
                 if (r.isOnExpedition) continue;
+                if (r.injuryDaysLeft > 0)
+                {
+                    int healStep = docActive ? 2 : 1;
+                    r.injuryDaysLeft = Mathf.Max(0, r.injuryDaysLeft - healStep);
+                    if (r.injuryDaysLeft == 0)
+                    {
+                        AutoAssignSpecialistIfEmpty(s, r);
+                        AddScadaLog(s, Loc.T(
+                            $"[의무실] 부상자 {r.nameKo} 회복 완료 — 정상 임무 복귀.",
+                            $"[Infirmary] {r.nameEn} recovered from injury — back on duty."));
+                    }
+                }
                 if (r.isQuarantined)
                 {
                     if (r.isObservationOnly)
@@ -388,6 +443,7 @@ namespace LastStation
             ));
 
             CheckGameOver(s);
+            SaveSystem.Save(s);
         }
 
         public static bool TrySprayStationMist(GameState s)
@@ -398,6 +454,7 @@ namespace LastStation
             AddScadaLog(s, Loc.T(
                 "[긴급 방역] 공조 덕트에 제독 미스트 1통 분사 — 역사 포자 오염도 -20% 즉시 정화!",
                 "[Emergency Purge] Released 1 Mist canister into HVAC — Station Spore -20%!"));
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -423,7 +480,7 @@ namespace LastStation
         {
             if (s.meds <= 0) return false;
             var r = FindResident(s, residentId);
-            if (r == null || r.isOnExpedition || (!r.isQuarantined && !r.isConfirmedInfected && !r.isInfectedLatent)) return false;
+            if (r == null || r.isOnExpedition || (!r.isQuarantined && !r.isConfirmedInfected && !r.isInfectedLatent && r.injuryDaysLeft <= 0)) return false;
 
             s.meds--;
             r.isQuarantined = false;
@@ -432,9 +489,11 @@ namespace LastStation
             r.isInfectedLatent = false;
             r.isConfirmedInfected = false;
             r.latentDaysLeft = 0;
+            r.injuryDaysLeft = 0;
             s.contamination = Mathf.Max(0f, s.contamination - 4f);
             AutoAssignSpecialistIfEmpty(s, r);
             AddScadaLog(s, Loc.T($"[의무실] {r.nameKo} 항진균제 투여 즉시 완치 (약 -1).", $"[Infirmary] {r.nameEn} cured immediately (-1 Meds)."));
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -451,6 +510,7 @@ namespace LastStation
                 $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (약 소모 0, 불만 +12%).",
                 $"[Banished] {r.nameEn} expelled from station (0 Meds, +12% Discontent)."));
             CheckGameOver(s);
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -469,6 +529,7 @@ namespace LastStation
             s.parts -= cost;
             s.b1DoorLv++;
             AddScadaLog(s, Loc.T($"[시공 완료] B1 방폭셔터 Lv.{s.b1DoorLv} 승급 (부품 -{cost}).", $"[Build] B1 Blast Door upgraded to Lv.{s.b1DoorLv} (-{cost} Parts)."));
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -480,6 +541,7 @@ namespace LastStation
             s.parts -= cost;
             s.b3PlantLv++;
             AddScadaLog(s, Loc.T($"[시공 완료] B3 플랜트 Lv.{s.b3PlantLv} 승급 (부품 -{cost}).", $"[Build] B3 Plant upgraded to Lv.{s.b3PlantLv} (-{cost} Parts)."));
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -491,6 +553,7 @@ namespace LastStation
             s.parts -= cost;
             s.motorcarLv++;
             AddScadaLog(s, Loc.T($"[시공 완료] B4 원정 모터카 Lv.{s.motorcarLv} 승급 (부품 -{cost}).", $"[Build] B4 Motorcar upgraded to Lv.{s.motorcarLv} (-{cost} Parts)."));
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -516,6 +579,7 @@ namespace LastStation
             if (s.moduleSlotA == MotorcarModule.None) s.moduleSlotA = mod;
             else if (s.moduleSlotB == MotorcarModule.None) s.moduleSlotB = mod;
             AddScadaLog(s, Loc.T($"[모듈 제작] {GetModuleName(mod)} 제작 완료 (부품 -4).", $"[Module] Crafted {GetModuleName(mod)} (-4 Parts)."));
+            SaveSystem.Save(s);
             return true;
         }
 
@@ -559,13 +623,13 @@ namespace LastStation
         {
             if (s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory) return;
 
-            if (s.fuel <= 0)
+            if (s.blackoutDays >= BalanceConfig.MaxBlackoutDays)
             {
                 s.phase = DayPhase.GameOver;
                 s.endTitleKo = "전력 완전 상실 — 암흑 동결";
                 s.endTitleEn = "TOTAL BLACKOUT — FROZEN IN THE DARK";
-                s.endDescKo = $"Day {s.day}: 경유가 고갈되어 발전기와 양압 환기가 멈췄습니다. 역사가 영구 정지했습니다.";
-                s.endDescEn = $"Day {s.day}: Diesel ran dry. Generators and ventilation died in the -60C dark.";
+                s.endDescKo = $"Day {s.day}: 경유 고갈로 {BalanceConfig.MaxBlackoutDays}일 연속 정전이 지속되어 비상 배터리마저 방전됐습니다.";
+                s.endDescEn = $"Day {s.day}: {BalanceConfig.MaxBlackoutDays} consecutive blackout nights drained emergency batteries in the -60C dark.";
             }
             else if (s.waterLevel >= 100f)
             {

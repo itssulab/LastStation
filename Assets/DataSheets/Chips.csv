@@ -1,0 +1,5 @@
+Id,NameKo,NameEn,DescKo,DescEn
+CHIP_NIGHT_ECO,야간 폐열 회수 칩,Night Waste-Heat Chip,난방 전력 수요 -20% 영구 절감.,Reduces heating power demand by 20% permanently.
+CHIP_EXTRA_BED,음압 격리 텐트 칩,Negative-Pressure Tent Chip,B2 의무실 격리 병상 +1칸 추가.,+1 Infirmary quarantine bed capacity at B2.
+CHIP_FAST_RAIL,고속 관제 연동 칩,Express Rail Override Chip,이미 개통한 선로 통과 경유 소모 22L -> 14L.,Cuts opened-segment transit diesel cost from 22L to 14L.
+CHIP_STRICT_GATE,고압 개찰구 차단 칩,High-Voltage Gate Chip,B1 약탈 방어력 +20 및 야간 포자 자연 정화 +2.,+20 B1 raid defense and +2 extra daily spore purge.

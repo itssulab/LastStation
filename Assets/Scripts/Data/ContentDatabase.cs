@@ -95,6 +95,25 @@ namespace LastStation
             _stations.Clear();
             _stationMap.Clear();
 
+            var sheets = GameSheetLoader.LoadSynchronously();
+            if (sheets != null && sheets.Stations != null && sheets.Stations.Count >= 19)
+            {
+                foreach (var row in sheets.Stations)
+                {
+                    if (row == null || string.IsNullOrEmpty(row.Id)) continue;
+                    string[] path = string.IsNullOrEmpty(row.PathCsv)
+                        ? new string[0]
+                        : row.PathCsv.Split('|');
+                    AddStation(
+                        row.Id, row.ShortKo, row.ShortEn, row.NameKo, row.NameEn, row.NodeType,
+                        path, row.BaseFuel, row.BaseParts, row.BaseFood, row.BaseMeds,
+                        row.NeverFloods, row.StartsFlooded, new Vector2(row.MapX, row.MapY));
+                }
+                if (_stations.Count == 19) return;
+                _stations.Clear();
+                _stationMap.Clear();
+            }
+
             var loaded = Resources.LoadAll<StationDataSO>("SO");
             if (loaded != null && loaded.Length >= 19)
             {
@@ -343,6 +362,19 @@ namespace LastStation
         {
             _chips.Clear();
             _chipMap.Clear();
+
+            var sheets = GameSheetLoader.LoadSynchronously();
+            if (sheets != null && sheets.Chips != null && sheets.Chips.Count >= 4)
+            {
+                foreach (var row in sheets.Chips)
+                {
+                    if (row == null || string.IsNullOrEmpty(row.Id)) continue;
+                    AddChip(row.Id, row.NameKo, row.NameEn, row.DescKo, row.DescEn);
+                }
+                if (_chips.Count >= 4) return;
+                _chips.Clear();
+                _chipMap.Clear();
+            }
 
             var loaded = Resources.LoadAll<ProtocolChipSO>("SO");
             if (loaded != null && loaded.Length >= 4)

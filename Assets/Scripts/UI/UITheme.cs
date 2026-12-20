@@ -106,6 +106,8 @@ namespace LastStation
 
         private static Sprite _whiteSprite;
         private static Font _uiFont;
+        private static Font _uiBoldFont;
+        private static Font _monoFont;
 
         public static Sprite WhiteSprite
         {
@@ -132,14 +134,41 @@ namespace LastStation
             {
                 if (_uiFont == null)
                 {
-                    _uiFont = Font.CreateDynamicFontFromOSFont(
-                        new[] { "Malgun Gothic", "맑은 고딕", "Microsoft YaHei", "Segoe UI", "Arial" }, 18);
-                    if (_uiFont != null)
-                        _uiFont.hideFlags = HideFlags.HideAndDontSave;
-                    else
+                    _uiFont = Resources.Load<Font>("Fonts/Galmuri11");
+                    if (_uiFont == null)
+                        _uiFont = Resources.Load<Font>("Fonts/D2Coding");
+                    if (_uiFont == null)
                         _uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 }
                 return _uiFont;
+            }
+        }
+
+        public static Font BoldFont
+        {
+            get
+            {
+                if (_uiBoldFont == null)
+                {
+                    _uiBoldFont = Resources.Load<Font>("Fonts/Galmuri11-Bold");
+                    if (_uiBoldFont == null)
+                        _uiBoldFont = DefaultFont;
+                }
+                return _uiBoldFont;
+            }
+        }
+
+        public static Font MonoFont
+        {
+            get
+            {
+                if (_monoFont == null)
+                {
+                    _monoFont = Resources.Load<Font>("Fonts/D2Coding");
+                    if (_monoFont == null)
+                        _monoFont = DefaultFont;
+                }
+                return _monoFont;
             }
         }
 
@@ -180,12 +209,12 @@ namespace LastStation
         public static Text CreateText(
             Transform parent, string name, string content, int fontSize,
             TextAnchor align = TextAnchor.MiddleLeft, Color? color = null, FontStyle style = FontStyle.Normal,
-            bool bestFit = true)
+            bool bestFit = true, bool monospace = false)
         {
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var t = go.GetComponent<Text>();
-            t.font = DefaultFont;
+            t.font = monospace ? MonoFont : (style == FontStyle.Bold ? BoldFont : DefaultFont);
             t.text = content;
             t.fontSize = fontSize;
             t.alignment = align;
@@ -227,6 +256,8 @@ namespace LastStation
             SetAnchors(txt.rectTransform, 0f, 0f, 1f, 1f, 4f);
 
             GetOrAddBorder(go.transform, BorderLight, 1.5f);
+            var btnRt = go.GetComponent<RectTransform>();
+            btn.onClick.AddListener(() => UIVisualPolish.PunchButton(btnRt));
             return btn;
         }
 

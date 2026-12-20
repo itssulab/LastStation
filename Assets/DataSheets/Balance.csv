@@ -1,0 +1,31 @@
+Id,FloatValue,Note
+MaxBlackoutDays,2,Consecutive blackout nights before Game Over
+ManualSalvageMaxHops,2,Max hops for 0L fuel desperate foot march on opened stations
+ManualSalvageLootScale,0.4,Loot multiplier for 0L desperate foot march runs
+ManualSalvageDiscontentPenalty,10,Immediate discontent penalty when launching a 0L foot march
+ManualSalvageFrostbiteChancePct,50,Percent chance of 2-day frostbite injury on 0L foot march return
+FoodPerPersonNormal,1.5,Daily food per resident (Default / StrictElite)
+FoodPerPersonOpenRation,1.2,Daily food per resident (OpenRation)
+MidnightBaseFoodRatio,0.65,Midnight train base food drop ratio per resident
+MidnightBaseFoodMin,3,Minimum base food drop at midnight
+MidnightBaseFoodMax,7,Maximum base food drop at midnight
+WorkerFuelReductionPerPerson,0.015,Fuel discount per active base worker
+MaxWorkerFuelReduction,0.12,Max fuel discount from active base workers
+WorkerDefenseBonusPerPerson,4,B1 defense bonus per active base worker
+MaxWorkerDefenseBonus,32,Max B1 defense bonus from active base workers
+WorkersPerFoodProduced,3,Active base workers needed per +1 daily food production
+PowerEcoThreshold,0.75,Power ratio threshold between Eco band and steep penalty
+RaiderBaseThreatMid,65,Base raider threat Day 8-14
+RaiderBaseThreatLate,90,Base raider threat Day 15+
+RaiderPopThreatThreshold,4,Population above this increases raider threat
+RaiderThreatPerExtraPop,5,Extra raider threat per resident above threshold
+RaiderBribeFuel,160,Fuel cost to bribe raiders
+RaiderBribeFood,8,Fallback food cost to bribe raiders
+RaiderBribeDiscontent,4,Discontent added when bribing raiders
+RaiderSortieDefenseBonus,30,Bonus defense power when launching Counter-Sortie
+RaiderSortieWinInjuryChancePct,35,Chance of crew injury on successful Counter-Sortie
+RaiderSortieSalvageParts,1,Parts salvaged on successful Counter-Sortie
+SecondTripFuelCost,600,Fuel needed for 2nd evacuation shuttle (True Ending)
+SecondTripPartsCost,2,Parts needed for 2nd evacuation shuttle (True Ending)
+ExpeditionPushInjuryDays,2,Injury duration on failed expedition Push
+RaiderSortieInjuryDays,2,Injury duration on Counter-Sortie mishap
