@@ -156,6 +156,15 @@ namespace LastStation
         private Button _escapeEightBtn;
         private Button _escapeAllBtn;
 
+        private GameObject _storyModal;
+        private RectTransform _storyBox;
+        private Text _storyHeaderText;
+        private Text _storyTitleText;
+        private Text _storyBodyText;
+        private readonly List<Button> _storyChoiceBtns = new List<Button>();
+        private Button _storyContinueBtn;
+        private string _storyResultText = "";
+
         private GameObject _endModal;
         private Text _endTitleText;
         private Text _endDescText;
@@ -248,6 +257,7 @@ namespace LastStation
             BuildMidnightTrainModal(root);
             BuildPolicyModal(root);
             BuildEscapeModal(root);
+            BuildStoryModal(root);
             BuildEndModal(root);
         }
 
@@ -933,6 +943,24 @@ namespace LastStation
             }
 
             if (_routeModal.activeSelf) RefreshRouteMap();
+
+            if (s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory)
+                _storyResultText = "";
+
+            bool canOverlayStory = s.phase == DayPhase.MorningGate
+                                   || s.phase == DayPhase.AfternoonExpedition
+                                   || s.phase == DayPhase.NightPlant;
+            bool hasActiveStory = canOverlayStory
+                                  && (!string.IsNullOrEmpty(_storyResultText)
+                                      || (!string.IsNullOrEmpty(s.activeStoryKnot) && StationStoryRunner.HasCompiledStory()));
+            bool storyOpening = hasActiveStory && !_storyModal.activeSelf;
+            _storyModal.SetActive(hasActiveStory);
+            if (hasActiveStory)
+            {
+                UIVisualPolish.ApplyLine0Glitch(_storyBox.GetComponent<Image>(), s.activeStoryKnot == "INTERLUDE_LINE0_TRUTH");
+                if (storyOpening) UIVisualPolish.AnimateModalPopIn(_storyBox);
+                RefreshStoryModal(s);
+            }
         }
 
         private void RefreshB3ProjectionOnly()

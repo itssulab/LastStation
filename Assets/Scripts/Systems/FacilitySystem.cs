@@ -23,6 +23,18 @@ namespace LastStation
             return s.unlockedChips != null && s.unlockedChips.Contains(chipId);
         }
 
+        public static bool HasStoryFlag(GameState s, string flag)
+        {
+            return s != null && s.storyFlags != null && !string.IsNullOrEmpty(flag) && s.storyFlags.Contains(flag);
+        }
+
+        public static void SetStoryFlag(GameState s, string flag)
+        {
+            if (s == null || string.IsNullOrEmpty(flag)) return;
+            if (s.storyFlags == null) s.storyFlags = new System.Collections.Generic.List<string>();
+            if (!s.storyFlags.Contains(flag)) s.storyFlags.Add(flag);
+        }
+
         public static bool HasEquippedModule(GameState s, MotorcarModule mod)
         {
             return mod != MotorcarModule.None && (s.moduleSlotA == mod || s.moduleSlotB == mod);
@@ -515,6 +527,7 @@ namespace LastStation
 
             ClearFloorSlotsFor(s, r.id);
             s.residents.Remove(r);
+            s.banishCount++;
             float pen = HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
             s.discontent = Mathf.Min(100f, s.discontent + pen);
             AddScadaLog(s, Loc.T(

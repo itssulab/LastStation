@@ -594,6 +594,7 @@ namespace LastStation
                     {
                         FacilitySystem.ClearFloorSlotsFor(s, r.id);
                         s.residents.Remove(r);
+                        s.banishCount++;
                         s.discontent = Mathf.Min(100f, s.discontent + 12f);
                         FacilitySystem.AddScadaLog(s, Loc.T(
                             $"[추방] 원정 대원 {r.nameKo} 카드 정지 추방 (불만 +12%).",
@@ -618,6 +619,7 @@ namespace LastStation
             if (choice == 2 && c.isGroup && c.hasSingleFeverMember) // SplitBanishFever
             {
                 s.discontent = Mathf.Min(100f, s.discontent + 15f);
+                s.banishCount++;
                 if (rng.Next(100) < 25)
                 {
                     FacilitySystem.AddScadaLog(s, Loc.T(

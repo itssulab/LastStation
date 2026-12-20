@@ -240,6 +240,10 @@ namespace LastStation
             s.endTitleEn = "HIDDEN ENDING — LINE 0 [UNLISTED TERMINUS]";
             s.endDescKo = $"Day {s.day}: 00:00 정각, B4 막장 인입선의 콘크리트 벽이 조용히 열렸다. 생존자 {s.residents.Count}명 전원이 송장 번호 없는 은색 화차에 올라탔다. 창밖엔 화산재 대신 깨끗한 흰 눈이 내리고, SCADA 기록에서 521-X 양화나루의 이름은 영구 삭제되었다.";
             s.endDescEn = $"Day {s.day}: At 00:00 sharp, the concrete dead-end wall at B4 slid open. All {s.residents.Count} survivors boarded the unnumbered silver train. Outside the frost-free glass fell clean white snow — and 521-X Yanghwa vanished from every SCADA log forever.";
+            string epiKo = StationStoryRunner.BuildDynamicEpilogue(s, "EPILOGUE_LINE0_HIDDEN", true);
+            string epiEn = StationStoryRunner.BuildDynamicEpilogue(s, "EPILOGUE_LINE0_HIDDEN", false);
+            if (!string.IsNullOrEmpty(epiKo)) s.endDescKo += "\n\n" + epiKo;
+            if (!string.IsNullOrEmpty(epiEn)) s.endDescEn += "\n\n" + epiEn;
             SaveSystem.Save(s);
             return true;
         }
@@ -357,6 +361,8 @@ namespace LastStation
             }
 
             QuarantineSystem.GenerateMorningContacts(s);
+            if (s.phase == DayPhase.MorningGate)
+                StationStoryRunner.TryQueueMorningStory(s);
             SaveSystem.Save(s);
         }
     }

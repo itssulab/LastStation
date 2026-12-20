@@ -14,6 +14,11 @@ VAR has_engineer = false
 VAR fuel = 1000
 VAR line0_anomaly = 0
 VAR roll = 50
+VAR flag_saved_captive = false
+VAR flag_helped_locals = false
+VAR flag_ghost_note = false
+VAR flag_line0_key = false
+VAR flag_met_marcus = false
 
 // Outcome variables read by C# when story ends
 VAR delta_fuel = 0
@@ -27,6 +32,8 @@ VAR reward_pct = 100
 VAR crew_exposed = false
 VAR crew_injured = false
 VAR is_retreat = false
+VAR set_flag = ""
+VAR delta_line0 = 0
 
 -> EVT_H2S
 
@@ -230,6 +237,7 @@ VAR is_retreat = false
 }
 + [{lang_ko:포로를 풀어주고 응급 식량 건네기 (불만 -6%)|Free the captive with rations (-6% Station Discontent)}]
     ~ delta_disc = delta_disc - 6
+    ~ set_flag = "saved_captive"
     {lang_ko:
         포로를 안전한 대피 통로로 안내했다. 대원들의 사기가 올랐다! (불만 -6%)
     - else:
@@ -772,6 +780,7 @@ VAR is_retreat = false
 + [{lang_ko:관제 기록 회수 및 전체 전리품 +25% 확장 적재|Recover Line 0 logs & haul +25% total loot}]
     ~ reward_pct = 125
     ~ delta_disc = delta_disc - 4
+    ~ delta_line0 = 1
     -> DONE
 
 
@@ -942,6 +951,7 @@ VAR is_retreat = false
 + [{lang_ko:제0노선 접속 키 복제 (+약 1 · +부품 1 · 자정 화차 공명 기록)|Clone Line 0 access key (+1 Meds · +1 Part · Resonance logged)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_parts = delta_parts + 1
+    ~ set_flag = "line0_key"
     {lang_ko:
         접속 키를 확보했다. 자정 무인 화차가 이제 우리 역의 호출에 응답할 것이다.
     - else:
@@ -951,4 +961,437 @@ VAR is_retreat = false
 + [{lang_ko:단말기 전원 차단 후 물자만 회수 (+식량 10 · 불만 -4%)|Shut down terminal & take rations (+10 Food · -4% Discontent)}]
     ~ delta_food = delta_food + 10
     ~ delta_disc = delta_disc - 4
+    -> DONE
+
+
+=== EVT_521_OMOKGYO ===
+{lang_ko:
+    521 오목교 — 지하상가 난민 캠프
+    오목교 지하상가 셔터 너머로 드럼통 난로 연기가 피어오른다. 인근 주민 10여 명이 얇은 이불에 의지해 연료를 구걸하며 보급 창고를 지키고 있다.
+- else:
+    521 Omokgyo — Underground Mall Refugee Camp
+    Wood smoke drifts from behind Omokgyo's mall shutter. A dozen locals huddle around a barrel stove guarding their last supply locker.
+}
++ {fuel >= 100} [{lang_ko:연료 나눔: 경유 100L를 나눠주고 상호 협약 맺기 (불만 -6% · 서사 기억)|Share Diesel: Give 100L Fuel for goodwill (-6% Disc · Remembered)}]
+    ~ delta_fuel = delta_fuel - 100
+    ~ delta_disc = delta_disc - 6
+    ~ set_flag = "helped_locals"
+    -> omokgyo_bazaar
++ [{lang_ko:강제 징발: 창고 자물쇠를 끊고 물자 압수 (+경유 180L/+식량 6 · 불만 +5%)|Requisition: Cut locker and seize stock (+180L/+6 Food · +5% Disc)}]
+    { (has_guard and roll < 20) or (not has_guard and roll < 38) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 7
+        {lang_ko:
+            주민들이 격렬하게 저항하며 쇠파이프를 휘둘렀다! 대원이 부상을 입고 겨우 철수했다.
+        - else:
+            The desperate locals fought back with pipes! A crew member took a hit during retreat.
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 180
+        ~ delta_food = delta_food + 6
+        ~ delta_disc = delta_disc + 5
+        {lang_ko:
+            주민들을 제압하고 지하상가 비상 창고를 징발했다. 대원들의 표정이 어둡다.
+        - else:
+            Secured the mall locker by force. Your crew looks uneasy on the ride back.
+        }
+        -> DONE
+    }
++ [{lang_ko:후퇴: 갈등을 피하고 본선만 수색 (안전 · 보상 50%)|Retreat: Avoid conflict and sweep main rail (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= omokgyo_bazaar
+{lang_ko:
+    2단계 — 오목교 주민 감사 답례
+    난로가 다시 타오르자 상가 자치회장이 낡은 비상 열쇠를 꺼내며 답례품을 골라 가라고 말한다.
+- else:
+    Step 2 — Omokgyo Locals' Gratitude
+    As the stove flares back to life, the mall elder unlocks a back storeroom and offers your pick in return.
+}
++ [{lang_ko:상가 약국 비상함과 식량 꾸러미 수령 (+약 1 · +식량 4)|Accept pharmacy kit & ration pack (+1 Meds · +4 Food)}]
+    ~ delta_meds = delta_meds + 1
+    ~ delta_food = delta_food + 4
+    {lang_ko:
+        주민들이 양화나루의 이름을 기억하겠다고 약속했다.
+    - else:
+        The locals swore they would remember Yanghwa's kindness.
+    }
+    -> DONE
++ [{lang_ko:기계실 예비 공구 및 부품 수령 (+부품 2)|Accept mall generator spare parts (+2 Parts)}]
+    ~ delta_parts = delta_parts + 2
+    {lang_ko:
+        정비에 요긴한 부품 2세트를 기분 좋게 받아왔다.
+    - else:
+        Traded warm diesel for 2 clean equipment parts.
+    }
+    -> DONE
+
+
+=== EVT_520_MOKDONG ===
+{lang_ko:
+    520 목동 — 학원가 비상 대피소
+    지하 통로에 연결된 대형 건물 대피소 앞에 교사의 메모가 붙어 있다. 학생들을 먼저 보내고 남은 보급 금고의 도어락이 얼어붙었다.
+- else:
+    520 Mokdong — Cram School Emergency Shelter
+    A teacher's handwritten note hangs on the locked basement shelter. Students evacuated days ago; the supply vault keypad is frozen solid.
+}
++ {has_engineer} [{lang_ko:기술자 해킹: 배선 우회로 금고 무손실 개방 (무소모 · 안전)|Engineer Bypass: Jump keypad cleanly (Free · Safe)}]
+    -> mokdong_vault
++ {not has_engineer and fuel >= 80} [{lang_ko:안전: 경유 80L 토치로 도어락 해빙 후 진입|Safe: Burn 80L Fuel to thaw the lock}]
+    ~ delta_fuel = delta_fuel - 80
+    -> mokdong_vault
++ [{lang_ko:강행: 쇠지렛대로 방화문 경첩 강제 파손 (+식량 10/+부품 1 · 부상 위험)|Push: Crowbar the hinge open (+10 Food/+1 Part · Injury risk)}]
+    { (has_armor and roll < 18) or (not has_armor and roll < 38) :
+        ~ crew_injured = not has_armor
+        ~ delta_contam = delta_contam + 4
+        {lang_ko:
+            문짝이 뜯어지며 천장 석면 먼지와 파편이 쏟아져 대원이 다쳤다!
+        - else:
+            The jammed door snapped back, injuring a crew member amid falling dust!
+        }
+        -> DONE
+    - else:
+        ~ delta_food = delta_food + 10
+        ~ delta_parts = delta_parts + 1
+        -> mokdong_vault
+    }
++ [{lang_ko:후퇴: 외곽 보급함만 챙기고 이탈 (안전 · 보상 50%)|Retreat: Grab outer box only (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= mokdong_vault
+{lang_ko:
+    2단계 — 목동 대피소 내부
+    대피소 안에는 급식용 레토르트 상자와 보건실 구급 가방, 그리고 교내 방송 앰프 부품이 정갈하게 정리돼 있다.
+- else:
+    Step 2 — Inside Mokdong Shelter
+    Stacked cafeteria rations, a school nurse's bag, and PA amplifier components rest neatly on dry shelves.
+}
++ [{lang_ko:단체 급식용 장기보존 식량 회수 (+식량 10)|Load cafeteria emergency rations (+10 Food)}]
+    ~ delta_food = delta_food + 10
+    -> DONE
++ [{lang_ko:보건실 구급함과 방송 부품 회수 (+약 1 · +부품 1 · 불만 -3%)|Take clinic bag & PA parts (+1 Meds · +1 Part · -3% Disc)}]
+    ~ delta_meds = delta_meds + 1
+    ~ delta_parts = delta_parts + 1
+    ~ delta_disc = delta_disc - 3
+    -> DONE
+
+
+=== EVT_513_SONGJEONG ===
+{lang_ko:
+    513 송정 — 공항 배수로와 외국인 항공 정비사
+    김포공항 인접 배수로에서 제빙 차량의 비상등이 깜빡인다. 외국인 항공 전자 정비사 마커스(Marcus)가 얼어붙은 히터를 붙잡고 도움을 요청한다.
+- else:
+    513 Songjeong — Airport Drain & Stranded Engineer
+    An airport de-icing truck blinks along the culvert. Marcus, a stranded foreign avionics engineer, waves desperately beside a stalled heater.
+}
++ {has_cargo or has_engineer} [{lang_ko:협력 복구: 장비와 인력으로 제빙 펌프 즉시 수리 (무소모 · 마커스 기억)|Assist: Repair de-icing pump cleanly (Free · Marcus remembered)}]
+    ~ set_flag = "met_marcus"
+    -> songjeong_truck
++ {not has_cargo and not has_engineer and fuel >= 80} [{lang_ko:연료 지원: 경유 80L 나눠주고 히터 재점화 (안전 · 마커스 기억)|Share Fuel: Give 80L to restart heater (Safe · Marcus remembered)}]
+    ~ delta_fuel = delta_fuel - 80
+    ~ set_flag = "met_marcus"
+    -> songjeong_truck
++ [{lang_ko:강행: 대화 없이 제빙유 탱크 강제 추출 (+경유 240L · 동상/노출 위험)|Push: Siphon tank without waiting (+240L Fuel · Frost risk)}]
+    { (has_guard and roll < 22) or (not has_guard and roll < 42) :
+        ~ crew_injured = not has_armor
+        ~ delta_contam = delta_contam + 5
+        {lang_ko:
+            급히 연료 호스를 꺾다가 고압 제빙액이 튀어 대원이 동상 화상을 입었다!
+        - else:
+            The pressured line sprayed freezing glycol blend across your crew!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 240
+        -> DONE
+    }
++ [{lang_ko:후퇴: 배수로 진입 포기 (안전 · 보상 50%)|Retreat: Skip the culvert (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= songjeong_truck
+{lang_ko:
+    2단계 — 마커스의 감사 보급
+    엔진이 힘차게 돌자 마커스가 짧은 한국어로 고맙다고 웃으며 공항 예비 부속과 특제 항공 경유 혼합액 중 하나를 권한다.
+- else:
+    Step 2 — Marcus's Airport Cache
+    As the turbine heater roars back to life, Marcus grins with relief and opens the service bay for your team.
+}
++ [{lang_ko:고내한 항공용 밸브 부품 수령 (+부품 2 · 불만 -4%)|Take cold-rated aviation valves (+2 Parts · -4% Disc)}]
+    ~ delta_parts = delta_parts + 2
+    ~ delta_disc = delta_disc - 4
+    -> DONE
++ [{lang_ko:결빙 방지 항공 혼합 경유와 소독액 (+경유 220L · +미스트 1)|Siphon anti-gel jet diesel & mist (+220L Fuel · +1 Mist)}]
+    ~ delta_fuel = delta_fuel + 220
+    ~ delta_mist = delta_mist + 1
+    -> DONE
+
+
+=== EVT_523_YDP_GU ===
+{lang_ko:
+    523 영등포구청 — 민방위 지휘 벙커
+    구청 지하 환승 통로 끝에서 두꺼운 민방위 벙커 문이 반쯤 열린 채 방치돼 있다. 내부 비상방송에서 지지직거리는 자동 대피 안내가 반복된다.
+- else:
+    523 YDP-gu Office — Civil Defense Bunker
+    At the end of the transfer passage stands a half-open civil defense door. Static-laced evacuation announcements loop inside.
+}
++ {has_guard} [{lang_ko:경호원 선두: 내부 안전 확보 후 벙커 진입 (무소모 · 안전)|Guard Sweep: Clear bunker corridor safely (Free · Safe)}]
+    -> ydpgu_bunker
++ {not has_guard and has_mist} [{lang_ko:안전: 제독 미스트 1 살포 후 진입|Safe: Purge stagnant air with 1 Mist}]
+    ~ delta_mist = delta_mist - 1
+    -> ydpgu_bunker
++ {not has_guard and not has_mist and fuel >= 80} [{lang_ko:비상 환기: 경유 80L 팬 가동 후 진입|Emergency Vent: Burn 80L Fuel to clear air}]
+    ~ delta_fuel = delta_fuel - 80
+    -> ydpgu_bunker
++ [{lang_ko:강행: 방폭문 강제 개방 수색 (+식량 12/+부품 1 · 포자/부상 위험)|Push: Breach jammed bulkhead (+12 Food/+1 Part · Spore risk)}]
+    { (has_doctor and roll < 24) or (not has_doctor and roll < 42) :
+        ~ delta_contam = delta_contam + 7
+        ~ crew_exposed = true
+        ~ crew_injured = not has_armor
+        {lang_ko:
+            장기간 고인 곰팡이 포자가 급기구로 역류했다! (포자 +7% · 대원 노출)
+        - else:
+            Stagnant mold spores blasted out of the dusty intake vent! (+7% Spore)
+        }
+        -> DONE
+    - else:
+        ~ delta_food = delta_food + 12
+        ~ delta_parts = delta_parts + 1
+        -> ydpgu_bunker
+    }
++ [{lang_ko:후퇴: 로비 물자만 챙기고 철수 (안전 · 보상 50%)|Retreat: Sweep lobby only (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= ydpgu_bunker
+{lang_ko:
+    2단계 — 지휘 벙커 비축고
+    먼지를 털어내자 민방위 전투식량 궤짝과 예비 배전반이 그대로 보존돼 있다.
+- else:
+    Step 2 — Civil Defense Stockpile
+    Under a layer of dust lie intact emergency ration crates and backup switchgear panels.
+}
++ [{lang_ko:민방위 비축 식량과 의약품 회수 (+식량 10 · +약 1)|Load civil defense rations & meds (+10 Food · +1 Meds)}]
+    ~ delta_food = delta_food + 10
+    ~ delta_meds = delta_meds + 1
+    -> DONE
++ [{lang_ko:예비 배전반 부품과 발전 경유 확보 (+부품 2 · +경유 120L)|Strip switchgear & backup fuel (+2 Parts · +120L Fuel)}]
+    ~ delta_parts = delta_parts + 2
+    ~ delta_fuel = delta_fuel + 120
+    -> DONE
+
+
+=== EVT_525_SINGIL ===
+{lang_ko:
+    525 신길 — 1호선 환승 에스컬레이터 대치
+    국내 최장 환승 통로 너머에서 1호선 무장 정찰대가 바리케이드를 세우고 통행을 차단 중이다. 총구 너머로 긴장이 감돈다.
+- else:
+    525 Singil — Line 1 Transfer Standoff
+    Armed scouts from Line 1 hold a barricade across the long transfer escalator. Rifles gleam in the cold flashlight beams.
+}
++ {flag_saved_captive} [{lang_ko:은혜 보답: 전에 풀어준 포로가 중재에 나서 무혈 통과 (+180L · +부품 1 · 불만 -5%)|Captive Vouches: Freed prisoner negotiates free passage (+180L/+1 Part)}]
+    ~ delta_fuel = delta_fuel + 180
+    ~ delta_parts = delta_parts + 1
+    ~ delta_disc = delta_disc - 5
+    {lang_ko:
+        바리케이드 뒤에서 익숙한 얼굴이 달려 나왔다! 양화나루에서 풀어줬던 포로가 1호선 대원들을 설득해 연료와 부품까지 보태줬다.
+    - else:
+        A familiar face stepped behind the barricade! The captive you spared convinced Line 1 scouts to grant safe passage and gifts.
+    }
+    -> singil_transfer
++ {not flag_saved_captive and (has_armor or has_guard)} [{lang_ko:무력 억제: 장갑/경호원 전개로 교전 없이 길 개방 (무소모 · 안전)|Deterrence: Force scouts back with armor/guard (Free · Safe)}]
+    -> singil_transfer
++ {not flag_saved_captive and not has_armor and not has_guard and fuel >= 100} [{lang_ko:통행료 합의: 경유 100L 지불하고 신속 통과|Pay Toll: Hand over 100L Fuel for passage}]
+    ~ delta_fuel = delta_fuel - 100
+    -> singil_transfer
++ [{lang_ko:강행: 바리케이드 돌파 교전 (+경유 220L/+부품 2 · 부상 위험)|Push: Storm the barricade (+220L/+2 Parts · Combat risk)}]
+    { (has_guard and roll < 22) or (not has_guard and roll < 44) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 5
+        {lang_ko:
+            에스컬레이터 위쪽에서 날아온 총격에 대원이 부상을 입었다!
+        - else:
+            Fire from the upper escalator grazed a crew member before you broke through!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 220
+        ~ delta_parts = delta_parts + 2
+        -> singil_transfer
+    }
++ [{lang_ko:후퇴: 환승 통로 봉쇄 유지 후 회차 (안전 · 보상 50%)|Retreat: Leave transfer sealed (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= singil_transfer
+{lang_ko:
+    2단계 — 환승 계전기실과 매점
+    1호선 연결 구역 안쪽에서 정비 계전기실과 버려진 지하 매점을 확보했다.
+- else:
+    Step 2 — Transfer Relay & Canteen
+    Beyond the checkpoint lie an intact relay closet and a forgotten platform canteen.
+}
++ [{lang_ko:환승 신호 계전기 회수 (+부품 2)|Salvage transfer signal relays (+2 Parts)}]
+    ~ delta_parts = delta_parts + 2
+    -> DONE
++ [{lang_ko:매점 비상식량과 소독 미스트 수거 (+식량 8 · +미스트 1)|Clear canteen rations & mist (+8 Food · +1 Mist)}]
+    ~ delta_food = delta_food + 8
+    ~ delta_mist = delta_mist + 1
+    -> DONE
+
+
+=== EVT_FROZEN_TRAIN ===
+{lang_ko:
+    멈춰 선 5호선 마지막 막차 5088편성
+    정전과 동시에 터널 한가운데 얼어붙은 마지막 열차다. 출입문 틈으로 하얀 성에가 두껍게 끼어 있고, 차내에 남겨진 배낭들이 보인다.
+- else:
+    Stranded Final Train 5088
+    The last Line 5 train froze mid-tunnel during the blackout. Thick rime coats the doors hiding abandoned commuter bags inside.
+}
++ {has_armor} [{lang_ko:강철 장갑: 차량 유압으로 동결 출입문 개방 (무소모 · 안전)|Steel Armor: Pry frozen doors cleanly (Free · Safe)}]
+    -> train5088_cab
++ {not has_armor and fuel >= 70} [{lang_ko:안전: 경유 70L 열풍기 해빙 후 객차 진입|Safe: Burn 70L Fuel to thaw doors}]
+    ~ delta_fuel = delta_fuel - 70
+    -> train5088_cab
++ [{lang_ko:강행: 지붕 비상 해치 돌파 수색 (+경유 160L/+부품 1 · 낙상 위험)|Push: Climb icy roof hatch (+160L/+1 Part · Fall risk)}]
+    { (has_guard and roll < 20) or (not has_guard and roll < 38) :
+        ~ crew_injured = not has_armor
+        ~ delta_disc = delta_disc + 3
+        {lang_ko:
+            얼어붙은 차체 지붕에서 미끄러져 대원이 발목을 다쳤다!
+        - else:
+            A crew member slipped off the frosted roof and sprained an ankle!
+        }
+        -> DONE
+    - else:
+        ~ delta_fuel = delta_fuel + 160
+        ~ delta_parts = delta_parts + 1
+        -> train5088_cab
+    }
++ [{lang_ko:후퇴: 열차 우회 통과 (안전 · 보상 50%)|Retreat: Bypass the wreck (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= train5088_cab
+{lang_ko:
+    2단계 — 5088편성 운전실과 객실
+    조용한 객차 안에 승객들이 급히 남긴 비상약과 운전실 인버터 모듈이 놓여 있다.
+- else:
+    Step 2 — Cab & Passenger Car
+    Inside the silent train lie abandoned commuter packs and an intact cab inverter unit.
+}
++ [{lang_ko:승객 배낭 식량과 상비약 수거 (+식량 8 · +약 1)|Search packs for rations & meds (+8 Food · +1 Meds)}]
+    ~ delta_food = delta_food + 8
+    ~ delta_meds = delta_meds + 1
+    -> DONE
++ [{lang_ko:운전실 인버터 예비 부품 분해 (+부품 2)|Strip driver cab inverter (+2 Parts)}]
+    ~ delta_parts = delta_parts + 2
+    -> DONE
+
+
+=== EVT_SPORE_BLOOM ===
+{lang_ko:
+    발광 균사체 군락
+    터널 배수 벽면 전체가 푸르스름하게 빛나는 균사체로 뒤덮여 있다. 강한 포자 기류가 흐르지만 약용 성분이 응축된 자실체도 보인다.
+- else:
+    Bioluminescent Spore Bloom
+    Glowing blue-green mycelia carpet the drainage wall. Airborne spores swirl thick, yet rare medicinal caps glitter within.
+}
++ {has_uvc} [{lang_ko:UV-C 포탑: 유해 포자 소각 후 안전 진입 (무소모 · 안전)|UV-C Turret: Sterilize spores safely (Free · Safe)}]
+    -> spore_core
++ {not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 분사로 군락 안정화|Safe: Spray 1 Mist to calm the bloom}]
+    ~ delta_mist = delta_mist - 1
+    -> spore_core
++ {not has_uvc and not has_mist and fuel >= 80} [{lang_ko:비상 소각: 경유 80L 화염 배기로 포자 억제|Emergency Burn: Spend 80L Fuel to suppress spores}]
+    ~ delta_fuel = delta_fuel - 80
+    -> spore_core
++ [{lang_ko:강행: 포자막 속으로 들어가 발광 균사 채취 (+약 2/+경유 140L · 노출 위험)|Push: Harvest caps raw (+2 Meds/+140L · High spore risk)}]
+    { (has_doctor and roll < 28) or (not has_doctor and roll < 48) :
+        ~ delta_contam = delta_contam + 9
+        ~ crew_exposed = true
+        {lang_ko:
+            균사체가 건드리자마자 대량 포자를 터뜨렸다! (포자 +9% · 대원 노출)
+        - else:
+            The glowing cluster burst, coating the team in dense spores! (+9% Spore)
+        }
+        -> DONE
+    - else:
+        ~ delta_meds = delta_meds + 2
+        ~ delta_fuel = delta_fuel + 140
+        -> spore_core
+    }
++ [{lang_ko:후퇴: 호흡기 보호 후 즉시 우회 (안전 · 보상 50%)|Retreat: Seal masks and bypass (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= spore_core
+{lang_ko:
+    2단계 — 균사체 중심부
+    안정된 군락 아래에 오래된 방역반 작업 궤짝과 선로 유지보수 연료 캔이 묻혀 있다.
+- else:
+    Step 2 — Heart of the Bloom
+    Beneath the dormant bloom sit a bio-team crate and track crew diesel drums.
+}
++ [{lang_ko:항진균 배양액과 제독 미스트 정제 (+약 1 · +미스트 1)|Refine antifungal extract & mist (+1 Meds · +1 Mist)}]
+    ~ delta_meds = delta_meds + 1
+    ~ delta_mist = delta_mist + 1
+    -> DONE
++ [{lang_ko:봉인 연료 캔과 장비 부품 수거 (+경유 180L · +부품 1)|Haul sealed fuel drum & part (+180L Fuel · +1 Part)}]
+    ~ delta_fuel = delta_fuel + 180
+    ~ delta_parts = delta_parts + 1
+    -> DONE
+
+
+=== EVT_RADIO_GHOST ===
+{lang_ko:
+    8년 전 설비 일지 — 미공개 제0노선 도면
+    침목 아래 방수 함에서 521-X 양화나루가 지어지기 8년 전의 공사 도면이 나왔다. 도면 하단에는 현재 우리 역장과 똑같은 필체로 경고문이 적혀 있다.
+- else:
+    8-Year-Old Maintenance Log — Unlisted Line 0 Map
+    A waterproof box beneath the sleepers holds blueprints dated eight years before 521-X Yanghwa opened, signed in your own handwriting.
+}
++ [{lang_ko:암호 릴레이 해독 및 도면 확보 (+부품 1 · 포자 +4% · 제0노선 공명)|Decode relay box & keep blueprint (+1 Part · +4% Spore · Line 0 +1)}]
+    ~ set_flag = "ghost_note"
+    ~ delta_line0 = 1
+    ~ delta_parts = delta_parts + 1
+    ~ delta_contam = delta_contam + 4
+    -> radio_ghost_vault
++ [{lang_ko:도면은 덮고 옆의 예비 경유만 챙기기 (+경유 160L)|Leave the blueprint and take diesel (+160L Fuel)}]
+    ~ delta_fuel = delta_fuel + 160
+    {lang_ko:
+        찜찜한 도면을 다시 밀봉해 두고 경유 드럼만 싣고 나왔다.
+    - else:
+        You sealed the eerie blueprints back beneath the rail and hauled only the diesel.
+    }
+    -> DONE
++ [{lang_ko:후퇴: 함을 건드리지 않고 복귀 (안전 · 보상 50%)|Retreat: Leave the box untouched (Safe · 50% haul)}]
+    ~ reward_pct = 50
+    ~ is_retreat = true
+    -> DONE
+
+= radio_ghost_vault
+{lang_ko:
+    2단계 — 숨겨진 변전 니치
+    도면이 가리킨 벽면 틈을 열자 미사용 방역 미스트 2통과 미등록 은색 변압기가 놓여 있다.
+- else:
+    Step 2 — Hidden Relay Niche
+    Following the blueprint reveals a recessed niche holding sealed mist canisters and an unnumbered silver transformer.
+}
++ [{lang_ko:미스트 회수 및 도면 분석 보고 (+미스트 2 · 불만 -4%)|Take sealed mist & share calming note (+2 Mist · -4% Disc)}]
+    ~ delta_mist = delta_mist + 2
+    ~ delta_disc = delta_disc - 4
+    -> DONE
++ [{lang_ko:미등록 변압기 부품 분해 (+부품 2 · +경유 120L)|Strip unlisted transformer (+2 Parts · +120L Fuel)}]
+    ~ delta_parts = delta_parts + 2
+    ~ delta_fuel = delta_fuel + 120
     -> DONE

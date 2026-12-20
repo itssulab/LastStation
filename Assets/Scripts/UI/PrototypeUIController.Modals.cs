@@ -113,20 +113,119 @@ namespace LastStation
             _escapeModal.SetActive(false);
         }
 
+        private void BuildStoryModal(RectTransform root)
+        {
+            _storyModal = UITheme.CreatePanel(root, "StoryModal", new Color(0f, 0f, 0f, 0.86f)).gameObject;
+            UITheme.SetAnchors(_storyModal.GetComponent<RectTransform>(), 0f, 0f, 1f, 1f);
+
+            var box = UITheme.CreatePanel(_storyModal.transform, "Box", UITheme.PanelSlate, true);
+            _storyBox = box;
+            UITheme.SetAnchors(box, 0.16f, 0.14f, 0.84f, 0.86f);
+            UITheme.GetOrAddBorder(box, UITheme.ColdCyan, 2f);
+
+            _storyHeaderText = UITheme.CreateText(box, "Header", "", 15, TextAnchor.MiddleLeft, UITheme.ColdCyan, FontStyle.Bold);
+            UITheme.SetAnchors(_storyHeaderText.rectTransform, 0.04f, 0.89f, 0.96f, 0.96f);
+
+            _storyTitleText = UITheme.CreateText(box, "Title", "", 22, TextAnchor.MiddleLeft, UITheme.WarmAmber, FontStyle.Bold);
+            UITheme.SetAnchors(_storyTitleText.rectTransform, 0.04f, 0.78f, 0.96f, 0.88f);
+
+            _storyBodyText = UITheme.CreateText(box, "Body", "", 16, TextAnchor.UpperLeft, UITheme.TextLight);
+            UITheme.SetAnchors(_storyBodyText.rectTransform, 0.04f, 0.42f, 0.96f, 0.76f);
+
+            _storyChoiceBtns.Clear();
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                float yTop = 0.39f - i * 0.115f;
+                float yBot = yTop - 0.10f;
+                var btn = UITheme.CreateButton(box, $"StoryChoice_{i}", "", UITheme.BtnNormal, 15);
+                UITheme.SetAnchors(btn.GetComponent<RectTransform>(), 0.04f, yBot, 0.96f, yTop, 2f);
+                btn.onClick.AddListener(() =>
+                {
+                    if (_gm.ChooseStationStory(idx, out bool done, out string summary))
+                    {
+                        if (done)
+                        {
+                            _storyResultText = summary;
+                            Refresh();
+                        }
+                    }
+                });
+                _storyChoiceBtns.Add(btn);
+            }
+
+            _storyContinueBtn = UITheme.CreateButton(box, "StoryContinueBtn", "", UITheme.BtnPrimary, 17);
+            UITheme.SetAnchors(_storyContinueBtn.GetComponent<RectTransform>(), 0.28f, 0.06f, 0.72f, 0.18f, 4f);
+            _storyContinueBtn.onClick.AddListener(() =>
+            {
+                _storyResultText = "";
+                Refresh();
+            });
+            _storyContinueBtn.gameObject.SetActive(false);
+
+            _storyModal.SetActive(false);
+        }
+
+        private void RefreshStoryModal(GameState s)
+        {
+            _storyHeaderText.text = Loc.T(
+                $"[DAY {s.day} — 역사 기록 · 분기 서사]",
+                $"[DAY {s.day} — STATION LOG · INTERACTIVE STORY]");
+
+            bool showingResult = !string.IsNullOrEmpty(_storyResultText);
+            if (showingResult)
+            {
+                _storyTitleText.text = Loc.T("지시 이행 완료", "Directive Logged");
+                _storyBodyText.text = _storyResultText;
+                for (int i = 0; i < _storyChoiceBtns.Count; i++)
+                    _storyChoiceBtns[i].gameObject.SetActive(false);
+                _storyContinueBtn.gameObject.SetActive(true);
+                _storyContinueBtn.GetComponentInChildren<Text>().text = Loc.T("관제 화면으로 복귀", "Return to Operations");
+                UITheme.StyleButton(_storyContinueBtn, true, UITheme.BtnPrimary, UITheme.ColdCyan);
+                return;
+            }
+
+            _storyContinueBtn.gameObject.SetActive(false);
+            if (StationStoryRunner.GetCurrentStep(s, out string inkBody, out var choices) && choices.Count > 0)
+            {
+                string[] lines = inkBody.Split(new[] { '\n' }, 2);
+                _storyTitleText.text = lines.Length > 0 ? lines[0].Trim() : "";
+                _storyBodyText.text = lines.Length > 1 ? lines[1].Trim() : inkBody;
+
+                Color[] bgCols = { UITheme.BtnPrimary, UITheme.BtnAmber, UITheme.BtnNormal };
+                Color?[] borderCols = { UITheme.ColdCyan, UITheme.WarmAmber, UITheme.BorderLight };
+
+                for (int i = 0; i < _storyChoiceBtns.Count; i++)
+                {
+                    bool active = i < choices.Count;
+                    _storyChoiceBtns[i].gameObject.SetActive(active);
+                    if (active)
+                    {
+                        _storyChoiceBtns[i].GetComponentInChildren<Text>().text = choices[i];
+                        UITheme.StyleButton(_storyChoiceBtns[i], true, bgCols[i], borderCols[i]);
+                    }
+                }
+            }
+            else
+            {
+                _storyModal.SetActive(false);
+            }
+        }
+
         private void BuildEndModal(RectTransform root)
         {
             _endModal = UITheme.CreatePanel(root, "EndModal", new Color(0f, 0f, 0f, 0.90f)).gameObject;
             UITheme.SetAnchors(_endModal.GetComponent<RectTransform>(), 0f, 0f, 1f, 1f);
 
             var box = UITheme.CreatePanel(_endModal.transform, "Box", UITheme.PanelDark, true);
-            UITheme.SetAnchors(box, 0.22f, 0.25f, 0.78f, 0.75f);
+            UITheme.SetAnchors(box, 0.17f, 0.17f, 0.83f, 0.83f);
             UITheme.GetOrAddBorder(box, UITheme.WarmAmber, 2f);
 
             _endTitleText = UITheme.CreateText(box, "Title", "", 28, TextAnchor.MiddleCenter, UITheme.WarmAmber, FontStyle.Bold);
-            UITheme.SetAnchors(_endTitleText.rectTransform, 0.05f, 0.65f, 0.95f, 0.90f);
+            UITheme.SetAnchors(_endTitleText.rectTransform, 0.05f, 0.72f, 0.95f, 0.93f);
 
-            _endDescText = UITheme.CreateText(box, "Desc", "", 18, TextAnchor.MiddleCenter, UITheme.TextLight);
-            UITheme.SetAnchors(_endDescText.rectTransform, 0.06f, 0.30f, 0.94f, 0.62f);
+            _endDescText = UITheme.CreateText(box, "Desc", "", 16, TextAnchor.MiddleCenter, UITheme.TextLight);
+            UITheme.SetAnchors(_endDescText.rectTransform, 0.05f, 0.23f, 0.95f, 0.69f);
 
             _endDiffBtn = UITheme.CreateButton(box, "EndDiffBtn", "", UITheme.BtnNormal, 16);
             UITheme.SetAnchors(_endDiffBtn.GetComponent<RectTransform>(), 0.08f, 0.08f, 0.48f, 0.24f, 4f);

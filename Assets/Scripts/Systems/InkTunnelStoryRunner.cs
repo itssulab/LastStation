@@ -19,6 +19,8 @@ namespace LastStation
         public bool crewExposed;
         public bool crewInjured;
         public bool isRetreat;
+        public string setFlag;
+        public int deltaLine0;
         public string finalNarrative;
     }
 
@@ -176,6 +178,11 @@ namespace LastStation
             story.variablesState["fuel"] = s.fuel;
             story.variablesState["line0_anomaly"] = s.line0AnomalyCount;
             story.variablesState["roll"] = GameRng.NextInt(s, 100);
+            story.variablesState["flag_saved_captive"] = FacilitySystem.HasStoryFlag(s, "saved_captive");
+            story.variablesState["flag_helped_locals"] = FacilitySystem.HasStoryFlag(s, "helped_locals");
+            story.variablesState["flag_ghost_note"] = FacilitySystem.HasStoryFlag(s, "ghost_note");
+            story.variablesState["flag_line0_key"] = FacilitySystem.HasStoryFlag(s, "line0_key");
+            story.variablesState["flag_met_marcus"] = FacilitySystem.HasStoryFlag(s, "met_marcus");
         }
 
         private static InkOutcomeData ReadOutcome(Story story, string finalNarrative)
@@ -194,6 +201,8 @@ namespace LastStation
                 crewExposed = GetBool(vars, "crew_exposed"),
                 crewInjured = GetBool(vars, "crew_injured"),
                 isRetreat = GetBool(vars, "is_retreat"),
+                setFlag = GetString(vars, "set_flag"),
+                deltaLine0 = GetInt(vars, "delta_line0"),
                 finalNarrative = finalNarrative
             };
         }
@@ -212,6 +221,12 @@ namespace LastStation
             if (v is bool b) return b;
             if (v is int i) return i != 0;
             return false;
+        }
+
+        private static string GetString(VariablesState vars, string name)
+        {
+            object v = vars[name];
+            return v as string ?? "";
         }
     }
 }

@@ -42,6 +42,7 @@ namespace LastStation
             if (loaded != null && loaded.residents != null && loaded.residents.Count > 0 && loaded.stations != null && loaded.stations.Count == 19)
             {
                 if (loaded.pendingExpedition == null) loaded.pendingExpedition = new PendingExpeditionData();
+                if (loaded.storyFlags == null) loaded.storyFlags = new List<string>();
                 BalanceConfig.ApplyDifficulty(loaded.difficulty);
                 State = loaded;
                 NotifyChanged();
@@ -140,6 +141,9 @@ namespace LastStation
             RadioBroadcasts.EmitForDay(s);
 
             QuarantineSystem.GenerateMorningContacts(s);
+            StationStoryRunner.ClearSession();
+            s.activeStoryKnot = StationStoryRunner.HasCompiledStory() ? "OPENING_INTRO" : "";
+            s.activeStoryStateJson = "";
             State = s;
             SaveSystem.Save(State);
             NotifyChanged();
@@ -160,6 +164,7 @@ namespace LastStation
                 FinishMorningAndGoAfternoon();
                 return;
             }
+            StationStoryRunner.TryQueueMorningStory(State);
             SaveSystem.Save(State);
             NotifyChanged();
         }
@@ -217,8 +222,20 @@ namespace LastStation
             }
             QuarantineSystem.GenerateMorningContacts(State);
             State.phase = (State.day == 5 && State.policy == B2Policy.None) ? DayPhase.Day5PolicyChoice : DayPhase.MorningGate;
+            if (State.phase == DayPhase.MorningGate)
+                StationStoryRunner.TryQueueMorningStory(State);
             SaveSystem.Save(State);
             NotifyChanged();
+        }
+
+        public bool ChooseStationStory(int choiceIndex, out bool finished, out string summaryText)
+        {
+            finished = false;
+            summaryText = "";
+            if (State == null) return false;
+            if (!StationStoryRunner.TryChoose(State, choiceIndex, out finished, out summaryText)) return false;
+            NotifyChanged();
+            return true;
         }
 
         public bool TrySprayStationMist()

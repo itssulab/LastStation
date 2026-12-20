@@ -160,6 +160,10 @@ namespace LastStation
         public bool pendingReturningSuspect;
         public string pendingSuspectResidentId;
         public int line0AnomalyCount;
+        public int banishCount;
+        public string activeStoryKnot;
+        public string activeStoryStateJson;
+        public List<string> storyFlags = new List<string>();
 
         public CrisisType activeCrisis = CrisisType.None;
         public int activeCrisisDaysLeft;
