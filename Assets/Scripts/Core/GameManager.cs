@@ -134,13 +134,10 @@ namespace LastStation
             }
 
             FacilitySystem.AddScadaLog(s, Loc.T(
-                "[SCADA 부팅] 521-X 양화나루 비상발전기 가동. 잔여 경유 3,000L.",
-                "[SCADA Boot] 521-X Yanghwa emergency generator online. Reserve: 3,000L."
+                $"[SCADA 부팅] 521-X 양화나루 비상발전기 가동 ({BalanceConfig.GetDifficultyLabel(difficulty)}). 잔여 경유 {s.fuel:N0}L.",
+                $"[SCADA Boot] 521-X Yanghwa emergency generator online ({BalanceConfig.GetDifficultyLabel(difficulty)}). Reserve: {s.fuel:N0}L."
             ));
-            FacilitySystem.AddRadioLog(s, Loc.T(
-                "[단파 라디오] 전국 송전망 붕괴 확인. 5호선 선로를 개척해 연료와 부품을 확보하십시오.",
-                "[Radio] National grid down. Scout Line 5 tracks for diesel and equipment parts."
-            ));
+            RadioBroadcasts.EmitForDay(s);
 
             QuarantineSystem.GenerateMorningContacts(s);
             State = s;

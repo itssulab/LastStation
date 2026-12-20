@@ -12,13 +12,12 @@
       "hash": "e014975cd7d6d331a7260d8f146c1ed96ab313d7"
     },
     "com.cathei.bakingsheet": {
-      "version": "https://github.com/cathei/BakingSheet.git?path=UnityProject/Packages/com.cathei.bakingsheet",
+      "version": "file:com.cathei.bakingsheet",
       "depth": 0,
-      "source": "git",
+      "source": "embedded",
       "dependencies": {
         "com.unity.nuget.newtonsoft-json": "3.0.2"
-      },
-      "hash": "bcbcb96088cb1eea68c59a18ed3976286fe116c1"
+      }
     },
     "com.coffee.ui-effect": {
       "version": "https://github.com/mob-sakai/UIEffect.git?path=Packages/src",
@@ -38,6 +37,13 @@
         "com.unity.modules.particlesystem": "1.0.0"
       },
       "hash": "d3d52f0ba9eff5e170cbea967154709965d1d61e"
+    },
+    "com.inkle.ink-unity-integration": {
+      "version": "https://github.com/inkle/ink-unity-integration.git#upm",
+      "depth": 0,
+      "source": "git",
+      "dependencies": {},
+      "hash": "73cc147969899710843f473fdb06cea0e4d50fed"
     },
     "com.unity.2d.animation": {
       "version": "17.0.4",

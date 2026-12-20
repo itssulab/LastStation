@@ -218,6 +218,32 @@ namespace LastStation
             FacilitySystem.AddScadaLog(s, Loc.T($"[프로토콜 칩 해금] {picked.nameKo}", $"[Chip Unlocked] {picked.nameEn}"));
         }
 
+        public static int GetLine0EndingFuelCost(GameState s)
+        {
+            return FacilitySystem.HasChip(s, "CHIP_LINE0_TRANSPONDER") ? 0 : 400;
+        }
+
+        public static bool IsLine0EndingUnlocked(GameState s)
+        {
+            return s != null && s.phase == DayPhase.MidnightTrain && s.day >= 10 && s.line0AnomalyCount >= 3;
+        }
+
+        public static bool TryTriggerLine0HiddenEnding(GameState s)
+        {
+            if (!IsLine0EndingUnlocked(s)) return false;
+            int cost = GetLine0EndingFuelCost(s);
+            if (s.fuel < cost) return false;
+
+            s.fuel -= cost;
+            s.phase = DayPhase.Victory;
+            s.endTitleKo = "히든 엔딩 — 제0노선 [미등록 종착역]";
+            s.endTitleEn = "HIDDEN ENDING — LINE 0 [UNLISTED TERMINUS]";
+            s.endDescKo = $"Day {s.day}: 00:00 정각, B4 막장 인입선의 콘크리트 벽이 조용히 열렸다. 생존자 {s.residents.Count}명 전원이 송장 번호 없는 은색 화차에 올라탔다. 창밖엔 화산재 대신 깨끗한 흰 눈이 내리고, SCADA 기록에서 521-X 양화나루의 이름은 영구 삭제되었다.";
+            s.endDescEn = $"Day {s.day}: At 00:00 sharp, the concrete dead-end wall at B4 slid open. All {s.residents.Count} survivors boarded the unnumbered silver train. Outside the frost-free glass fell clean white snow — and 521-X Yanghwa vanished from every SCADA log forever.";
+            SaveSystem.Save(s);
+            return true;
+        }
+
         public static void AdvanceToNextDay(GameState s)
         {
             if (s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory) return;
@@ -270,15 +296,8 @@ namespace LastStation
                 }
             }
 
-            // 3. Midgame radio narrative hook (Day 6)
-            if (s.day == 6 && !s.radioMidgameHintShown)
-            {
-                s.radioMidgameHintShown = true;
-                FacilitySystem.AddRadioLog(s, Loc.T(
-                    "[강북 통합 거점] 지하 전력구 국지 복구 완료. 남단 생존자는 5호선 527->528 하저터널을 개통해 합류하라!",
-                    "[Gangbuk Hub] Underground power grid restored. Breach Line 5 527->528 tunnel to evacuate!"
-                ));
-            }
+            // 3. Daily shortwave radio broadcasts (Day 1~20)
+            RadioBroadcasts.EmitForDay(s);
 
             // 4. Day 15+ random crisis deck with 24~48h SCADA local sensor warnings
             if (s.activeCrisis != CrisisType.None)

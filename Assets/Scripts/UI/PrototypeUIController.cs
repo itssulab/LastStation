@@ -141,6 +141,7 @@ namespace LastStation
         private Text _trainHeaderText;
         private readonly List<Text> _invoiceTexts = new List<Text>();
         private readonly List<Button> _invoiceBtns = new List<Button>();
+        private Button _trainLine0EndingBtn;
         private Button _trainNextDayBtn;
 
         private GameObject _policyModal;

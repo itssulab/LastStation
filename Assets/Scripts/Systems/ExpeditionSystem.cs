@@ -238,9 +238,22 @@ namespace LastStation
             if (InkTunnelStoryRunner.HasCompiledStory())
             {
                 var rtTarget = FacilitySystem.FindStationRuntime(s, targetId);
-                if (targetId == "515" && rtTarget != null && rtTarget.visitCount == 0)
-                    pickedEventId = "EVT_MEDICAL_VAULT";
-                else if (s.line0AnomalyCount >= 1 && GameRng.NextInt(s, 100) < 22)
+                bool firstVisit = rtTarget != null && rtTarget.visitCount == 0;
+                bool hasTransponder = FacilitySystem.HasChip(s, "CHIP_LINE0_TRANSPONDER");
+
+                if (targetId == "528") pickedEventId = "EVT_528_HAN_RIVER";
+                else if (firstVisit && targetId == "512") pickedEventId = "EVT_512_GIMPO";
+                else if (firstVisit && targetId == "514") pickedEventId = "EVT_514_MAGOK";
+                else if (firstVisit && targetId == "515") pickedEventId = "EVT_MEDICAL_VAULT";
+                else if (firstVisit && targetId == "518") pickedEventId = "EVT_518_KKACHISAN";
+                else if (firstVisit && targetId == "234-3") pickedEventId = "EVT_234_DEPOT";
+                else if (firstVisit && targetId == "522") pickedEventId = "EVT_522_YANGPYEONG";
+                else if (firstVisit && targetId == "524") pickedEventId = "EVT_524_GHOST_PLATFORM";
+                else if (firstVisit && targetId == "526") pickedEventId = "EVT_526_YEOUIDO_IFC";
+                else if (firstVisit && targetId == "527") pickedEventId = "EVT_527_FLOODGATE";
+                else if (s.line0AnomalyCount >= 2 && GameRng.NextInt(s, 100) < (hasTransponder ? 45 : 25))
+                    pickedEventId = "EVT_LINE0_SIGNAL";
+                else if (s.line0AnomalyCount >= 1 && GameRng.NextInt(s, 100) < (hasTransponder ? 44 : 22))
                     pickedEventId = "EVT_LINE0_ECHO";
             }
 
@@ -568,6 +581,9 @@ namespace LastStation
             s.mist = Mathf.Max(0, s.mist + outcome.deltaMist);
             s.contamination = Mathf.Clamp(s.contamination + outcome.deltaContam, 0f, 100f);
             s.discontent = Mathf.Clamp(s.discontent + outcome.deltaDisc, 0f, 100f);
+
+            if ((pe.eventId == "EVT_LINE0_SIGNAL" || pe.eventId == "EVT_LINE0_ECHO") && !outcome.isRetreat)
+                s.line0AnomalyCount++;
 
             string injuryKo = "";
             string injuryEn = "";

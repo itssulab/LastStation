@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Runtime.CompilerServices;
 using Coffee.UIEffects;
 using Coffee.UIExtensions;
 using LitMotion;
@@ -41,7 +42,7 @@ namespace LastStation
             box.localScale = new Vector3(0.93f, 0.93f, 1f);
             cg.alpha = 0f;
 
-            int scaleKey = box.GetInstanceID();
+            int scaleKey = RuntimeHelpers.GetHashCode(box);
             var hScale = LMotion.Create(0.93f, 1f, 0.22f)
                 .WithEase(Ease.OutBack)
                 .Bind(v =>
@@ -51,7 +52,7 @@ namespace LastStation
                 .AddTo(box.gameObject);
             TrackHandle(scaleKey, hScale);
 
-            int alphaKey = cg.GetInstanceID();
+            int alphaKey = RuntimeHelpers.GetHashCode(cg);
             var hAlpha = LMotion.Create(0f, 1f, 0.18f)
                 .WithEase(Ease.OutQuad)
                 .Bind(a =>
@@ -76,7 +77,7 @@ namespace LastStation
             box.anchoredPosition = startPos;
             cg.alpha = 0f;
 
-            int posKey = box.GetInstanceID();
+            int posKey = RuntimeHelpers.GetHashCode(box);
             var hPos = LMotion.Create(startPos, targetPos, 0.38f)
                 .WithEase(Ease.OutCubic)
                 .Bind(p =>
@@ -86,7 +87,7 @@ namespace LastStation
                 .AddTo(box.gameObject);
             TrackHandle(posKey, hPos);
 
-            int alphaKey = cg.GetInstanceID();
+            int alphaKey = RuntimeHelpers.GetHashCode(cg);
             var hAlpha = LMotion.Create(0f, 1f, 0.26f)
                 .WithEase(Ease.OutQuad)
                 .Bind(a =>
@@ -103,7 +104,7 @@ namespace LastStation
         public static void PunchButton(RectTransform rt)
         {
             if (rt == null || !rt.gameObject.activeInHierarchy) return;
-            int key = rt.GetInstanceID();
+            int key = RuntimeHelpers.GetHashCode(rt);
             var h = LMotion.Create(0.95f, 1f, 0.14f)
                 .WithEase(Ease.OutBack)
                 .Bind(s =>
@@ -121,7 +122,7 @@ namespace LastStation
         {
             if (rt == null || !rt.gameObject.activeInHierarchy) return;
             Vector2 origin = rt.anchoredPosition;
-            int key = rt.GetInstanceID() ^ 0x55AA;
+            int key = RuntimeHelpers.GetHashCode(rt) ^ 0x55AA;
             var h = LMotion.Shake.Create(origin, new Vector2(strength, 0f), duration)
                 .Bind(p =>
                 {

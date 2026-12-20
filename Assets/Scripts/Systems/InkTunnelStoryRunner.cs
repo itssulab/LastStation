@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using Ink.Runtime;
+using Ink.UnityIntegration;
 using UnityEngine;
 
 namespace LastStation
@@ -40,9 +41,22 @@ namespace LastStation
             _lastText = "";
         }
 
+        private static string LoadStoryJson()
+        {
+            var inkFile = Resources.Load<InkFile>("Ink/TunnelEvents");
+            if (inkFile != null && inkFile.isCompiled)
+                return inkFile.storyJson;
+
+            var jsonAsset = Resources.Load<TextAsset>("Ink/TunnelEvents");
+            if (jsonAsset != null && !string.IsNullOrEmpty(jsonAsset.text))
+                return jsonAsset.text;
+
+            return null;
+        }
+
         public static bool HasCompiledStory()
         {
-            return Resources.Load<TextAsset>("Ink/TunnelEvents") != null;
+            return !string.IsNullOrEmpty(LoadStoryJson());
         }
 
         public static bool EnsureSession(GameState s)
@@ -50,8 +64,8 @@ namespace LastStation
             if (s == null || s.pendingExpedition == null || !s.pendingExpedition.active || s.pendingExpedition.eventResolved)
                 return false;
 
-            var jsonAsset = Resources.Load<TextAsset>("Ink/TunnelEvents");
-            if (jsonAsset == null || string.IsNullOrEmpty(jsonAsset.text))
+            string storyJson = LoadStoryJson();
+            if (string.IsNullOrEmpty(storyJson))
                 return false;
 
             var pe = s.pendingExpedition;
@@ -62,7 +76,7 @@ namespace LastStation
 
             try
             {
-                _activeStory = new Story(jsonAsset.text);
+                _activeStory = new Story(storyJson);
                 _activeEventKey = sessionKey;
 
                 if (!string.IsNullOrEmpty(pe.inkStateJson))

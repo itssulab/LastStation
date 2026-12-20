@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using System.Threading.Tasks;
 using Cathei.BakingSheet;
 using Cathei.BakingSheet.Unity;
 using UnityEngine;
@@ -84,7 +85,7 @@ namespace LastStation
                 if (Directory.Exists(jsonDir) && File.Exists(Path.Combine(jsonDir, "Stations.json")))
                 {
                     var converter = new JsonSheetConverter(jsonDir);
-                    if (container.Bake(converter).GetAwaiter().GetResult())
+                    if (Task.Run(() => container.Bake(converter)).GetAwaiter().GetResult())
                     {
                         LoadedSheets = container;
                         ApplyBalanceSheet(container.Balance);
@@ -95,7 +96,7 @@ namespace LastStation
                 if (Directory.Exists(csvDir) && File.Exists(Path.Combine(csvDir, "Stations.csv")))
                 {
                     var converter = new CsvSheetConverter(csvDir);
-                    if (container.Bake(converter).GetAwaiter().GetResult())
+                    if (Task.Run(() => container.Bake(converter)).GetAwaiter().GetResult())
                     {
                         LoadedSheets = container;
                         ApplyBalanceSheet(container.Balance);

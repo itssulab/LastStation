@@ -40,6 +40,15 @@ namespace LastStation
                 _invoiceBtns.Add(btn);
             }
 
+            _trainLine0EndingBtn = UITheme.CreateButton(box, "Line0EndingBtn", "", UITheme.BtnPurple, 15);
+            UITheme.SetAnchors(_trainLine0EndingBtn.GetComponent<RectTransform>(), 0.03f, 0.05f, 0.49f, 0.18f, 4f);
+            _trainLine0EndingBtn.onClick.AddListener(() =>
+            {
+                if (MidnightTrainSystem.TryTriggerLine0HiddenEnding(_gm.State))
+                    _gm.NotifyChanged();
+            });
+            _trainLine0EndingBtn.gameObject.SetActive(false);
+
             _trainNextDayBtn = UITheme.CreateButton(box, "NextDayBtn", "", UITheme.BtnPrimary, 17);
             UITheme.SetAnchors(_trainNextDayBtn.GetComponent<RectTransform>(), 0.25f, 0.05f, 0.75f, 0.18f, 4f);
             _trainNextDayBtn.onClick.AddListener(() => _gm.CloseMidnightTrainAndNextDay());
@@ -167,6 +176,23 @@ namespace LastStation
                     ? Loc.T("적재 완료 (내일 도착)", "Loaded (Due Tomorrow)")
                     : (canPay ? Loc.T("화차 적재 승인", "Load Cargo") : Loc.T("자원 부족", "Insufficient"));
                 UITheme.StyleButton(_invoiceBtns[i], canPay, UITheme.BtnAmber, UITheme.WarmAmber);
+            }
+
+            bool showLine0 = MidnightTrainSystem.IsLine0EndingUnlocked(s);
+            _trainLine0EndingBtn.gameObject.SetActive(showLine0);
+            if (showLine0)
+            {
+                int line0Cost = MidnightTrainSystem.GetLine0EndingFuelCost(s);
+                bool canBoard = s.fuel >= line0Cost;
+                _trainLine0EndingBtn.GetComponentInChildren<Text>().text = Loc.T(
+                    $"[제0노선 호출] 전원 무인 화차 탑승 ({line0Cost}L) -> 히든 엔딩",
+                    $"[HAIL LINE 0] Board Ghost Train ({line0Cost}L) -> Hidden Ending");
+                UITheme.StyleButton(_trainLine0EndingBtn, canBoard, UITheme.BtnPurple, UITheme.Line5Purple);
+                UITheme.SetAnchors(_trainNextDayBtn.GetComponent<RectTransform>(), 0.51f, 0.05f, 0.97f, 0.18f, 4f);
+            }
+            else
+            {
+                UITheme.SetAnchors(_trainNextDayBtn.GetComponent<RectTransform>(), 0.25f, 0.05f, 0.75f, 0.18f, 4f);
             }
 
             _trainNextDayBtn.GetComponentInChildren<Text>().text = Loc.T("화차 회차 -> 다음 날 진행", "Dispatch Train -> Next Day");
