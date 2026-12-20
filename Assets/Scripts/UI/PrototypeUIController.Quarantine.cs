@@ -141,7 +141,7 @@ namespace LastStation
             int max = FacilitySystem.GetMaxInfirmaryBeds(s);
             _qBedsText.text = Loc.T(
                 $"B2 음압 격리 병상: {used}/{max} 사용 중 (격리 입역 시 약 소모 0 · 동상 발열은 1일 뒤 무료 완치)",
-                $"B2 Quarantine Beds: {used}/{max} used (Quarantine costs 0 Meds; frostbite fever clears free in 1 night)");
+                $"B2 Isolation Beds: {used}/{max} used (Isolation requires 0 Meds · frostbite fever clears free in 1 night)");
 
             _qBtnAdmit.gameObject.SetActive(isSur);
             _qBtnQuarantine.gameObject.SetActive(isSur);
@@ -164,10 +164,10 @@ namespace LastStation
                     : Loc.T("격리 병상 만원", "Beds Full");
                 UITheme.StyleButton(_qBtnQuarantine, canQuar, UITheme.BtnPrimary, UITheme.ColdCyan);
 
-                _qBtnSplit.GetComponentInChildren<Text>().text = Loc.T("발열자 1명만 추방\n(불만+15/반발25%)", "Banish Fever Only\n(+15% Disc)");
+                _qBtnSplit.GetComponentInChildren<Text>().text = Loc.T("발열자 1명만 추방\n(불만+15/반발25%)", "Expel Fevered Only\n(+15% Unrest)");
                 UITheme.StyleButton(_qBtnSplit, true, UITheme.BtnAmber, UITheme.WarmAmber);
 
-                _qBtnReject.GetComponentInChildren<Text>().text = Loc.T("카드 정지 (추방)", "Deny / Banish");
+                _qBtnReject.GetComponentInChildren<Text>().text = Loc.T("카드 정지 (추방)", "Revoke Pass (Deny)");
                 UITheme.StyleButton(_qBtnReject, true, UITheme.BtnDanger, UITheme.AlertRed);
             }
             else if (isRaid)
@@ -184,7 +184,7 @@ namespace LastStation
                 string bribeCostKo = s.fuel >= bribeFuel ? $"경유 {bribeFuel}L" : $"식량 {bribeFood}";
                 string bribeCostEn = s.fuel >= bribeFuel ? $"{bribeFuel}L Fuel" : $"{bribeFood} Food";
                 _qBtnRaiderBribe.GetComponentInChildren<Text>().text = canBribe
-                    ? Loc.T($"협상 타결 ({bribeCostKo})\n무혈 철수 · 불만+{BalanceConfig.RaiderBribeDiscontent:0}", $"Bribe ({bribeCostEn})\nSafe · +{BalanceConfig.RaiderBribeDiscontent:0}% Disc")
+                    ? Loc.T($"협상 타결 ({bribeCostKo})\n무혈 철수 · 불만+{BalanceConfig.RaiderBribeDiscontent:0}", $"Bribe ({bribeCostEn})\nSafe · +{BalanceConfig.RaiderBribeDiscontent:0}% Unrest")
                     : Loc.T("협상 불가\n(경유/식량 부족)", "Cannot Bribe\n(Need Fuel/Food)");
                 UITheme.StyleButton(_qBtnRaiderBribe, canBribe, UITheme.BtnAmber, UITheme.WarmAmber);
 

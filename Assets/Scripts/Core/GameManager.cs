@@ -134,10 +134,10 @@ namespace LastStation
                 });
             }
 
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 $"[SCADA 부팅] 521-X 양화나루 비상발전기 가동 ({BalanceConfig.GetDifficultyLabel(difficulty)}). 잔여 경유 {s.fuel:N0}L.",
-                $"[SCADA Boot] 521-X Yanghwa emergency generator online ({BalanceConfig.GetDifficultyLabel(difficulty)}). Reserve: {s.fuel:N0}L."
-            ));
+                $"[SCADA BOOT] 521-X Yanghwa auxiliary generator online ({BalanceConfig.GetDifficultyLabel(difficulty)}). Diesel reserve: {s.fuel:N0}L."
+            );
             RadioBroadcasts.EmitForDay(s);
 
             QuarantineSystem.GenerateMorningContacts(s);

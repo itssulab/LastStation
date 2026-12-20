@@ -1,4 +1,4 @@
-// LAST STATION -60C : Multi-Route Station Narrative Deck, 3 Story Arcs & 7 Dynamic Epilogues (Ink)
+// LAST STATION -60°C : Multi-Route Station Narrative Deck, 3 Story Arcs & 7 Dynamic Epilogues (Ink)
 // Auto-compiled by ink-unity-integration into an InkFile asset in Resources/Ink/
 
 // Context variables injected by C# before knot entry
@@ -13,7 +13,7 @@ VAR meds = 2
 VAR mist = 2
 VAR water = 10
 VAR contam = 5
-VAR disc = 10
+VAR Unrest = 10
 VAR banish_count = 0
 VAR line0_anomaly = 0
 VAR has_doctor = false
@@ -94,7 +94,7 @@ VAR trigger_ending = ""
         Locked away 6 extra emergency ration packs inside the B2 storeroom.
     }
     -> DONE
-+ [{lang_ko:SCADA 환기 필터 예열 및 역내 안정화 (포자 -5% · 불만 -4%)|Pre-heat SCADA filters & calm deck (-5% Spore · -4% Disc)}]
++ [{lang_ko:SCADA 환기 필터 예열 및 역내 안정화 (포자 -5% · 불만 -4%)|Pre-heat SCADA filters & calm deck (-5% Spore · -4% Unrest)}]
     ~ delta_contam = -5
     ~ delta_disc = -4
     ~ set_flag = "opening_seen"
@@ -129,7 +129,7 @@ VAR trigger_ending = ""
     B2 Warmth vs Reserve
     Still no word from surface rescue. Choose how to steady the station against tonight's freeze.
 }
-+ {fuel >= 120} [{lang_ko:임시 보조 난방 가동 (-경유 120L · 불만 -10%)|Run temporary auxiliary heaters (-120L Fuel · -10% Disc)}]
++ {fuel >= 120} [{lang_ko:임시 보조 난방 가동 (-경유 120L · 불만 -10%)|Run temporary auxiliary heaters (-120L Fuel · -10% Unrest)}]
     ~ delta_fuel = -120
     ~ delta_disc = -10
     {lang_ko:
@@ -138,7 +138,7 @@ VAR trigger_ending = ""
         Frost faded along the B2 bunks. Murmurs gave way to quiet, grateful rest.
     }
     -> DONE
-+ {food >= 4} [{lang_ko:따뜻한 야간 특식 배급 (-식량 4 · 불만 -8%)|Serve warm midnight soup ration (-4 Food · -8% Disc)}]
++ {food >= 4} [{lang_ko:따뜻한 야간 특식 배급 (-식량 4 · 불만 -8%)|Serve warm midnight soup ration (-4 Food · -8% Unrest)}]
     ~ delta_food = -4
     ~ delta_disc = -8
     {lang_ko:
@@ -147,7 +147,7 @@ VAR trigger_ending = ""
         A single warm mug of broth pushed back the dread. Trust in your deck grew stronger.
     }
     -> DONE
-+ [{lang_ko:절약 통제 연설 및 예비 배선 정비 (+부품 1 · 불만 +3%)|Strict rationing speech & salvage wiring (+1 Part · +3% Disc)}]
++ [{lang_ko:절약 통제 연설 및 예비 배선 정비 (+부품 1 · 불만 +3%)|Strict rationing speech & salvage wiring (+1 Part · +3% Unrest)}]
     ~ delta_parts = 1
     ~ delta_disc = 3
     {lang_ko:
@@ -185,7 +185,7 @@ VAR trigger_ending = ""
     Midpoint Priority Directive
     Whether breaching Mapo or charting another path, pick one special assembly directive.
 }
-+ [{lang_ko:대합실 폐철재 공동 분해 작업 (+부품 2 · 불만 -4%)|Community scrap salvage drive (+2 Parts · -4% Disc)}]
++ [{lang_ko:대합실 폐철재 공동 분해 작업 (+부품 2 · 불만 -4%)|Community scrap salvage drive (+2 Parts · -4% Unrest)}]
     ~ delta_parts = 2
     ~ delta_disc = -4
     {lang_ko:
@@ -204,7 +204,7 @@ VAR trigger_ending = ""
         Swapped diesel with a neighboring station runner for fresh rations and Mist.
     }
     -> DONE
-+ [{lang_ko:보존 연료 강제 개봉 및 비상 할당 (+경유 180L · 불만 +6%)|Crack sealed emergency drum (+180L Fuel · +6% Disc)}]
++ [{lang_ko:보존 연료 강제 개봉 및 비상 할당 (+경유 180L · 불만 +6%)|Crack sealed emergency drum (+180L Fuel · +6% Unrest)}]
     ~ delta_fuel = 180
     ~ delta_disc = 6
     {lang_ko:
@@ -250,7 +250,7 @@ VAR trigger_ending = ""
         Left the transponder active. After Day 10, the midnight train may answer your call.
     }
     -> DONE
-+ [{lang_ko:도면만 백업하고 릴레이 부품 회수 (+부품 1 · 불만 -4%)|Archive schematic & salvage relay (+1 Part · -4% Disc)}]
++ [{lang_ko:도면만 백업하고 릴레이 부품 회수 (+부품 1 · 불만 -4%)|Archive schematic & salvage relay (+1 Part · -4% Unrest)}]
     ~ delta_parts = 1
     ~ delta_disc = -4
     {lang_ko:
@@ -259,7 +259,7 @@ VAR trigger_ending = ""
         Backed up the schematic calmly and converted spare relays into 1 Part.
     }
     -> DONE
-+ [{lang_ko:경보 로그를 삭제해 주민 동요 차단 (불만 -6%)|Purge alarm log to calm crew (-6% Disc)}]
++ [{lang_ko:경보 로그를 삭제해 주민 동요 차단 (불만 -6%)|Purge alarm log to calm crew (-6% Unrest)}]
     ~ delta_disc = -6
     {lang_ko:
         SCADA 경고등을 끄고 정상 운행 안내를 내보내 대피민들의 공포를 가라앉혔다.
@@ -281,7 +281,7 @@ VAR trigger_ending = ""
     B1 Vent Intruder — A Stray Tunnel Cat
     Thermal sensors caught a tiny blip behind the shutter: a shivering ginger stray cat. For the first time in days, survivors actually smiled.
 }
-+ {food >= 2} [{lang_ko:식량 2를 주고 역사 마스코트 치즈 입양 (불만 -10% · 이후 보물 탐색)|Adopt Cheese the station cat (-2 Food · -10% Disc · Future luck)}]
++ {food >= 2} [{lang_ko:식량 2를 주고 역사 마스코트 치즈 입양 (불만 -10% · 이후 보물 탐색)|Adopt Cheese the station cat (-2 Food · -10% Unrest · Future luck)}]
     ~ delta_food = -2
     ~ delta_disc = -10
     ~ set_flag = "has_cat"
@@ -291,10 +291,10 @@ VAR trigger_ending = ""
         Cheese curled up beside the B2 heater. Who knows what stray paws might uncover?
     }
     -> DONE
-+ [{lang_ko:잠시 몸만 녹이고 외부 통로로 돌려보내기 (불만 -2%)|Warm it briefly and release outside (-2% Disc)}]
++ [{lang_ko:잠시 몸만 녹이고 외부 통로로 돌려보내기 (불만 -2%)|Warm it briefly and release outside (-2% Unrest)}]
     ~ delta_disc = -2
     -> DONE
-+ [{lang_ko:방역 규정에 따라 즉시 퇴거 (포자 -2% · 불만 +3%)|Strict bio-protocol: turn it away (-2% Spore · +3% Disc)}]
++ [{lang_ko:방역 규정에 따라 즉시 퇴거 (포자 -2% · 불만 +3%)|Strict bio-protocol: turn it away (-2% Spore · +3% Unrest)}]
     ~ delta_contam = -2
     ~ delta_disc = 3
     -> DONE
@@ -308,7 +308,7 @@ VAR trigger_ending = ""
     Cheese's Secret Discovery!
     Your adopted cat kept pawing behind a B3 panel. Prying it open reveals a forgotten construction stash beside a slow leak!
 }
-+ [{lang_ko:밀봉 유류 캔과 상비약 회수 (+경유 180L · +약 1 · 불만 -4%)|Claim hidden fuel & meds (+180L Fuel · +1 Meds · -4% Disc)}]
++ [{lang_ko:밀봉 유류 캔과 상비약 회수 (+경유 180L · +약 1 · 불만 -4%)|Claim hidden fuel & meds (+180L Fuel · +1 Meds · -4% Unrest)}]
     ~ delta_fuel = 180
     ~ delta_meds = 1
     ~ delta_disc = -4
@@ -327,15 +327,15 @@ VAR trigger_ending = ""
     B2 Pantry Theft
     Overnight someone tore the pantry seal and vanished with several tins. Suspicion spreads swiftly across B2.
 }
-+ [{lang_ko:엄격한 소지품 수색으로 범인 적발 (+식량 4 · 불만 +4%)|Strict bag search (+4 Food · +4% Disc)}]
++ [{lang_ko:엄격한 소지품 수색으로 범인 적발 (+식량 4 · 불만 +4%)|Strict bag search (+4 Food · +4% Unrest)}]
     ~ delta_food = 4
     ~ delta_disc = 4
     -> DONE
-+ [{lang_ko:전수 공개 배분으로 상호 의심 해소 (-식량 2 · 불만 -6%)|Share openly to defuse paranoia (-2 Food · -6% Disc)}]
++ [{lang_ko:전수 공개 배분으로 상호 의심 해소 (-식량 2 · 불만 -6%)|Share openly to defuse paranoia (-2 Food · -6% Unrest)}]
     ~ delta_food = -2
     ~ delta_disc = -6
     -> DONE
-+ [{lang_ko:자물쇠와 CCTV 보강 작업 (+부품 1 · 불만 -1%)|Reinforce locks & sensors (+1 Part · -1% Disc)}]
++ [{lang_ko:자물쇠와 CCTV 보강 작업 (+부품 1 · 불만 -1%)|Reinforce locks & sensors (+1 Part · -1% Unrest)}]
     ~ delta_parts = 1
     ~ delta_disc = -1
     -> DONE
@@ -353,15 +353,15 @@ VAR trigger_ending = ""
     ~ delta_contam = 3
     ~ set_flag = "spore_sample"
     -> DONE
-+ [{lang_ko:즉시 강제 해산 및 소독 (포자 -5% · 불만 +5%)|Break up meeting & scrub bay (-5% Spore · +5% Disc)}]
++ [{lang_ko:즉시 강제 해산 및 소독 (포자 -5% · 불만 +5%)|Break up meeting & scrub bay (-5% Spore · +5% Unrest)}]
     ~ delta_contam = -5
     ~ delta_disc = 5
     -> DONE
-+ {mist >= 1} [{lang_ko:미스트 살포 및 진정 상담 (-미스트 1 · 불만 -6%)|Decon & counsel gently (-1 Mist · -6% Disc)}]
++ {mist >= 1} [{lang_ko:미스트 살포 및 진정 상담 (-미스트 1 · 불만 -6%)|Decon & counsel gently (-1 Mist · -6% Unrest)}]
     ~ delta_mist = -1
     ~ delta_disc = -6
     -> DONE
-+ {mist < 1} [{lang_ko:조용히 경고만 내리고 감시 유지 (불만 -2%)|Warn quietly and monitor (-2% Disc)}]
++ {mist < 1} [{lang_ko:조용히 경고만 내리고 감시 유지 (불만 -2%)|Warn quietly and monitor (-2% Unrest)}]
     ~ delta_disc = -2
     -> DONE
 
@@ -381,11 +381,11 @@ VAR trigger_ending = ""
     ~ delta_parts = -1
     ~ set_flag = "airlift_signal"
     -> DONE
-+ [{lang_ko:오류 가능성 — 임시 기록만 남김 (불만 -3% · 수송기 단서)|Log faint trace only (-3% Disc · Airlift Clue)}]
++ [{lang_ko:오류 가능성 — 임시 기록만 남김 (불만 -3% · 수송기 단서)|Log faint trace only (-3% Unrest · Airlift Clue)}]
     ~ delta_disc = -3
     ~ set_flag = "airlift_signal"
     -> DONE
-+ [{lang_ko:전파 교란 우려 — 채널 차단 (불만 -2%)|Mute channel to avoid panic (-2% Disc)}]
++ [{lang_ko:전파 교란 우려 — 채널 차단 (불만 -2%)|Mute channel to avoid panic (-2% Unrest)}]
     ~ delta_disc = -2
     -> DONE
 
@@ -420,7 +420,7 @@ VAR trigger_ending = ""
 + [{lang_ko:안전 점검만 수행해 노후 부품 회수 (+부품 1)|Run safe inspection (+1 Part)}]
     ~ delta_parts = 1
     -> DONE
-+ [{lang_ko:소음과 위험 방지 위해 보류 (불만 -3%)|Decline overclock (-3% Disc)}]
++ [{lang_ko:소음과 위험 방지 위해 보류 (불만 -3%)|Decline overclock (-3% Unrest)}]
     ~ delta_disc = -3
     -> DONE
 
@@ -441,7 +441,7 @@ VAR trigger_ending = ""
     ~ delta_fuel = -90
     ~ delta_water = -7
     -> DONE
-+ [{lang_ko:주민 교대 퍼내기 작업 (수위 -3% · 불만 +7%)|Bucket brigade by hand (-3% Water · +7% Disc)}]
++ [{lang_ko:주민 교대 퍼내기 작업 (수위 -3% · 불만 +7%)|Bucket brigade by hand (-3% Water · +7% Unrest)}]
     ~ delta_water = -3
     ~ delta_disc = 7
     -> DONE
@@ -477,7 +477,7 @@ VAR trigger_ending = ""
 + [{lang_ko:미스트 살균 커튼 가동하며 정밀 스캔 (+미스트 1)|Run mist curtain scan (+1 Mist)}]
     ~ delta_mist = 1
     -> DONE
-+ [{lang_ko:완전 봉쇄 유지 (불만 -3%)|Keep shutter sealed tight (-3% Disc)}]
++ [{lang_ko:완전 봉쇄 유지 (불만 -3%)|Keep shutter sealed tight (-3% Unrest)}]
     ~ delta_disc = -3
     -> DONE
 
@@ -490,7 +490,7 @@ VAR trigger_ending = ""
     B2 Underground Black Market
     Behind the stairwell, a few residents quietly barter spare batteries and tucked-away rations.
 }
-+ [{lang_ko:물자 전량 압수 및 국유화 (+식량 6 · +약 1 · 불만 +8%)|Confiscate everything (+6 Food · +1 Meds · +8% Disc)}]
++ [{lang_ko:물자 전량 압수 및 국유화 (+식량 6 · +약 1 · 불만 +8%)|Confiscate everything (+6 Food · +1 Meds · +8% Unrest)}]
     ~ delta_food = 6
     ~ delta_meds = 1
     ~ delta_disc = 8
@@ -499,7 +499,7 @@ VAR trigger_ending = ""
     ~ delta_parts = 1
     ~ delta_fuel = 100
     -> DONE
-+ [{lang_ko:자치 장터로 허용해 사기 진작 (불만 -8%)|Allow free barter (-8% Disc)}]
++ [{lang_ko:자치 장터로 허용해 사기 진작 (불만 -8%)|Allow free barter (-8% Unrest)}]
     ~ delta_disc = -8
     -> DONE
 
@@ -519,7 +519,7 @@ VAR trigger_ending = ""
 + [{lang_ko:기계 코일과 압축기만 분해 (+부품 2)|Salvage compressors & coils (+2 Parts)}]
     ~ delta_parts = 2
     -> DONE
-+ [{lang_ko:나중을 위해 봉인 표시만 남기기 (불만 -2%)|Mark location and leave sealed (-2% Disc)}]
++ [{lang_ko:나중을 위해 봉인 표시만 남기기 (불만 -2%)|Mark location and leave sealed (-2% Unrest)}]
     ~ delta_disc = -2
     -> DONE
 
@@ -532,14 +532,14 @@ VAR trigger_ending = ""
     Chalk Mural on B2 Platform
     Someone drew cherry blossoms along Line 5 beneath a bright yellow sun. Survivors pause silently before the wall.
 }
-+ {fuel >= 60} [{lang_ko:벽화 위 보조등 점등 허용 (-경유 60L · 불만 -10%)|Light the mural overnight (-60L Fuel · -10% Disc)}]
++ {fuel >= 60} [{lang_ko:벽화 위 보조등 점등 허용 (-경유 60L · 불만 -10%)|Light the mural overnight (-60L Fuel · -10% Unrest)}]
     ~ delta_fuel = -60
     ~ delta_disc = -10
     -> DONE
-+ [{lang_ko:훼손 금지 지정 및 짧은 휴식 방송 (불만 -5%)|Protect mural & pause shifts (-5% Disc)}]
++ [{lang_ko:훼손 금지 지정 및 짧은 휴식 방송 (불만 -5%)|Protect mural & pause shifts (-5% Unrest)}]
     ~ delta_disc = -5
     -> DONE
-+ [{lang_ko:분필 대신 배선 정리 작업 독려 (+부품 1 · 불만 +4%)|Back to work orders (+1 Part · +4% Disc)}]
++ [{lang_ko:분필 대신 배선 정리 작업 독려 (+부품 1 · 불만 +4%)|Back to work orders (+1 Part · +4% Unrest)}]
     ~ delta_parts = 1
     ~ delta_disc = 4
     -> DONE
@@ -562,7 +562,7 @@ VAR trigger_ending = ""
     ~ delta_fuel = 150
     ~ delta_contam = 4
     -> DONE
-+ [{lang_ko:불길한 노트와 함께 재봉인 (불만 -4%)|Leave the past sealed (-4% Disc)}]
++ [{lang_ko:불길한 노트와 함께 재봉인 (불만 -4%)|Leave the past sealed (-4% Unrest)}]
     ~ delta_disc = -4
     -> DONE
 
@@ -575,15 +575,15 @@ VAR trigger_ending = ""
     Whispers of Mutiny
     Exhausted residents huddled near the stairwell whisper about seizing the pantry keys tonight.
 }
-+ {food >= 5} [{lang_ko:즉석 특식 배급으로 민심 수습 (-식량 5 · 불만 -12%)|Serve emergency feast (-5 Food · -12% Disc)}]
++ {food >= 5} [{lang_ko:즉석 특식 배급으로 민심 수습 (-식량 5 · 불만 -12%)|Serve emergency feast (-5 Food · -12% Unrest)}]
     ~ delta_food = -5
     ~ delta_disc = -12
     -> DONE
-+ {has_guard} [{lang_ko:경호원 투입으로 주동자 조용히 격리 (불만 -8% · +부품 1)|Guard detains ringleaders quietly (-8% Disc · +1 Part)}]
++ {has_guard} [{lang_ko:경호원 투입으로 주동자 조용히 격리 (불만 -8% · +부품 1)|Guard detains ringleaders quietly (-8% Unrest · +1 Part)}]
     ~ delta_disc = -8
     ~ delta_parts = 1
     -> DONE
-+ [{lang_ko:공개 연설과 비상 경유 할당 (+경유 100L · 불만 -4%)|Stern speech & fuel pledge (+100L Fuel · -4% Disc)}]
++ [{lang_ko:공개 연설과 비상 경유 할당 (+경유 100L · 불만 -4%)|Stern speech & fuel pledge (+100L Fuel · -4% Unrest)}]
     ~ delta_fuel = 100
     ~ delta_disc = -4
     -> DONE
@@ -597,14 +597,14 @@ VAR trigger_ending = ""
     Sleepless Tunnel Echoes
     Days in freezing gloom wear minds thin. Several residents swear they hear chimes and departure announcements past midnight.
 }
-+ {meds >= 1} [{lang_ko:진정제·비타민 집중 처방 (-약 1 · 불만 -12%)|Issue sedatives & vitamins (-1 Meds · -12% Disc)}]
++ {meds >= 1} [{lang_ko:진정제·비타민 집중 처방 (-약 1 · 불만 -12%)|Issue sedatives & vitamins (-1 Meds · -12% Unrest)}]
     ~ delta_meds = -1
     ~ delta_disc = -12
     -> DONE
-+ {has_doctor} [{lang_ko:의사 주도의 집단 심리 상담 진행 (불만 -8%)|Doctor-led counseling (-8% Disc)}]
++ {has_doctor} [{lang_ko:의사 주도의 집단 심리 상담 진행 (불만 -8%)|Doctor-led counseling (-8% Unrest)}]
     ~ delta_disc = -8
     -> DONE
-+ [{lang_ko:교대 휴식 및 안내방송 볼륨 조정 (불만 -4% · 포자 -2%)|Rotate rest shifts (-4% Disc · -2% Spore)}]
++ [{lang_ko:교대 휴식 및 안내방송 볼륨 조정 (불만 -4% · 포자 -2%)|Rotate rest shifts (-4% Unrest · -2% Spore)}]
     ~ delta_disc = -4
     ~ delta_contam = -2
     -> DONE
@@ -635,7 +635,7 @@ VAR trigger_ending = ""
     ~ delta_fuel = -100
     ~ set_flag = "airlift_cipher"
     -> DONE
-+ [{lang_ko:위험한 지상 노출 포기 — 암호 폐기 (불만 -3%)|Abort airlift & focus on Line 5 (-3% Disc)}]
++ [{lang_ko:위험한 지상 노출 포기 — 암호 폐기 (불만 -3%)|Abort airlift & focus on Line 5 (-3% Unrest)}]
     ~ delta_disc = -3
     ~ set_flag = "airlift_aborted"
     -> DONE
@@ -668,17 +668,17 @@ VAR trigger_ending = ""
     [Republic Arc 2/3] Line 5 Confederation Charter
     Word of Yanghwa's fair rule reached neighboring tunnels. Delegates propose founding a permanent underground capital instead of risking the river.
 }
-+ {food >= 6} [{lang_ko:대표단 환영 회담 및 연대 서명 (-식량 6 · 불만 -8% · 건국 해금)|Host summit & sign charter (-6 Food · -8% Disc · Unlock Republic)}]
++ {food >= 6} [{lang_ko:대표단 환영 회담 및 연대 서명 (-식량 6 · 불만 -8% · 건국 해금)|Host summit & sign charter (-6 Food · -8% Unrest · Unlock Republic)}]
     ~ delta_food = -6
     ~ delta_disc = -8
     ~ set_flag = "republic_pact"
     -> DONE
-+ {fuel >= 120} [{lang_ko:합동 송전 시험 경유 지원 (-경유 120L · 불만 -6% · 건국 해금)|Donate grid test diesel (-120L Fuel · -6% Disc · Unlock Republic)}]
++ {fuel >= 120} [{lang_ko:합동 송전 시험 경유 지원 (-경유 120L · 불만 -6% · 건국 해금)|Donate grid test diesel (-120L Fuel · -6% Unrest · Unlock Republic)}]
     ~ delta_fuel = -120
     ~ delta_disc = -6
     ~ set_flag = "republic_pact"
     -> DONE
-+ [{lang_ko:거절 — 한강 돌파 목표 유지 (불만 +3%)|Decline charter — stay focused on escape (+3% Disc)}]
++ [{lang_ko:거절 — 한강 돌파 목표 유지 (불만 +3%)|Decline charter — stay focused on escape (+3% Unrest)}]
     ~ delta_disc = 3
     ~ set_flag = "republic_aborted"
     -> DONE
@@ -832,7 +832,7 @@ VAR trigger_ending = ""
     {flag_line0_key:복제해 둔 접속 키가 창밖의 깨끗한 흰 눈 속에서 조용히 녹아내렸다. }
     서울 지하철 어느 공식 지도에도 적히지 않은 제0노선은 {day}일간의 기억과 {survivors}명의 승객을 태우고 영원히 다음 역으로 향한다.
 - else:
-    As the silver doors sealed shut, the -60C cold, volcanic ash, and smell of spores vanished like waking from a fever dream.
+    As the silver doors sealed shut, the -60°C cold, volcanic ash, and smell of spores vanished like waking from a fever dream.
     {flag_has_cat:Even Cheese sat quietly by the frost-free window watching clean snow drift by. }
     {flag_ghost_note:On the final manifest, stamped in handwriting eight years ahead of its time, appeared two words: RETURN COMPLETE. }
     {flag_line0_key:Your cloned access key dissolved quietly into clean white snow along the glass. }
@@ -882,7 +882,7 @@ VAR trigger_ending = ""
     {flag_has_cat:푸른 포자 불빛 아래서 치즈도 고른 숨을 내쉬며 평온히 잠들었다. }
     강북도, 지상도 아닌 깊은 어둠 속에서 인류는 전혀 다른 계절을 열었다.
 - else:
-    Once the symbiotic serum took hold, the -60C freeze lost its grip over Yanghwa forever.
+    Once the symbiotic serum took hold, the -60°C freeze lost its grip over Yanghwa forever.
     Beneath softly glowing mycelial arches, all {survivors} survivors breathed warm air after {day} days without burning a drop of diesel.
     {flag_has_cat:Even Cheese slumbered peacefully under the gentle blue light of the living tunnel. }
     Neither Gangbuk nor the ash-choked sky claimed them — deep below, humanity began a strange new season.

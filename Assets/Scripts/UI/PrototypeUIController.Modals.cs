@@ -308,12 +308,12 @@ namespace LastStation
             _policyTitleText.text = Loc.T("Day 5 — B2 거주 구역 영구 운영 방침 선택", "Day 5 — Choose Permanent B2 Operating Policy");
             _policyEliteBtn.GetComponentInChildren<Text>().text = Loc.T(
                 "[엄격 배급 · 정예 통제]\n• 권장 정원 10명\n• 원정 보상 +15%\n• 자정 열차 제독 미스트 +1\n• 단, 매일 불만도 +2%",
-                "[Strict Elite Rationing]\n• Recommended Cap: 10\n• +15% Expedition Haul\n• +1 Extra Mist on Train\n• +2% Daily Discontent");
+                "[Strict Ration Protocol]\n• Recommended Cap: 10\n• +15% Expedition Haul\n• +1 Extra Decon Mist on Train\n• +2% Daily Unrest");
             UITheme.StyleButton(_policyEliteBtn, true, UITheme.BtnPurple, UITheme.Line5Purple);
 
             _policyOpenBtn.GetComponentInChildren<Text>().text = Loc.T(
                 "[개방 구호 · 자치 배급]\n• 권장 정원 14명 확장\n• 1인당 식량 소모 절감 (1.5 -> 1.2)\n• 매일 불만도 -3% 자연 회복\n• 원정 보너스 없음",
-                "[Open Citizen Rationing]\n• Recommended Cap: 14\n• Reduced Food (1.5 -> 1.2/person)\n• -3% Daily Discontent\n• No Expedition Bonus");
+                "[Open Shelter Charter]\n• Recommended Cap: 14\n• Reduced Food (1.5 → 1.2/person)\n• -3% Daily Unrest\n• No Expedition Bonus");
             UITheme.StyleButton(_policyOpenBtn, true, UITheme.BtnSuccess, UITheme.SporeGreen);
         }
 
@@ -334,7 +334,7 @@ namespace LastStation
                     $"Spend {BalanceConfig.SecondTripFuelCost}L + {BalanceConfig.SecondTripPartsCost} Parts -> 2nd Shuttle ALL\n(True Ending)")
                 : Loc.T(
                     $"경유 {BalanceConfig.SecondTripFuelCost}L + 부품 {BalanceConfig.SecondTripPartsCost} 필요 (보유: {s.fuel}L / {s.parts}P)",
-                    $"Need {BalanceConfig.SecondTripFuelCost}L + {BalanceConfig.SecondTripPartsCost} Parts (Have {s.fuel}L / {s.parts}P)");
+                    $"Need {BalanceConfig.SecondTripFuelCost}L + {BalanceConfig.SecondTripPartsCost} Parts (Have {s.fuel}L / {s.parts} Pt)");
             UITheme.StyleButton(_escapeAllBtn, canSecondTrip, UITheme.BtnSuccess, UITheme.SporeGreen);
         }
 

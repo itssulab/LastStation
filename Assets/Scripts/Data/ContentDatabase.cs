@@ -132,7 +132,7 @@ namespace LastStation
 
             // Clean 3-Row S-Snake Seoul Line 5 Map Layout (zero overlap, 134x62 cards!)
             // Row 1 (Top West Line, y = 0.82): 512 -> 518 left-to-right
-            AddStation("512", "김포 83m", "Gimpo 83m", "512 김포공항 (83m 송전)", "512 Gimpo 83m (Grid)", StationNodeType.Major,
+            AddStation("512", "김포 83m", "Gimpo 83m", "512 김포공항 (83m 송전)", "512 Gimpo Airport (83m Grid)", StationNodeType.Major,
                 new[] { "521", "520", "519", "518", "517", "516", "515", "514", "513", "512" },
                 1300, 4, 6, 0, true, false, new Vector2(0.08f, 0.82f));
 
@@ -140,11 +140,11 @@ namespace LastStation
                 new[] { "521", "520", "519", "518", "517", "516", "515", "514", "513" },
                 360, 1, 6, 0, false, false, new Vector2(0.21f, 0.82f));
 
-            AddStation("514", "마곡 물류", "Magok Hub", "514 마곡 물류역", "514 Magok Logistics", StationNodeType.Major,
+            AddStation("514", "마곡 물류", "Magok Hub", "514 마곡 물류역", "514 Magok Logistics Hub", StationNodeType.Major,
                 new[] { "521", "520", "519", "518", "517", "516", "515", "514" },
                 880, 3, 22, 1, false, false, new Vector2(0.34f, 0.82f));
 
-            AddStation("515", "발산 의료", "Balsan Med", "515 발산 의료역 (병원B6)", "515 Balsan Medical", StationNodeType.Major,
+            AddStation("515", "발산 의료", "Balsan Med", "515 발산 의료역 (병원B6)", "515 Balsan Medical (B6)", StationNodeType.Major,
                 new[] { "521", "520", "519", "518", "517", "516", "515" },
                 520, 2, 8, 3, false, false, new Vector2(0.47f, 0.82f));
 
@@ -156,12 +156,12 @@ namespace LastStation
                 new[] { "521", "520", "519", "518", "517" },
                 400, 2, 7, 0, false, false, new Vector2(0.73f, 0.82f));
 
-            AddStation("518", "까치산 분기", "Kkachisan", "518 까치산 (신정지선 분기)", "518 Kkachisan (Branch)", StationNodeType.Branch,
+            AddStation("518", "까치산 분기", "Kkachisan", "518 까치산 (신정지선 분기)", "518 Kkachisan (Depot Jct)", StationNodeType.Branch,
                 new[] { "521", "520", "519", "518" },
                 500, 3, 8, 0, false, false, new Vector2(0.86f, 0.82f));
 
             // Row 2 (Middle Band, y = 0.50): 234-3 Sinjeong Depot under 518; main line snakes right-to-left 519 -> 520 -> 521 -> 521-X(Base)
-            AddStation("234-3", "신정기지", "Sinjeong", "234-3 신정차량기지 (부품)", "234-3 Sinjeong Depot", StationNodeType.Major,
+            AddStation("234-3", "신정기지", "Depot 234-3", "234-3 신정차량기지 (부품)", "234-3 Sinjeong Rail Depot", StationNodeType.Major,
                 new[] { "521", "520", "519", "518", "234-3" },
                 880, 5, 6, 0, true, false, new Vector2(0.91f, 0.50f));
 
@@ -177,12 +177,12 @@ namespace LastStation
                 new[] { "521" },
                 480, 2, 8, 1, false, false, new Vector2(0.37f, 0.50f));
 
-            AddStation("521-X", "양화본진★", "Yanghwa★", "521-X 양화나루 (우리 본진)", "521-X Yanghwa (Home Base)", StationNodeType.Base,
+            AddStation("521-X", "양화본진★", "Yanghwa★", "521-X 양화나루 (우리 본진)", "521-X Yanghwa (Command)", StationNodeType.Base,
                 new string[0],
                 0, 0, 0, 0, true, false, new Vector2(0.20f, 0.50f));
 
             // Row 3 (Bottom East Line to Han River, y = 0.18): 522 -> 528 left-to-right
-            AddStation("522", "양평", "Yangpyeong", "522 양평 (안양천 인접)", "522 Yangpyeong", StationNodeType.Minor,
+            AddStation("522", "양평", "Yangpyeong", "522 양평 (안양천 인접)", "522 Yangpyeong (Stream)", StationNodeType.Minor,
                 new[] { "522" },
                 400, 2, 6, 0, false, false, new Vector2(0.14f, 0.18f));
 
@@ -190,7 +190,7 @@ namespace LastStation
                 new[] { "522", "523" },
                 450, 2, 8, 0, false, false, new Vector2(0.27f, 0.18f));
 
-            AddStation("524", "영등포시장*", "YDP Mkt*", "524 영등포시장 (유령승강장)", "524 YDP Market (Ghost)", StationNodeType.Minor,
+            AddStation("524", "영등포시장*", "YDP Mkt*", "524 영등포시장 (유령승강장)", "524 YDP Market (Ghost Platform)", StationNodeType.Minor,
                 new[] { "522", "523", "524" },
                 580, 3, 8, 1, false, false, new Vector2(0.40f, 0.18f));
 
@@ -202,11 +202,11 @@ namespace LastStation
                 new[] { "522", "523", "524", "525", "526" },
                 1150, 4, 12, 1, false, false, new Vector2(0.66f, 0.18f));
 
-            AddStation("527", "여의나루", "Yeouinaru", "527 여의나루 (방수문 입구)", "527 Yeouinaru (44t Gate)", StationNodeType.Gate,
+            AddStation("527", "여의나루", "Yeouinaru", "527 여의나루 (방수문 입구)", "527 Yeouinaru (44t Floodgate)", StationNodeType.Gate,
                 new[] { "522", "523", "524", "525", "526", "527" },
                 500, 3, 4, 0, false, false, new Vector2(0.79f, 0.18f));
 
-            AddStation("528", "마포[탈출]", "Mapo[EXIT]", "528 마포 [한강 돌파·탈출]", "528 Mapo [ESCAPE GOAL]", StationNodeType.Final,
+            AddStation("528", "마포[탈출]", "Mapo [EXIT]", "528 마포 [한강 돌파·탈출]", "528 Mapo [HAN RIVER EXIT]", StationNodeType.Final,
                 new[] { "522", "523", "524", "525", "526", "527", "528" },
                 0, 0, 0, 0, false, true, new Vector2(0.93f, 0.18f));
         }
@@ -392,26 +392,26 @@ namespace LastStation
                 _chipMap.Clear();
             }
 
-            AddChip("CHIP_NIGHT_ECO", "야간 폐열 회수 칩", "Night Waste-Heat Chip",
-                "난방 전력 수요 -20% 영구 절감.", "Reduces heating power demand by 20% permanently.");
-            AddChip("CHIP_EXTRA_BED", "음압 격리 텐트 칩", "Negative-Pressure Tent Chip",
-                "B2 의무실 격리 병상 +1칸 추가.", "+1 Infirmary quarantine bed capacity at B2.");
-            AddChip("CHIP_FAST_RAIL", "고속 관제 연동 칩", "Express Rail Override Chip",
-                "이미 개통한 선로 통과 경유 소모 22L -> 14L.", "Cuts opened-segment transit diesel cost from 22L to 14L.");
-            AddChip("CHIP_STRICT_GATE", "고압 개찰구 차단 칩", "High-Voltage Gate Chip",
-                "B1 약탈 방어력 +20 및 야간 포자 자연 정화 +2.", "+20 B1 raid defense and +2 extra daily spore purge.");
+            AddChip("CHIP_NIGHT_ECO", "야간 폐열 회수 칩", "Waste-Heat Recovery Chip",
+                "난방 전력 수요 -20% 영구 절감.", "Permanently cuts B3 heating load by 20%.");
+            AddChip("CHIP_EXTRA_BED", "음압 격리 텐트 칩", "Neg-Pressure Isolation Chip",
+                "B2 의무실 격리 병상 +1칸 추가.", "+1 B2 Infirmary isolation bed capacity.");
+            AddChip("CHIP_FAST_RAIL", "고속 관제 연동 칩", "Express Track Override Chip",
+                "이미 개통한 선로 통과 경유 소모 22L -> 14L.", "Cuts cleared-track transit fuel from 22L to 14L per segment.");
+            AddChip("CHIP_STRICT_GATE", "고압 개찰구 차단 칩", "High-Voltage Turnstile Chip",
+                "B1 약탈 방어력 +20 및 야간 포자 자연 정화 +2.", "+20 B1 defense and +2% extra nightly spore purge.");
             AddChip("CHIP_HYDRO_LED", "B2 수경 LED 증설 칩", "B2 Hydro-LED Chip",
                 "B2 자급 식량 생산 인원 기준 3명->2명당 +1 식량.", "Lowers B2 worker food production threshold from 3 to 2 workers per +1 Food.");
             AddChip("CHIP_SUMP_INVERTER", "인버터 배수 펌프 칩", "Sump Inverter Chip",
                 "배수 전력 수요 -20% 및 야간 수위 자연 하강 -1.5% 추가.", "Cuts pump power demand by 20% and adds -1.5% nightly water drain.");
             AddChip("CHIP_THERMAL_SCAN", "적외선 포자 분광 칩", "IR Spore Specter Chip",
-                "B1 방폭셔터 Lv.1에서도 정밀 검역 스캔 즉시 활성화.", "Enables Precision Quarantine Scan even at B1 Blast Door Lv.1.");
+                "B1 방폭셔터 Lv.1에서도 정밀 검역 스캔 즉시 활성화.", "Enables Precision Quarantine Scan even at B1 Blast Shutter Lv.1.");
             AddChip("CHIP_DIESEL_ADDITIVE", "극저온 경유 첨가제 칩", "Cryo-Diesel Additive Chip",
                 "모터카 원정 기본 작전 연료 소모 -25% 영구 절감.", "Permanently reduces expedition operation fuel cost by 25%.");
             AddChip("CHIP_AUTO_RECYCLE", "폐자재 분해 회수 칩", "Salvage Recycler Chip",
                 "개통된 일반 역 재방문 시 보상 하한 20%->35% 상향.", "Raises repeat-visit Minor station loot floor from 20% to 35%.");
             AddChip("CHIP_MORALE_PA", "역내 안내방송 복구 칩", "PA Broadcast Chip",
-                "식량 충족 시 매일 불만도 추가 -2% 회복 및 추방 페널티 12%->8%.", "Extra -2% daily Discontent when fed and cuts banish penalty from 12% to 8%.");
+                "식량 충족 시 매일 불만도 추가 -2% 회복 및 추방 페널티 12%->8%.", "Extra -2% daily Unrest when fed and cuts expulsion penalty from 12% to 8%.");
             AddChip("CHIP_TRAUMA_KIT", "자동 제세동 의무 칩", "Trauma Auto-Kit Chip",
                 "부상 회복 속도 +1일/밤 및 기습 요격 부상 확률 -15%.", "+1 faster nightly injury recovery and -15% Counter-Sortie injury chance.");
             AddChip("CHIP_FLOOD_BYPASS", "임시 차수 바이패스 칩", "Flood Bypass Chip",

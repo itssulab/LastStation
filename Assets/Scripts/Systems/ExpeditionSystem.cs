@@ -294,11 +294,11 @@ namespace LastStation
             string modeKo = eval.isManualSalvage ? "[도보 강행군 출격]" : "[원정 출발]";
             string modeEn = eval.isManualSalvage ? "[Desperate Foot March]" : "[Dispatched]";
             string penKo = eval.isManualSalvage ? $" · 불만 +{BalanceConfig.ManualSalvageDiscontentPenalty:0}% · 동상 위험" : "";
-            string penEn = eval.isManualSalvage ? $" · +{BalanceConfig.ManualSalvageDiscontentPenalty:0}% Disc · Frostbite risk" : "";
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            string penEn = eval.isManualSalvage ? $" · +{BalanceConfig.ManualSalvageDiscontentPenalty:0}% Unrest · Frostbite risk" : "";
+            FacilitySystem.AddScadaLog(s,
                 $"{modeKo} {so.shortKo} 방면 출격 (대원 {crewIds.Count}명, 경유 -{eval.fuelCost}L{(eval.partsCost > 0 ? $", 부품 -{eval.partsCost}" : "")}{penKo}). 내일 오전 복귀 예정.",
-                $"{modeEn} Departed for {so.shortEn} ({crewIds.Count} crew, -{eval.fuelCost}L{(eval.partsCost > 0 ? $", -{eval.partsCost}P" : "")}{penEn}). Returns tomorrow dawn."
-            ));
+                $"{modeEn} Departed for {so.shortEn} ({crewIds.Count} crew, -{eval.fuelCost}L{(eval.partsCost > 0 ? $", -{eval.partsCost} Pt" : "")}{penEn}). Returns tomorrow dawn."
+            );
             if (eval.isManualSalvage) FacilitySystem.CheckGameOver(s);
             return true;
         }
@@ -519,8 +519,8 @@ namespace LastStation
                 var rescued = new ResidentData
                 {
                     id = $"RES_RESC_{s.day}_{rng.Next(999)}",
-                    nameKo = $"구출된 {FacilitySystem.GetRoleName(rt.trappedSpecialist)}",
-                    nameEn = $"Rescued {rt.trappedSpecialist}",
+                    nameKo = $"구출된 {FacilitySystem.GetRoleName(rt.trappedSpecialist, true)}",
+                    nameEn = $"Rescued {FacilitySystem.GetRoleName(rt.trappedSpecialist, false)}",
                     tier = PassTier.Blue,
                     role = rt.trappedSpecialist
                 };
@@ -566,10 +566,10 @@ namespace LastStation
             pe.summaryEn = $"{eventNoteEn}\nLoot: Fuel +{gFuel}L · Parts +{gParts} · Food +{gFood} · Meds +{gMeds}{frostEn}{rescueTextEn}";
             pe.eventResolved = true;
 
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 $"[새벽 원정 복귀: {so.shortKo}] 경유 +{gFuel}L, 부품 +{gParts}, 식량 +{gFood}{frostKo}{rescueTextKo}",
-                $"[Dawn Return: {so.shortEn}] Fuel +{gFuel}L, Parts +{gParts}, Food +{gFood}{frostEn}{rescueTextEn}"
-            ));
+                $"[DAWN RETURN: {so.shortEn}] Fuel +{gFuel}L, Parts +{gParts}, Food +{gFood}{frostEn}{rescueTextEn}"
+            );
             FacilitySystem.CheckGameOver(s);
         }
 
@@ -726,8 +726,8 @@ namespace LastStation
                 var rescued = new ResidentData
                 {
                     id = $"RES_RESC_{s.day}_{rng.Next(999)}",
-                    nameKo = $"구출된 {FacilitySystem.GetRoleName(rt.trappedSpecialist)}",
-                    nameEn = $"Rescued {rt.trappedSpecialist}",
+                    nameKo = $"구출된 {FacilitySystem.GetRoleName(rt.trappedSpecialist, true)}",
+                    nameEn = $"Rescued {FacilitySystem.GetRoleName(rt.trappedSpecialist, false)}",
                     tier = PassTier.Blue,
                     role = rt.trappedSpecialist
                 };
@@ -764,10 +764,10 @@ namespace LastStation
             pe.summaryEn = $"{narr}\nNet: Fuel {netFuel:+#;-#;0}L · Parts {netParts:+#;-#;0} · Food {netFood:+#;-#;0} · Meds {netMeds:+#;-#;0}{injuryEn}{rescueTextEn}";
             pe.eventResolved = true;
 
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 $"[새벽 원정 복귀: {so.shortKo}] 경유 {netFuel:+#;-#;0}L, 부품 {netParts:+#;-#;0}, 식량 {netFood:+#;-#;0}{injuryKo}{rescueTextKo}",
-                $"[Dawn Return: {so.shortEn}] Fuel {netFuel:+#;-#;0}L, Parts {netParts:+#;-#;0}, Food {netFood:+#;-#;0}{injuryEn}{rescueTextEn}"
-            ));
+                $"[DAWN RETURN: {so.shortEn}] Fuel {netFuel:+#;-#;0}L, Parts {netParts:+#;-#;0}, Food {netFood:+#;-#;0}{injuryEn}{rescueTextEn}"
+            );
             FacilitySystem.CheckGameOver(s);
         }
 

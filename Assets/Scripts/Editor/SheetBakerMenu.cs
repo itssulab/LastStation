@@ -174,6 +174,20 @@ namespace LastStation
                 }
             }
 
+            // LQA assertions (PR 4)
+            var shortEnSet = new System.Collections.Generic.HashSet<string>();
+            foreach (var st in container.Stations)
+            {
+                if (!shortEnSet.Add(st.ShortEn))
+                    throw new System.Exception($"[VerifyBatch] Duplicate Station ShortEn detected: {st.ShortEn}");
+            }
+            if (container.Stations["234-3"].ShortEn != "Depot 234-3")
+                throw new System.Exception($"[VerifyBatch] 234-3 ShortEn mismatch: {container.Stations["234-3"].ShortEn}");
+            if (container.Chips["CHIP_NIGHT_ECO"].NameEn != "Waste-Heat Recovery Chip")
+                throw new System.Exception($"[VerifyBatch] CHIP_NIGHT_ECO NameEn mismatch: {container.Chips["CHIP_NIGHT_ECO"].NameEn}");
+            if (FacilitySystem.GetCrisisLabel(CrisisType.ExtremeCold75).Contains("ExtremeCold75"))
+                throw new System.Exception("[VerifyBatch] GetCrisisLabel returned raw enum name!");
+
             int totalStationKnots = interactiveStationKnots.Length + epilogueKnots.Length;
             Debug.Log($"[VerifyBatch] ALL PASSED! Stations={container.Stations.Count}, Chips={container.Chips.Count}, Balance={container.Balance.Count}, Radio={container.Radio.Count}, Visitors={container.Visitors.Count}, TunnelKnots={expectedTunnelKnots.Length}, StationKnots={totalStationKnots}");
         }

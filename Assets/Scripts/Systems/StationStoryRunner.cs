@@ -359,11 +359,11 @@ namespace LastStation
             if (dMist != 0) parts.Add(Loc.T($"미스트 {dMist:+#;-#;0}", $"Mist {dMist:+#;-#;0}"));
             if (dWater != 0) parts.Add(Loc.T($"수위 {dWater:+#;-#;0}%", $"Water {dWater:+#;-#;0}%"));
             if (dContam != 0) parts.Add(Loc.T($"포자 {dContam:+#;-#;0}%", $"Spore {dContam:+#;-#;0}%"));
-            if (dDisc != 0) parts.Add(Loc.T($"불만 {dDisc:+#;-#;0}%", $"Disc {dDisc:+#;-#;0}%"));
+            if (dDisc != 0) parts.Add(Loc.T($"불만 {dDisc:+#;-#;0}%", $"Unrest {dDisc:+#;-#;0}%"));
             if (dLine0 > 0) parts.Add(Loc.T($"제0노선 공명 +{dLine0}", $"Line 0 +{dLine0}"));
 
             string deltaLine = parts.Count > 0 ? string.Join(" · ", parts) : Loc.T("변동 없음", "No resource change");
-            FacilitySystem.AddScadaLog(s, Loc.T($"[역사 기록] {deltaLine}", $"[Station Log] {deltaLine}"));
+            FacilitySystem.AddScadaLog(s, $"[역사 기록] {deltaLine}", $"[STATION LOG] {deltaLine}");
             FacilitySystem.CheckGameOver(s);
 
             return string.IsNullOrEmpty(finalNarrative)
@@ -398,7 +398,7 @@ namespace LastStation
                 s.endDescEn = $"Day {s.day}: Stabilized the cold-adapted mycelial serum, settling all {s.residents.Count} survivors inside a warm living station!";
                 AppendEpilogue(s, "EPILOGUE_SYMBIOSIS");
             }
-            FacilitySystem.AddScadaLog(s, Loc.T($"[엔딩 달성] {s.endTitleKo}", $"[ENDING] {s.endTitleEn}"));
+            FacilitySystem.AddScadaLog(s, $"[엔딩 달성] {s.endTitleKo}", $"[ENDING] {s.endTitleEn}");
         }
 
         private static void AppendEpilogue(GameState s, string knotName)

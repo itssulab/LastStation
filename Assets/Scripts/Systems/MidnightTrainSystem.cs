@@ -9,9 +9,9 @@ namespace LastStation
         public static void EnterMidnightTrain(GameState s)
         {
             s.phase = DayPhase.MidnightTrain;
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 "[00:00 SCADA] 미등록 편성 '제0노선' B4 막장 인입선 정차. (관제 기록 없음)",
-                "[00:00 SCADA] Unregistered 'Line 0' cargo car stopped at B4 dead-end track."));
+                "[00:00 SCADA] UNLISTED LINE-0 cargo car halted on B4 dead-end siding. (No dispatch record)");
 
             // 1. Deliver any pending 1-day delayed cargo due today
             for (int i = s.pendingDeliveries.Count - 1; i >= 0; i--)
@@ -163,20 +163,20 @@ namespace LastStation
                     del.grantsChip = true;
                     del.mist = 2;
                     del.noteKo = "관제 프로토콜 칩 1 + 제독 미스트 2 (송장 날짜: 20██-██-██)";
-                    del.noteEn = "Protocol Chip + 2 Mist (Invoice date corrupted)";
+                    del.noteEn = "1 Protocol Chip + 2 Decon Mist (Manifest date: 20██-██-██)";
                 }
                 else if (roll == 1)
                 {
                     del.food = 26;
                     del.parts = 2;
                     del.noteKo = "대량 보급품: 식량 +26, 부품 +2 (화차 외벽에 깨끗한 흰 눈)";
-                    del.noteEn = "Bulk Cargo: +26 Food, +2 Parts (Clean white snow on car)";
+                    del.noteEn = "Bulk Drop: +26 Food, +2 Parts (Unblemished white frost coats the hull)";
                 }
                 else
                 {
                     del.fuel = 450;
                     del.noteKo = "산산이 깨진 보온병과 함께 동결 경유 +450L 반송 ([반송 사유: 규격 외])";
-                    del.noteEn = "Shattered thermos & +450L fuel returned ([Out-of-spec cargo])";
+                    del.noteEn = "Shattered vacuum flask & +450L sub-zero diesel ([RETURN: OUT-OF-SPEC])";
                 }
             }
             else
@@ -335,11 +335,11 @@ namespace LastStation
                         ? $"[SCADA 여진·유량 경보] {s.upcomingCrisisEtaDays * 24}시간 내 지하수 대량 유입 예상!"
                         : $"[B1 열화상 CCTV] {s.upcomingCrisisEtaDays * 24}시간 내 대규모 약탈단 접근 포착!");
                 string warnEn = s.upcomingCrisis == CrisisType.ExtremeCold75
-                    ? $"[SCADA Pressure Alert] -75C extreme cold front in {s.upcomingCrisisEtaDays * 24}h!"
+                    ? $"[SCADA PRESSURE ALERT] -75°C polar vortex in {s.upcomingCrisisEtaDays * 24}h."
                     : (s.upcomingCrisis == CrisisType.GroundwaterSurge
-                        ? $"[SCADA Flow Alert] Groundwater surge predicted in {s.upcomingCrisisEtaDays * 24}h!"
-                        : $"[B1 Thermal CCTV] Heavy raider group approaching within {s.upcomingCrisisEtaDays * 24}h!");
-                FacilitySystem.AddScadaLog(s, Loc.T(warnKo, warnEn));
+                        ? $"[SCADA FLOW ALERT] Groundwater surge predicted in {s.upcomingCrisisEtaDays * 24}h."
+                        : $"[B1 THERMAL CCTV] Heavy raider group approaching within {s.upcomingCrisisEtaDays * 24}h.");
+                FacilitySystem.AddScadaLog(s, warnKo, warnEn);
             }
 
             // 5. Next-morning expedition return resolves before Morning Gate

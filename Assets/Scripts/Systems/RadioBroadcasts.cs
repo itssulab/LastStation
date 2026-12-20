@@ -15,16 +15,16 @@ namespace LastStation
              "[521 Omokgyo Relay] \"Water rising fast near 522 Yangpyeong. Westbound tracks still dry...\""),
             // Day 4
             ("[기상청 비상채널] 성층권 화산재 확산 완료. 지상 영하 25°C 돌파 — 방폭셔터 단열 보강 권고.",
-             "[KMA Emergency] Ash veil complete. Surface past -25C — reinforce B1 blast door insulation."),
+             "[KMA Emergency] Ash veil complete. Surface past -25°C — reinforce B1 Blast Shutter insulation."),
             // Day 5
             ("[민방위 잔여방송] \"각 거점 지휘관은 장기 배급 방침을 확정하십시오. 인원 과밀은 폭동으로 이어집니다.\"",
              "[Civil Defense] \"Stationmasters: lock long-term rationing policy now. Overcrowding sparks riots.\""),
             // Day 6
             ("[강북 통합 거점] 지하 전력구 국지 복구 완료. 남단 생존자는 5호선 527->528 하저터널을 개통해 합류하라!",
-             "[Gangbuk Hub] Underground power grid restored. Breach Line 5 527->528 tunnel to evacuate!"),
+             "[GANGBUK HUB] Northern underground grid partially online. Southern survivors: breach Line 5 527→528 under-river bore to link up."),
             // Day 7
             ("[지상 감시망] 기온 -40°C 진입. 일반 피난민 이동이 끊겼습니다. 내일부터 외부 무장 약탈단을 경계하십시오.",
-             "[Surface Watch] Temp hitting -40C. Civilian foot traffic halted. Expect armed raiders tomorrow."),
+             "[Surface Watch] Temp hitting -40°C. Civilian foot traffic halted. Expect armed raiders tomorrow."),
             // Day 8
             ("[미확인 교신] \"524 영등포시장 아래 닫혀 있던 10호선 승강장 셔터가 저절로 열렸다. 아무도 들어가지 마...\"",
              "[Unidentified] \"Sealed Line 10 shutter at 524 YDP Market opened on its own. Stay out...\""),
@@ -39,13 +39,13 @@ namespace LastStation
              "[00:00 Tape Loop] \"...521-X Yanghwa manifest verified. Return car departed from an unlisted track...\""),
             // Day 12
             ("[515 발산 의료팀] \"심부 균사체 포자는 단순 동상 발열과 초기 증상이 같습니다. 무턱대고 약을 낭비하지 마십시오.\"",
-             "[515 Med Team] \"Early spore fever mimics frostbite. Use negative-pressure observation before burning Meds.\""),
+             "[515 Med Team] \"Early spore fever mimics frostbite. Use an Isolation Bed before burning Meds.\""),
             // Day 13
             ("[강북 통합 거점] \"527 여의나루 44톤 방수문은 모터카 Lv.3와 배수 펌프 없이는 유압 해제가 불가능합니다.\"",
-             "[Gangbuk Hub] \"527 Yeouinaru's 44t floodgate cannot be breached without Motorcar Lv.3 and Drain Pump.\""),
+             "[GANGBUK HUB] \"527 Yeouinaru's 44t floodgate cannot be breached without Motorcar Lv.3 and Drain Pump.\""),
             // Day 14
             ("[기압 관측 경고] 내일부터 극한 한파(-75°C)·지하수 역류·대규모 약탈 파동이 교차 발생합니다. SCADA 경보를 주시하세요.",
-             "[Barometer Alert] Extreme -75C fronts, surges, and heavy raids begin tomorrow. Watch SCADA alerts."),
+             "[Barometer Alert] Extreme -75°C fronts, surges, and heavy raids begin tomorrow. Watch SCADA alerts."),
             // Day 15
             ("[서부 터널 잔향] \"김포 83m 암반층이 서울에서 유일하게 얼지 않는 곳이다. 하지만 우리 목표는 강북 합류다.\"",
              "[West Bore Echo] \"Gimpo's 83m bedrock is the only unfrozen shelter left — yet Gangbuk remains our way out.\""),
@@ -57,7 +57,7 @@ namespace LastStation
              "[Line 0 Whisper] \"...Stationmaster, you need not breach Mapo. The 00:00 train always leaves one car empty...\""),
             // Day 18
             ("[강북 통합 거점] \"영하 60°C 장기화 확인. 모터카 정원 초과 시 2차 왕복용 경유와 부품을 반드시 비축하십시오.\"",
-             "[Gangbuk Hub] \"Sustained -60C confirmed. Stockpile extra fuel and parts for a 2nd shuttle if over 8 survivors.\""),
+             "[GANGBUK HUB] \"Sustained -60°C confirmed. Stockpile extra fuel and parts for a 2nd shuttle if over 8 survivors.\""),
             // Day 19
             ("[SCADA 역내 도청 경보] B4 막장 인입선에서 00:00 이전에도 미약한 레일 진동이 감지됩니다. 발신지: 미등록.",
              "[SCADA Track Tap] Faint rail vibration detected on B4 dead-end siding before 00:00. Origin: UNLISTED."),
@@ -77,7 +77,7 @@ namespace LastStation
                 {
                     if (row != null && row.Day == s.day)
                     {
-                        FacilitySystem.AddRadioLog(s, Loc.T(row.TextKo, row.TextEn));
+                        FacilitySystem.AddRadioLog(s, row.TextKo, row.TextEn);
                         return;
                     }
                 }
@@ -86,7 +86,7 @@ namespace LastStation
             int idx = s.day - 1;
             if (idx < 0 || idx >= DailyMessages.Length) return;
             var msg = DailyMessages[idx];
-            FacilitySystem.AddRadioLog(s, Loc.T(msg.ko, msg.en));
+            FacilitySystem.AddRadioLog(s, msg.ko, msg.en);
         }
     }
 }

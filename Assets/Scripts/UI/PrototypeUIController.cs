@@ -589,8 +589,8 @@ namespace LastStation
             string runDiffTag = BalanceConfig.GetDifficultyLabel(s.difficulty);
             _hudDayPhaseText.text = $"DAY {s.day} [{runDiffTag}] | {phaseStr}";
             _hudTempText.color = temp <= -70 ? UITheme.AlertRed : UITheme.ColdCyan;
-            _hudTempText.text = Loc.T($"지상 기온: {temp}°C", $"Surface: {temp}C") +
-                                (s.activeCrisis != CrisisType.None ? $"  [{s.activeCrisis}]" : "");
+            _hudTempText.text = Loc.T($"지상 기온: {temp}°C", $"Surface: {temp}°C") +
+                                (s.activeCrisis != CrisisType.None ? $"  [{FacilitySystem.GetCrisisLabel(s.activeCrisis)}]" : "");
 
             string blackoutWarnKo = s.blackoutDays > 0 ? $"  [정전 {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}]" : "";
             string blackoutWarnEn = s.blackoutDays > 0 ? $"  [BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}]" : "";
@@ -622,7 +622,7 @@ namespace LastStation
             UIVisualPolish.AnimateBarFill(_barContamFill, s.contamination / 100f);
             _barContamText.text = Loc.T($"포자 {s.contamination:0}%", $"Spore {s.contamination:0}%");
             UIVisualPolish.AnimateBarFill(_barDiscFill, s.discontent / 100f);
-            _barDiscText.text = Loc.T($"불만 {s.discontent:0}%", $"Disc {s.discontent:0}%");
+            _barDiscText.text = Loc.T($"불만 {s.discontent:0}%", $"Unrest {s.discontent:0}%");
 
             Color diffBg = _selectedNextDifficulty == GameDifficulty.Hardcore
                 ? UITheme.BtnDanger
@@ -659,12 +659,12 @@ namespace LastStation
             bool gActive = FacilitySystem.IsGuardActiveAtB1(s);
             _b1InfoText.text = Loc.T(
                 $"[B1 관문·검역층] 방폭셔터 Lv.{s.b1DoorLv} | 방어력: {defPower}\n남은 오전 접촉: {Mathf.Max(0, s.todayContacts.Count - s.currentContactIndex)}건",
-                $"[B1 Gate & Scan] Blast Door Lv.{s.b1DoorLv} | Def: {defPower}\nPending Contacts: {Mathf.Max(0, s.todayContacts.Count - s.currentContactIndex)}");
+                $"[B1 Gate & Scan] Blast Shutter Lv.{s.b1DoorLv} | Def: {defPower}\nPending Contacts: {Mathf.Max(0, s.todayContacts.Count - s.currentContactIndex)}");
             int dCost = FacilitySystem.GetUpgradeCost(s.b1DoorLv, true);
             bool canB1Up = s.b1DoorLv < 3 && s.parts >= dCost;
             _b1UpgradeBtn.GetComponentInChildren<Text>().text = s.b1DoorLv >= 3
-                ? Loc.T("셔터 MAX", "Door MAX")
-                : Loc.T($"셔터 Lv.{s.b1DoorLv + 1} (부품 {dCost})", $"Door Lv.{s.b1DoorLv + 1} ({dCost}P)");
+                ? Loc.T("셔터 MAX", "Shutter MAX")
+                : Loc.T($"셔터 Lv.{s.b1DoorLv + 1} (부품 {dCost})", $"Shutter Lv.{s.b1DoorLv + 1} ({dCost} Pt)");
             UITheme.StyleButton(_b1UpgradeBtn, canB1Up, UITheme.BtnPrimary, UITheme.ColdCyan);
 
             _b1GuardBtn.GetComponentInChildren<Text>().text = gRes == null
@@ -683,7 +683,7 @@ namespace LastStation
             }
             else
             {
-                _b1PrimaryActionBtn.GetComponentInChildren<Text>().text = Loc.T("오전 관문 종료됨", "Morning Closed");
+                _b1PrimaryActionBtn.GetComponentInChildren<Text>().text = Loc.T("오전 관문 종료됨", "Gate Sealed");
                 UITheme.StyleButton(_b1PrimaryActionBtn, false, UITheme.BtnPrimary);
             }
 
@@ -702,7 +702,7 @@ namespace LastStation
 
             _b2InfoText.text = Loc.T(
                 $"[B2 거주·의무] {polStr} | 병상 {usedBeds}/{maxBeds} | 인력 {activeWorkers}명 (연료-{workerSavePct:0}% · 방어+{workerDefBonus} · 식량+{workerFoodProd}/일)",
-                $"[B2 Living] {polStr} | Beds {usedBeds}/{maxBeds} | Workers {activeWorkers} (-{workerSavePct:0}%F · +{workerDefBonus}D · +{workerFoodProd}Food/d)");
+                $"[B2 Living] {polStr} | Beds {usedBeds}/{maxBeds} | Workers {activeWorkers} (-{workerSavePct:0}% Fuel · +{workerDefBonus} Def · +{workerFoodProd} Food/d)");
 
             _b2DoctorBtn.GetComponentInChildren<Text>().text = docRes == null
                 ? Loc.T("B2 의사: 미배치", "B2 Doctor: None")
@@ -739,7 +739,7 @@ namespace LastStation
             float banishPen = FacilitySystem.HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
             _b2BanishBtn.GetComponentInChildren<Text>().text = Loc.T(
                 $"감염·격리자 추방 (약 0 / 불만+{banishPen:0})",
-                $"Banish Sick (0 Meds / +{banishPen:0}% Disc)");
+                $"Banish Sick (0 Meds / +{banishPen:0}% Unrest)");
             UITheme.StyleButton(_b2BanishBtn, hasBanishTarget, UITheme.BtnDanger, UITheme.AlertRed);
 
             // B3 Floor
@@ -751,7 +751,7 @@ namespace LastStation
             bool canB3Up = s.b3PlantLv < 3 && s.parts >= pCost;
             _b3UpgradeBtn.GetComponentInChildren<Text>().text = s.b3PlantLv >= 3
                 ? Loc.T("플랜트 MAX", "Plant MAX")
-                : Loc.T($"플랜트 Lv.{s.b3PlantLv + 1}\n(부품 {pCost})", $"Plant Lv.{s.b3PlantLv + 1}\n({pCost}P)");
+                : Loc.T($"플랜트 Lv.{s.b3PlantLv + 1}\n(부품 {pCost})", $"Plant Lv.{s.b3PlantLv + 1}\n({pCost} Pt)");
             UITheme.StyleButton(_b3UpgradeBtn, canB3Up, UITheme.BtnPrimary, UITheme.ColdCyan);
 
             var engRes = FacilitySystem.FindResident(s, s.b3EngineerId);
@@ -784,12 +784,12 @@ namespace LastStation
             int rngCap = ExpeditionSystem.GetMaxUnopenedRange(s.motorcarLv);
             _b4LeftInfoText.text = Loc.T(
                 $"[B4 본선] 모터카 Lv.{s.motorcarLv} ({seatCap}인 / 최대 {rngCap}칸)",
-                $"[B4 Main] Motorcar Lv.{s.motorcarLv} ({seatCap}p / Range {rngCap})");
+                $"[B4 Main] Motorcar Lv.{s.motorcarLv} (Cap {seatCap} / Range {rngCap})");
             int mCost = FacilitySystem.GetUpgradeCost(s.motorcarLv, false);
             bool canMUp = s.motorcarLv < 3 && s.parts >= mCost;
             _b4UpgradeBtn.GetComponentInChildren<Text>().text = s.motorcarLv >= 3
                 ? Loc.T("모터카 MAX", "Car MAX")
-                : Loc.T($"모터카 Lv.{s.motorcarLv + 1} ({mCost}P)", $"Car Lv.{s.motorcarLv + 1} ({mCost}P)");
+                : Loc.T($"모터카 Lv.{s.motorcarLv + 1} ({mCost} Pt)", $"Car Lv.{s.motorcarLv + 1} ({mCost} Pt)");
             UITheme.StyleButton(_b4UpgradeBtn, canMUp, UITheme.BtnPrimary, UITheme.ColdCyan);
 
             _b4SlotABtn.GetComponentInChildren<Text>().text = $"[S1] {FacilitySystem.GetModuleName(s.moduleSlotA)}";
@@ -814,7 +814,7 @@ namespace LastStation
                 }
                 else
                 {
-                    kv.Value.GetComponentInChildren<Text>().text = $"+ {mName}(4P)";
+                    kv.Value.GetComponentInChildren<Text>().text = $"+ {mName} (4 Pt)";
                     UITheme.StyleButton(kv.Value, canCraft, UITheme.BtnPrimary, UITheme.ColdCyan);
                 }
             }
@@ -839,18 +839,18 @@ namespace LastStation
             if (s.phase == DayPhase.AfternoonExpedition)
             {
                 _b4EndDayBtn.GetComponentInChildren<Text>().text = (s.expeditionDoneToday || hasPendingExp)
-                    ? Loc.T("야간 설비로 진행", "Proceed -> Night Plant")
-                    : Loc.T("원정 생략 -> 야간 설비로", "Skip Exp -> Night Plant");
+                    ? Loc.T("야간 설비로 진행", "Proceed → Night Ops")
+                    : Loc.T("원정 생략 -> 야간 설비로", "Skip Expedition → Night Ops");
                 UITheme.StyleButton(_b4EndDayBtn, true, UITheme.BtnNormal);
             }
             else if (s.phase == DayPhase.NightPlant)
             {
-                _b4EndDayBtn.GetComponentInChildren<Text>().text = Loc.T("하루 마감 -> 00:00 열차", "End Day -> 00:00 Train");
+                _b4EndDayBtn.GetComponentInChildren<Text>().text = Loc.T("하루 마감 -> 00:00 열차", "End Day → 00:00 Train");
                 UITheme.StyleButton(_b4EndDayBtn, true, UITheme.BtnAmber, UITheme.WarmAmber);
             }
             else
             {
-                _b4EndDayBtn.GetComponentInChildren<Text>().text = Loc.T("현재 단계 진행 중", "Wait Phase");
+                _b4EndDayBtn.GetComponentInChildren<Text>().text = Loc.T("현재 단계 진행 중", "Standby");
                 UITheme.StyleButton(_b4EndDayBtn, false, UITheme.BtnNormal);
             }
 
@@ -858,17 +858,23 @@ namespace LastStation
             _scadaHdr.text = Loc.T("[SCADA 자동 관제 로그]", "[SCADA CONTROL LOGS]");
             _radioHdr.text = Loc.T("[비상 단파 라디오]", "[EMERGENCY SHORTWAVE RADIO]");
             _chipHdr.text = Loc.T("[관제 프로토콜 칩]", "[CONTROL PROTOCOL CHIPS]");
-            string joinedScada = string.Join("\n", s.scadaLogs);
-            if (s.scadaLogs.Count > 0 && s.scadaLogs[0] != _lastTopScadaLog)
+            var scadaLines = new List<string>(s.scadaLogs.Count);
+            for (int i = 0; i < s.scadaLogs.Count; i++)
+                scadaLines.Add(FacilitySystem.FormatLogForCurrentLang(s.scadaLogs[i]));
+            string joinedScada = string.Join("\n", scadaLines);
+            if (scadaLines.Count > 0 && scadaLines[0] != _lastTopScadaLog)
             {
-                _lastTopScadaLog = s.scadaLogs[0];
-                UIVisualPolish.AnimateTypewriter(_scadaLogText, joinedScada, s.scadaLogs[0].Length);
+                _lastTopScadaLog = scadaLines[0];
+                UIVisualPolish.AnimateTypewriter(_scadaLogText, joinedScada, scadaLines[0].Length);
             }
             else
             {
                 _scadaLogText.text = joinedScada;
             }
-            _radioLogText.text = string.Join("\n", s.radioLogs);
+            var radioLines = new List<string>(s.radioLogs.Count);
+            for (int i = 0; i < s.radioLogs.Count; i++)
+                radioLines.Add(FacilitySystem.FormatLogForCurrentLang(s.radioLogs[i]));
+            _radioLogText.text = string.Join("\n", radioLines);
             var chipLines = new List<string>();
             if (s.unlockedChips.Count <= 4)
             {
@@ -973,7 +979,7 @@ namespace LastStation
             _b3ProjectionText.color = projFuel > s.fuel ? UITheme.AlertRed : UITheme.TextLight;
             _b3ProjectionText.text = Loc.T(
                 $"오늘 밤 예상: 경유 -{projFuel}L\n배수 {(s.pumpRatio * 100):0}% | 환기 {(s.ventRatio * 100):0}% | 난방 {(s.heatRatio * 100):0}%\n야간 변화: 수위 {dW:+0.0;-0.0;0}% / 포자 {dC:+0.0;-0.0;0}% / 불만 {dD:+0.0;-0.0;0}%",
-                $"Tonight: Fuel -{projFuel}L\nPump {(s.pumpRatio * 100):0}% | Vent {(s.ventRatio * 100):0}% | Heat {(s.heatRatio * 100):0}%\nDeltas: Water {dW:+0.0;-0.0;0}% / Spore {dC:+0.0;-0.0;0}% / Disc {dD:+0.0;-0.0;0}%");
+                $"Tonight: Fuel -{projFuel}L\nPump {(s.pumpRatio * 100):0}% | Vent {(s.ventRatio * 100):0}% | Heat {(s.heatRatio * 100):0}%\nDeltas: Water {dW:+0.0;-0.0;0}% / Spore {dC:+0.0;-0.0;0}% / Unrest {dD:+0.0;-0.0;0}%");
         }
     }
 }

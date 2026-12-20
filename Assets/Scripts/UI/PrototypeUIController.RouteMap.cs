@@ -421,10 +421,10 @@ namespace LastStation
                 if (!eligible)
                 {
                     if (r.isOnExpedition) lbl += Loc.T(" [원정중]", " [Away]");
-                    else if (r.isQuarantined) lbl += Loc.T(" [격리]", " [Quar]");
+                    else if (r.isQuarantined) lbl += Loc.T(" [격리]", " [Iso]");
                     else if (r.isConfirmedInfected) lbl += Loc.T(" [감염]", " [Sick]");
                     else if (r.injuryDaysLeft > 0) lbl += Loc.T($" [부상 {r.injuryDaysLeft}d]", $" [Inj {r.injuryDaysLeft}d]");
-                    else lbl += Loc.T(" [피로]", " [Fatig]");
+                    else lbl += Loc.T(" [피로]", " [Tired]");
                 }
 
                 var btn = UITheme.CreateButton(_crewListRoot, $"Crew_{r.id}", lbl, UITheme.BtnNormal, 11);
@@ -468,13 +468,13 @@ namespace LastStation
                     : Loc.T("침수 구역 (배수 모듈 미장착 시 +80L/보상50%)", "Flooded (+80L/50% haul without Drain Module)"))
                 : (selRt != null && selRt.floodTimer > 0 ? Loc.T($"비상발전기 잔여: {selRt.floodTimer}일", $"Flood timer: D-{selRt.floodTimer}") : Loc.T("침수 안전", "Flood Safe"));
             string specDesc = selRt != null && selRt.trappedSpecialist != SpecialistRole.None && !selRt.specialistRescued
-                ? Loc.T($"고립 전문가: {FacilitySystem.GetRoleName(selRt.trappedSpecialist)}", $"Trapped: {selRt.trappedSpecialist}")
+                ? Loc.T($"고립 전문가: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, true)}", $"Trapped: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, false)}")
                 : Loc.T("고립 전문가 없음", "No trapped specialist");
             string openDesc = selRt != null && selRt.isOpened
-                ? (selSo.nodeType == StationNodeType.Base ? Loc.T("현재 본진", "Home Base") : Loc.T("개통 완료 (재파밍 + 이벤트)", "Opened (Repeat + events)"))
+                ? (selSo.nodeType == StationNodeType.Base ? Loc.T("현재 본진", "Command Base") : Loc.T("개통 완료 (재파밍 + 이벤트)", "Opened (Repeat + events)"))
                 : Loc.T($"미개통 ({eval.unopenedCount}칸 개척 필요)", $"Unopened ({eval.unopenedCount} seg to breach)");
             string regenDesc = selRt != null && selRt.hasRegenIncident
-                ? Loc.T($"★ 재탐색 이벤트: {selRt.regenTitleKo} (+{selRt.regenFuel}L / +{selRt.regenParts}P)\n", $"★ Regen Event: {selRt.regenTitleEn} (+{selRt.regenFuel}L / +{selRt.regenParts}P)\n")
+                ? Loc.T($"★ 재탐색 이벤트: {selRt.regenTitleKo} (+{selRt.regenFuel}L / +{selRt.regenParts}P)\n", $"★ Regen Event: {selRt.regenTitleEn} (+{selRt.regenFuel}L / +{selRt.regenParts} Pt)\n")
                 : "";
             string partsStrKo = eval.partsCost > 0 ? $" + 부품 {eval.partsCost}" : "";
             string partsStrEn = eval.partsCost > 0 ? $" + {eval.partsCost} Parts" : "";
@@ -485,7 +485,7 @@ namespace LastStation
                     ? (eval.isManualSalvage
                         ? Loc.T(
                             $"[도보 강행군] 경유 0L · 보상 40% · 불만 +{BalanceConfig.ManualSalvageDiscontentPenalty:0}% · {BalanceConfig.ManualSalvageFrostbiteChancePct}% 동상 부상",
-                            $"[Foot March] 0L Fuel · 40% haul · +{BalanceConfig.ManualSalvageDiscontentPenalty:0}% Disc · {BalanceConfig.ManualSalvageFrostbiteChancePct}% frostbite")
+                            $"[Foot March] 0L Fuel · 40% haul · +{BalanceConfig.ManualSalvageDiscontentPenalty:0}% Unrest · {BalanceConfig.ManualSalvageFrostbiteChancePct}% frostbite")
                         : Loc.T("출격 가능 (오후 출발 -> 내일 오전 복귀 및 보고)", "Ready to Dispatch (Returns tomorrow dawn with report)"))
                     : Loc.T($"[출격 불가] {eval.blockReasonKo}", $"[Locked] {eval.blockReasonEn}"));
 

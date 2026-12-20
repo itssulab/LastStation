@@ -57,7 +57,7 @@ namespace LastStation
                     descKo = "대정전 직전 대피 중이던 지하철 보선 작업반 3명이 방화셔터를 두드린다. 기술자 1명과 일반 시민 2명이다.",
                     descEn = "Three rail maintenance workers caught in the blackout knock on the shutter. 1 Engineer and 2 Citizens.",
                     scanClueKo = "[정상] 전원 체온 36.5°C / 호흡기 이상 없음",
-                    scanClueEn = "[Clear] All 36.5C / Normal breathing",
+                    scanClueEn = "[CLEAR] All 36.5°C · Clear respiration",
                     isGroup = true,
                     groupSize = 3,
                     hasSingleFeverMember = false,
@@ -81,14 +81,14 @@ namespace LastStation
                     var ret = new GateContactData
                     {
                         contactType = GateContactType.ReturningSuspect,
-                        titleKo = $"원정 복귀 재검역: {suspect.nameKo} ({FacilitySystem.GetRoleName(suspect.role)})",
-                        titleEn = $"Returning Crew Re-Scan: {suspect.nameEn} ({suspect.role})",
+                        titleKo = $"원정 복귀 재검역: {suspect.nameKo} ({FacilitySystem.GetRoleName(suspect.role, true)})",
+                        titleEn = $"Returning Crew Re-Scan: {suspect.nameEn} ({FacilitySystem.GetRoleName(suspect.role, false)})",
                         descKo = "어제 터널 원정 중 포자 분진에 노출된 대원이 B1 제독 에어락에서 입역 판정을 기다린다.",
                         descEn = "Crew member exposed to tunnel spores yesterday awaits clearance in the B1 airlock.",
                         scanClueKo = GetScanText(s, actuallyInfected, true, true),
                         scanClueEn = GetScanText(s, actuallyInfected, true, false),
                         cargoSummaryKo = "우리 역 소속 대원 (의무실 격리 관찰 시 약 소모 없이 확산 차단)",
-                        cargoSummaryEn = "Station crew member (Quarantine blocks spread for 0 Meds)",
+                        cargoSummaryEn = "Station personnel (Isolation Bed halts spread · 0 Meds)",
                         isGroup = false,
                         groupSize = 1,
                         leadActuallyInfected = actuallyInfected,
@@ -106,7 +106,9 @@ namespace LastStation
                 // Quiet day only 12% on Day 4~7 (never on Day 2~3 so early game stays lively)
                 if (s.day >= 4 && s.todayContacts.Count == 0 && rng.Next(100) < 12)
                 {
-                    FacilitySystem.AddScadaLog(s, Loc.T("[B1 관문] 눈보라로 인해 오늘 오전은 외부 접근자가 없습니다.", "[B1 Gate] Heavy blizzard — no surface arrivals this morning."));
+                    FacilitySystem.AddScadaLog(s,
+                        "[B1 관문] 눈보라로 인해 오늘 오전은 외부 접근자가 없습니다.",
+                        "[B1 GATE] Heavy blizzard—no surface arrivals this morning.");
                     return;
                 }
 
@@ -137,9 +139,9 @@ namespace LastStation
                     {
                         contactType = GateContactType.RaiderAssault,
                         titleKo = s.activeCrisis == CrisisType.HeavyRaiderWave ? "대규모 무장 약탈단 습격!" : "인근 역 무장 약탈단 접근",
-                        titleEn = s.activeCrisis == CrisisType.HeavyRaiderWave ? "Heavy Raider Assault!" : "Armed Scavenger Raid",
+                        titleEn = s.activeCrisis == CrisisType.HeavyRaiderWave ? "Heavy Raider Assault!" : "Armed Raider Raid",
                         descKo = $"극지 방한복과 산소 절단기를 든 약탈단이 B1 셔터를 노린다. (습격 위협도 {power})",
-                        descEn = $"Insulated raiders with torches attack the B1 blast shutter. (Threat {power})",
+                        descEn = $"Arctic-geared raiders with cutting torches are breaching B1 Blast Shutter. (Threat {power})",
                         scanClueKo = $"현재 B1 방어력: {GetB1DefensePower(s)}  vs  습격력: {power}",
                         scanClueEn = $"Current B1 Defense: {GetB1DefensePower(s)}  vs  Threat: {power}",
                         cargoSummaryKo = GetB1DefensePower(s) >= power ? "예상 결과: 무피해 방어 가능" : "경고: 방어력 부족 시 경유 300L 또는 식량 10 약탈!",
@@ -261,7 +263,7 @@ namespace LastStation
                         titleKo = "약국 약제사 조수 (시민 1명 · 의약품 소지)",
                         titleEn = "Pharmacy Assistant (1 Citizen · Meds)",
                         descKo = "역전 약국 진열장에서 항진균제 상자를 챙겨 내려온 생존자. 화산재를 마셨는지 연신 마른기침을 한다.",
-                        descEn = "Escaped a street pharmacy clutching antifungal boxes, coughing from volcanic ash.",
+                        descEn = "Fled a surface pharmacy clutching crates of antifungals, hacking from volcanic ash.",
                         scanClueKo = GetScanText(s, inf, true, true),
                         scanClueEn = GetScanText(s, inf, true, false),
                         isGroup = false,
@@ -282,7 +284,7 @@ namespace LastStation
                         titleKo = "얕은 역 탈출 3인 가족 (1명 고열)",
                         titleEn = "3-Person Refugee Family (1 High Fever)",
                         descKo = "배수펌프가 멈춰 얼어붙은 인근 역에서 탈출한 세 가족. 뒤따라온 한 명이 38.3°C 발열 증세를 보인다.",
-                        descEn = "A family of 3 fleeing a flooded shallow station. One member registers a 38.3C fever.",
+                        descEn = "A family of 3 fleeing a flooded shallow station. One member registers a 38.3°C fever.",
                         scanClueKo = GetScanText(s, inf, true, true),
                         scanClueEn = GetScanText(s, inf, true, false),
                         isGroup = true,
@@ -305,7 +307,7 @@ namespace LastStation
                         titleKo = "전직 호송 경비원 (경호원 1명)",
                         titleEn = "Ex-Transit Security Officer (1 Guard)",
                         descKo = "방독면과 진압 장비를 갖춘 전직 경비원. B1 관문 수비를 돕겠다며 합류를 제안한다.",
-                        descEn = "An equipped security veteran offering to guard B1 against looters.",
+                        descEn = "An equipped security veteran offering to guard B1 against raiders.",
                         scanClueKo = GetScanText(s, inf, sus, true),
                         scanClueEn = GetScanText(s, inf, sus, false),
                         isGroup = false,
@@ -347,7 +349,7 @@ namespace LastStation
                         titleKo = "4인 지하 보수 작업반 (부품 소지 · 1명 발열)",
                         titleEn = "4-Person Tunnel Repair Crew (1 Fever)",
                         descKo = "철골 자재와 설비 부품을 챙겨 온 4인 작업반. 반장(경호 가능)은 멀쩡하나 막내 인부 1명이 38.4°C 고열이다.",
-                        descEn = "Four tunnel workers hauling spare parts. The foreman is healthy, but 1 worker has a 38.4C fever.",
+                        descEn = "Four tunnel workers hauling spare parts. The foreman is healthy, but 1 worker has a 38.4°C fever.",
                         scanClueKo = GetScanText(s, inf, true, true),
                         scanClueEn = GetScanText(s, inf, true, false),
                         isGroup = true,
@@ -391,7 +393,7 @@ namespace LastStation
                         titleKo = $"[고위험 유혹] 비상 경유 운반 기술자 (+{fuelAmt}L)",
                         titleEn = $"[High-Risk] Diesel Hauler Engineer (+{fuelAmt}L)",
                         descKo = $"손수레에 비상 경유 드럼통({fuelAmt}L)을 싣고 온 설비 기술자. 숨을 거칠게 몰아쉬며 체온이 높다!",
-                        descEn = $"An engineer pushing {fuelAmt}L of emergency diesel on a cart, breathing heavily with a high fever!",
+                        descEn = $"An engineer hauling {fuelAmt}L of emergency diesel by handcart—labored breathing and high fever.",
                         scanClueKo = GetScanText(s, inf, true, true),
                         scanClueEn = GetScanText(s, inf, true, false),
                         isGroup = false,
@@ -413,7 +415,7 @@ namespace LastStation
                         titleKo = "구청 방역 창고 관리인 (시민 1명 · 제독제)",
                         titleEn = "Municipal Sanitation Worker (1 Citizen)",
                         descKo = "방역 자재 창고에서 차아염소산 제독 미스트 카트리지 2통을 챙겨 온 중년 시민이다.",
-                        descEn = "A municipal worker carrying 2 neutralizing mist cartridges salvaged from storage.",
+                        descEn = "A municipal worker carrying 2 Decon Mist cartridges salvaged from storage.",
                         scanClueKo = GetScanText(s, inf, sus, true),
                         scanClueEn = GetScanText(s, inf, sus, false),
                         isGroup = false,
@@ -435,16 +437,17 @@ namespace LastStation
         {
             var ko = new List<string>();
             var en = new List<string>();
-            string roleKo = FacilitySystem.GetRoleName(c.leadRole);
+            string roleKo = FacilitySystem.GetRoleName(c.leadRole, true);
+            string roleEn = FacilitySystem.GetRoleName(c.leadRole, false);
             if (c.isGroup)
             {
                 ko.Add(c.leadRole != SpecialistRole.None ? $"인원 {c.groupSize}명({roleKo} 1 포함)" : $"시민 {c.groupSize}명");
-                en.Add(c.leadRole != SpecialistRole.None ? $"{c.groupSize} ppl (incl. 1 {c.leadRole})" : $"{c.groupSize} Citizens");
+                en.Add(c.leadRole != SpecialistRole.None ? $"{c.groupSize} ppl (incl. 1 {roleEn})" : $"{c.groupSize} Citizens");
             }
             else
             {
                 ko.Add($"{roleKo} 1명");
-                en.Add($"1 {(c.leadRole == SpecialistRole.None ? "Citizen" : c.leadRole.ToString())}");
+                en.Add($"1 {roleEn}");
             }
 
             if (c.carryFuel > 0) { ko.Add($"경유 +{c.carryFuel}L"); en.Add($"Fuel +{c.carryFuel}L"); }
@@ -466,7 +469,7 @@ namespace LastStation
                 {
                     contactType = GateContactType.TraderCaravan,
                     titleKo = "외부 거점 교역단 (긴급 경유 거래)",
-                    titleEn = "Outpost Trader Caravan (Diesel Deal)",
+                    titleEn = "Salvage Caravan (Diesel Deal)",
                     descKo = "방한 장갑차를 탄 타 거점 상인이 식량 12를 주면 경유 500L를 넘기겠다고 제안한다.",
                     descEn = "Armored traders from another bunker offer 500L Diesel for 12 Food.",
                     scanClueKo = "교환 조건: 식량 -12  ->  경유 +500L",
@@ -485,7 +488,7 @@ namespace LastStation
                 {
                     contactType = GateContactType.TraderCaravan,
                     titleKo = "여의도 정찰 교역단 (부품 매입)",
-                    titleEn = "Yeouido Scavenger Traders",
+                    titleEn = "Yeouido Salvage Caravan (Parts)",
                     descKo = "설비 부품 2개를 넘기면 비상 경유 550L를 즉시 급유해 주겠다고 제안한다.",
                     descEn = "They offer 550L of emergency Diesel in exchange for 2 Equipment Parts.",
                     scanClueKo = "교환 조건: 설비 부품 -2  ->  경유 +550L",
@@ -522,16 +525,16 @@ namespace LastStation
             if (highPrecision)
             {
                 if (actuallyInfected)
-                    return ko ? "[정밀 스캔] 38.4°C + 호흡기 포자 반응 유력! (격리 입역 권장)" : "[Precision Scan] 38.4C + spore trace likely! (Quarantine advised)";
+                    return ko ? "[정밀 스캔] 38.4°C + 호흡기 포자 반응 유력! (격리 입역 권장)" : "[Precision Scan] 38.4°C + spore trace likely! (Isolation advised)";
                 if (suspicious)
-                    return ko ? "[정밀 스캔] 37.9°C 미열 — 단순 동상 발열 가능성 높음" : "[Precision Scan] 37.9C mild fever — likely harmless frostbite";
-                return ko ? "[정밀 스캔] 정상 수치 (36.5°C, 포자 음성)" : "[Precision Scan] Clear (36.5C, Negative)";
+                    return ko ? "[정밀 스캔] 37.9°C 미열 — 단순 동상 발열 가능성 높음" : "[Precision Scan] 37.9°C mild fever — likely harmless frostbite";
+                return ko ? "[정밀 스캔] 정상 수치 (36.5°C, 포자 음성)" : "[Precision Scan] CLEAR (36.5°C · Negative)";
             }
 
             if (actuallyInfected || suspicious)
                 return ko ? "[Lv.1 스캔] 발열(38.1~38.3°C) 감지 — 단순 동상인지 포자 잠복인지 판별 불가 (병상 격리 관찰 시 약 소모 0)"
-                          : "[Lv.1 Scan] Fever (38.2C) — frostbite or spores? (Bed observation uses 0 Meds)";
-            return ko ? "[Lv.1 스캔] 정상 체온 (36.5°C) / 외관 특이사항 없음" : "[Lv.1 Scan] Normal temp (36.5C) / No anomalies";
+                          : "[Lv.1 Scan] Fever (38.2°C) — frostbite or spores? (Isolation Bed requires 0 Meds)";
+            return ko ? "[Lv.1 스캔] 정상 체온 (36.5°C) / 외관 특이사항 없음" : "[Lv.1 Scan] Normal temp (36.5°C) · No anomalies";
         }
 
         public static int GetB1DefensePower(GameState s)
@@ -579,9 +582,9 @@ namespace LastStation
                         r.isQuarantined = true;
                         r.isObservationOnly = true;
                         r.quarantineDaysLeft = 1;
-                        FacilitySystem.AddScadaLog(s, Loc.T(
+                        FacilitySystem.AddScadaLog(s,
                             $"[검역] 복귀 대원 {r.nameKo} 음압 병상 관찰 격리 (약 소모 0, 확산 차단).",
-                            $"[Gate] {r.nameEn} placed in observation bed (0 Meds, spread blocked)."));
+                            $"[GATE] {r.nameEn} placed in Isolation Bed (0 Meds, spread blocked).");
                     }
                     else
                     {
@@ -596,9 +599,9 @@ namespace LastStation
                         s.residents.Remove(r);
                         s.banishCount++;
                         s.discontent = Mathf.Min(100f, s.discontent + 12f);
-                        FacilitySystem.AddScadaLog(s, Loc.T(
+                        FacilitySystem.AddScadaLog(s,
                             $"[추방] 원정 대원 {r.nameKo} 카드 정지 추방 (불만 +12%).",
-                            $"[Gate] Returning crew {r.nameEn} banished (+12% Disc)."));
+                            $"[GATE] Returning crew {r.nameEn} expelled (+12% Unrest).");
                     }
                 }
                 else
@@ -622,9 +625,9 @@ namespace LastStation
                 s.banishCount++;
                 if (rng.Next(100) < 25)
                 {
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         "[개찰구] 발열자 분리 추방 통보 -> 남은 일행이 반발하여 전원 떠났습니다! (불만 +15%)",
-                        "[Gate] Split banishment rejected -> remaining group walked out! (+15% Disc)"));
+                        "[GATE] Split expulsion rejected—remaining group walked out (+15% Unrest).");
                     AdvanceContact(s);
                     return;
                 }
@@ -632,9 +635,9 @@ namespace LastStation
                 GrantLoot(s, c);
                 int countToAdd = Mathf.Max(1, c.groupSize - 1);
                 AddResidentsFromCard(s, c, countToAdd, false, false, rng);
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     $"[개찰구] 발열자 1명 분리 추방 후 {countToAdd}명 입역 (감염 위험 0%, 불만 +15%).",
-                    $"[Gate] Banished fever member, admitted {countToAdd} (0% spore risk, +15% Disc)."));
+                    $"[GATE] Expelled fevered member, admitted {countToAdd} (0% spore risk, +15% Unrest).");
                 AdvanceContact(s);
                 return;
             }
@@ -646,9 +649,9 @@ namespace LastStation
 
                 GrantLoot(s, c);
                 AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, true, rng);
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     $"[개찰구] {c.titleKo} 입역 — 발열 의심자 음압 병상 관찰 격리 (약 소모 0).",
-                    $"[Gate] {c.titleEn} admitted — suspect placed in observation bed (0 Meds)."));
+                    $"[GATE] {c.titleEn} admitted—suspect placed in Isolation Bed (0 Meds).");
                 AdvanceContact(s);
                 return;
             }
@@ -673,17 +676,17 @@ namespace LastStation
                 {
                     s.fuel -= bribeFuel;
                     s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         $"[협상 타결] 약탈단에게 경유 {bribeFuel}L를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
-                        $"[Negotiated] Paid raiders {bribeFuel}L Fuel to stand down. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
+                        $"[NEGOTIATED] Paid raiders {bribeFuel}L Diesel to withdraw (+{BalanceConfig.RaiderBribeDiscontent:0}% Unrest).");
                 }
                 else if (s.food >= bribeFood)
                 {
                     s.food -= bribeFood;
                     s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         $"[협상 타결] 약탈단에게 식량 {bribeFood}개를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
-                        $"[Negotiated] Paid raiders {bribeFood} Food to withdraw. (+{BalanceConfig.RaiderBribeDiscontent:0}% Disc)"));
+                        $"[NEGOTIATED] Paid raiders {bribeFood} Food to withdraw (+{BalanceConfig.RaiderBribeDiscontent:0}% Unrest).");
                 }
                 else
                 {
@@ -728,18 +731,18 @@ namespace LastStation
                     {
                         s.fuel -= 180;
                         s.discontent = Mathf.Min(100f, s.discontent + 10f);
-                        FacilitySystem.AddScadaLog(s, Loc.T(
+                        FacilitySystem.AddScadaLog(s,
                             $"[기습 요격 실패] 역공({sortieDef}) < 습격({c.raidPower}). 경유 180L 손실 + 불만 +10%.",
-                            $"[Sortie Failed] Defense ({sortieDef}) < Raid ({c.raidPower}). Lost 180L Fuel + 10% Disc."));
+                            $"[SORTIE FAILED] Defense ({sortieDef}) < Raid ({c.raidPower}). Lost 180L Diesel + 10% Unrest.");
                     }
                     else
                     {
                         int lostFood = Mathf.Min(s.food, 6);
                         s.food -= lostFood;
                         s.discontent = Mathf.Min(100f, s.discontent + 10f);
-                        FacilitySystem.AddScadaLog(s, Loc.T(
+                        FacilitySystem.AddScadaLog(s,
                             $"[기습 요격 실패] 역공({sortieDef}) < 습격({c.raidPower}). 식량 {lostFood} 손실 + 불만 +10%.",
-                            $"[Sortie Failed] Defense ({sortieDef}) < Raid ({c.raidPower}). Lost {lostFood} Food + 10% Disc."));
+                            $"[SORTIE FAILED] Defense ({sortieDef}) < Raid ({c.raidPower}). Lost {lostFood} Food + 10% Unrest.");
                     }
                     if (chosen != null)
                     {
@@ -768,18 +771,18 @@ namespace LastStation
                 {
                     s.fuel -= 300;
                     s.discontent = Mathf.Min(100f, s.discontent + 15f);
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         "[방어 실패] 약탈단에게 경유 300L 약탈당함! (불만 +15%)",
-                        "[Breach] Raiders looted 300L Fuel! (+15% Disc)"));
+                        "[BREACH] Raiders looted 300L Diesel (+15% Unrest).");
                 }
                 else
                 {
                     int lostFood = Mathf.Min(s.food, 10);
                     s.food -= lostFood;
                     s.discontent = Mathf.Min(100f, s.discontent + 15f);
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         $"[방어 실패] 식량 {lostFood} 약탈당함! (불만 +15%)",
-                        $"[Breach] Raiders stole {lostFood} Food! (+15% Disc)"));
+                        $"[BREACH] Raiders stole {lostFood} Food (+15% Unrest).");
                 }
             }
             AdvanceContact(s);

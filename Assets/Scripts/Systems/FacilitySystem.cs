@@ -4,9 +4,18 @@ namespace LastStation
 {
     public static class FacilitySystem
     {
+        private const char LogLangSep = '\u001F';
+
         public static void AddScadaLog(GameState s, string msg)
         {
             s.scadaLogs.Insert(0, $"[D{s.day}] {msg}");
+            if (s.scadaLogs.Count > 18)
+                s.scadaLogs.RemoveAt(s.scadaLogs.Count - 1);
+        }
+
+        public static void AddScadaLog(GameState s, string ko, string en)
+        {
+            s.scadaLogs.Insert(0, $"[D{s.day}] {ko}{LogLangSep}[D{s.day}] {en}");
             if (s.scadaLogs.Count > 18)
                 s.scadaLogs.RemoveAt(s.scadaLogs.Count - 1);
         }
@@ -16,6 +25,32 @@ namespace LastStation
             s.radioLogs.Insert(0, $"[D{s.day}] {msg}");
             if (s.radioLogs.Count > 12)
                 s.radioLogs.RemoveAt(s.radioLogs.Count - 1);
+        }
+
+        public static void AddRadioLog(GameState s, string ko, string en)
+        {
+            s.radioLogs.Insert(0, $"[D{s.day}] {ko}{LogLangSep}[D{s.day}] {en}");
+            if (s.radioLogs.Count > 12)
+                s.radioLogs.RemoveAt(s.radioLogs.Count - 1);
+        }
+
+        public static string FormatLogForCurrentLang(string raw)
+        {
+            if (string.IsNullOrEmpty(raw)) return "";
+            int sep = raw.IndexOf(LogLangSep);
+            if (sep < 0) return raw;
+            return Loc.Current == GameLang.KO ? raw.Substring(0, sep) : raw.Substring(sep + 1);
+        }
+
+        public static string GetCrisisLabel(CrisisType c)
+        {
+            switch (c)
+            {
+                case CrisisType.ExtremeCold75:    return Loc.T("극한 한파 -75°C", "POLAR VORTEX -75°C");
+                case CrisisType.GroundwaterSurge: return Loc.T("지하수 역류", "GROUNDWATER SURGE");
+                case CrisisType.HeavyRaiderWave:  return Loc.T("대규모 약탈단", "HEAVY RAIDER WAVE");
+                default:                          return "";
+            }
         }
 
         public static bool HasChip(GameState s, string chipId)
@@ -315,9 +350,9 @@ namespace LastStation
             if (fuelShort)
             {
                 s.blackoutDays++;
-                AddScadaLog(s, Loc.T(
+                AddScadaLog(s,
                     $"[비상 정전 {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}일] 경유 부족! 비상 배터리로 버티는 중 — 내일 경유 미확보 시 역사 동결!",
-                    $"[BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}] Diesel short! Emergency battery active — secure fuel by tomorrow!"));
+                    $"[BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}] Diesel depleted. Running on backup cells—secure fuel before next nightfall or freeze.");
             }
             else
             {
@@ -329,9 +364,9 @@ namespace LastStation
             if (workerFood > 0)
             {
                 s.food += workerFood;
-                AddScadaLog(s, Loc.T(
+                AddScadaLog(s,
                     $"[B2 자급 작업] 가동 인력 배급 정비·수경 재배로 식량 +{workerFood} 확보.",
-                    $"[B2 Upkeep] Base workers stretched rations & hydroponics: +{workerFood} Food."));
+                    $"[B2 UPKEEP] Active crew tended hydroponics & ration prep: +{workerFood} Food.");
             }
 
             // Food consumption (integer ceil)
@@ -348,7 +383,9 @@ namespace LastStation
             {
                 s.food = 0;
                 s.discontent += 24f;
-                AddScadaLog(s, Loc.T("[경보] 식량 고갈! 시민 불만도 급등 (+24%)", "[ALERT] Food exhausted! Discontent surging (+24%)"));
+                AddScadaLog(s,
+                    "[경보] 식량 고갈! 시민 불만도 급등 (+24%)",
+                    "[ALERT] Rations exhausted—Unrest spiking (+24%).");
             }
 
             // Soft population cap overcrowding penalty
@@ -375,9 +412,9 @@ namespace LastStation
                     if (r.injuryDaysLeft == 0)
                     {
                         AutoAssignSpecialistIfEmpty(s, r);
-                        AddScadaLog(s, Loc.T(
+                        AddScadaLog(s,
                             $"[의무실] 부상자 {r.nameKo} 회복 완료 — 정상 임무 복귀.",
-                            $"[Infirmary] {r.nameEn} recovered from injury — back on duty."));
+                            $"[INFIRMARY] {r.nameEn} cleared medical recovery—back on active duty.");
                     }
                 }
                 if (r.isQuarantined)
@@ -394,9 +431,9 @@ namespace LastStation
                                 // Harmless frostbite fever! Cleared for 0 Meds!
                                 r.isQuarantined = false;
                                 AutoAssignSpecialistIfEmpty(s, r);
-                                AddScadaLog(s, Loc.T(
+                                AddScadaLog(s,
                                     $"[의무실] {r.nameKo} 단순 동상 발열 판명 — 약 소모 없이 완치 복귀!",
-                                    $"[Infirmary] {r.nameEn} had simple frostbite fever — cleared with 0 Meds!"));
+                                    $"[INFIRMARY] {r.nameEn} confirmed frostbite fever—cleared (0 Meds).");
                             }
                             else
                             {
@@ -404,9 +441,9 @@ namespace LastStation
                                 r.isConfirmedInfected = true;
                                 r.isInfectedLatent = false;
                                 r.quarantineDaysLeft = 2;
-                                AddScadaLog(s, Loc.T(
+                                AddScadaLog(s,
                                     $"[의무실] {r.nameKo} 포자 양성 확진! 음압 병상이 오염 확산을 차단 중입니다. (약 투여/의사 요양/추방 가능)",
-                                    $"[Infirmary] {r.nameEn} confirmed Spore+! Contained safely in bed (Cure / Doctor care / Banish)."));
+                                    $"[INFIRMARY] {r.nameEn} confirmed Spore+. Contained in Isolation Bed (Cure / Doctor care / Expel).");
                             }
                         }
                     }
@@ -421,9 +458,9 @@ namespace LastStation
                                 r.isQuarantined = false;
                                 r.isConfirmedInfected = false;
                                 AutoAssignSpecialistIfEmpty(s, r);
-                                AddScadaLog(s, Loc.T(
+                                AddScadaLog(s,
                                     $"[의무실] 전담 의사 집중 케어로 {r.nameKo} 항진균제 없이 자연 회복!",
-                                    $"[Infirmary] Active Doctor nursed {r.nameEn} back to health without Meds!"));
+                                    $"[INFIRMARY] Attending Doctor stabilized {r.nameEn}—full recovery achieved (0 Meds).");
                             }
                         }
                     }
@@ -435,9 +472,9 @@ namespace LastStation
                 else if (r.isConfirmedInfected)
                 {
                     s.contamination += 8f;
-                    AddScadaLog(s, Loc.T(
+                    AddScadaLog(s,
                         $"[생체 경보] 미격리 감염자 {r.nameKo} 포자 확산 중 (+8%)! 병상 격리·약 투여·추방 필요!",
-                        $"[Bio-Alert] Unisolated {r.nameEn} spreading spores (+8%)! Isolate, Cure, or Banish!"));
+                        $"[BIO-ALERT] Unisolated {r.nameEn} spreading spores (+8%)! Isolate, Cure, or Expel!");
                 }
                 else if (r.isInfectedLatent)
                 {
@@ -447,9 +484,9 @@ namespace LastStation
                         r.isInfectedLatent = false;
                         r.isConfirmedInfected = true;
                         s.contamination += 8f;
-                        AddScadaLog(s, Loc.T(
+                        AddScadaLog(s,
                             $"[생체 경보] {r.nameKo} 잠복 포자 발현 (+8%)! B2에서 [병상 격리/약 투여/추방] 조치하세요!",
-                            $"[Bio-Alert] {r.nameEn} latent spores erupted (+8%)! Isolate, Cure, or Banish in B2!"));
+                            $"[BIO-ALERT] {r.nameEn} latent spores erupted (+8%)! Isolate, Cure, or Expel in B2!");
                     }
                 }
             }
@@ -458,10 +495,10 @@ namespace LastStation
             s.contamination = Mathf.Clamp(s.contamination, 0f, 100f);
             s.discontent = Mathf.Clamp(s.discontent, 0f, 100f);
 
-            AddScadaLog(s, Loc.T(
+            AddScadaLog(s,
                 $"[야간 정산] 경유 -{projectedFuel}L, 식량 -{foodNeed}. 수위 {s.waterLevel:0}% / 포자 {s.contamination:0}% / 불만 {s.discontent:0}%.",
-                $"[Night Ops] Fuel -{projectedFuel}L, Food -{foodNeed}. Water {s.waterLevel:0}% / Spore {s.contamination:0}% / Disc {s.discontent:0}%."
-            ));
+                $"[NIGHT LOG] Fuel -{projectedFuel}L, Food -{foodNeed} | Water {s.waterLevel:0}% · Spore {s.contamination:0}% · Unrest {s.discontent:0}%."
+            );
 
             CheckGameOver(s);
             SaveSystem.Save(s);
@@ -472,9 +509,9 @@ namespace LastStation
             if (s == null || s.mist <= 0 || s.contamination <= 0.05f) return false;
             s.mist--;
             s.contamination = Mathf.Max(0f, s.contamination - 20f);
-            AddScadaLog(s, Loc.T(
+            AddScadaLog(s,
                 "[긴급 방역] 공조 덕트에 제독 미스트 1통 분사 — 역사 포자 오염도 -20% 즉시 정화!",
-                "[Emergency Purge] Released 1 Mist canister into HVAC — Station Spore -20%!"));
+                "[EMERGENCY PURGE] Released 1 Decon Mist into HVAC—Station Spore -20%.");
             SaveSystem.Save(s);
             return true;
         }
@@ -490,9 +527,9 @@ namespace LastStation
             r.isQuarantined = true;
             r.isObservationOnly = false;
             r.quarantineDaysLeft = 2;
-            AddScadaLog(s, Loc.T(
+            AddScadaLog(s,
                 $"[의무실] {r.nameKo} 음압 병상 긴급 격리 수용 (약 소모 0, 역내 오염 확산 차단!).",
-                $"[Infirmary] {r.nameEn} isolated in negative-pressure bed (0 Meds, spore leak stopped!)."));
+                $"[INFIRMARY] {r.nameEn} placed in Isolation Bed (0 Meds, spore leak stopped).");
             SaveSystem.Save(s);
             return true;
         }
@@ -514,12 +551,14 @@ namespace LastStation
             r.injuryDaysLeft = 0;
             s.contamination = Mathf.Max(0f, s.contamination - 4f);
             AutoAssignSpecialistIfEmpty(s, r);
-            AddScadaLog(s, Loc.T($"[의무실] {r.nameKo} 항진균제 투여 즉시 완치 (약 -1).", $"[Infirmary] {r.nameEn} cured immediately (-1 Meds)."));
+            AddScadaLog(s,
+                $"[의무실] {r.nameKo} 항진균제 투여 즉시 완치 (약 -1).",
+                $"[INFIRMARY] {r.nameEn} cured immediately (-1 Med).");
             SaveSystem.Save(s);
             return true;
         }
 
-        // Option 3: Emergency Banishment of sick/quarantined resident (0 Meds, frees bed, +12% Discontent)
+        // Option 3: Emergency Banishment of sick/quarantined resident (0 Meds, frees bed, +12% Unrest)
         public static bool TryBanishSickResident(GameState s, string residentId)
         {
             var r = FindResident(s, residentId);
@@ -530,9 +569,9 @@ namespace LastStation
             s.banishCount++;
             float pen = HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
             s.discontent = Mathf.Min(100f, s.discontent + pen);
-            AddScadaLog(s, Loc.T(
+            AddScadaLog(s,
                 $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (약 소모 0, 불만 +{pen:0}%).",
-                $"[Banished] {r.nameEn} expelled from station (0 Meds, +{pen:0}% Discontent)."));
+                $"[EXPELLED] {r.nameEn} revoked from station (0 Meds, +{pen:0}% Unrest).");
             CheckGameOver(s);
             SaveSystem.Save(s);
             return true;
@@ -552,7 +591,9 @@ namespace LastStation
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.b1DoorLv++;
-            AddScadaLog(s, Loc.T($"[시공 완료] B1 방폭셔터 Lv.{s.b1DoorLv} 승급 (부품 -{cost}).", $"[Build] B1 Blast Door upgraded to Lv.{s.b1DoorLv} (-{cost} Parts)."));
+            AddScadaLog(s,
+                $"[시공 완료] B1 방폭셔터 Lv.{s.b1DoorLv} 승급 (부품 -{cost}).",
+                $"[BUILD] B1 Blast Shutter upgraded to Lv.{s.b1DoorLv} (-{cost} Pt).");
             SaveSystem.Save(s);
             return true;
         }
@@ -564,7 +605,9 @@ namespace LastStation
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.b3PlantLv++;
-            AddScadaLog(s, Loc.T($"[시공 완료] B3 플랜트 Lv.{s.b3PlantLv} 승급 (부품 -{cost}).", $"[Build] B3 Plant upgraded to Lv.{s.b3PlantLv} (-{cost} Parts)."));
+            AddScadaLog(s,
+                $"[시공 완료] B3 플랜트 Lv.{s.b3PlantLv} 승급 (부품 -{cost}).",
+                $"[BUILD] B3 Plant upgraded to Lv.{s.b3PlantLv} (-{cost} Pt).");
             SaveSystem.Save(s);
             return true;
         }
@@ -576,7 +619,9 @@ namespace LastStation
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.motorcarLv++;
-            AddScadaLog(s, Loc.T($"[시공 완료] B4 원정 모터카 Lv.{s.motorcarLv} 승급 (부품 -{cost}).", $"[Build] B4 Motorcar upgraded to Lv.{s.motorcarLv} (-{cost} Parts)."));
+            AddScadaLog(s,
+                $"[시공 완료] B4 원정 모터카 Lv.{s.motorcarLv} 승급 (부품 -{cost}).",
+                $"[BUILD] B4 Motorcar upgraded to Lv.{s.motorcarLv} (-{cost} Pt).");
             SaveSystem.Save(s);
             return true;
         }
@@ -602,7 +647,9 @@ namespace LastStation
             s.unlockedModules.Add(mod);
             if (s.moduleSlotA == MotorcarModule.None) s.moduleSlotA = mod;
             else if (s.moduleSlotB == MotorcarModule.None) s.moduleSlotB = mod;
-            AddScadaLog(s, Loc.T($"[모듈 제작] {GetModuleName(mod)} 제작 완료 (부품 -4).", $"[Module] Crafted {GetModuleName(mod)} (-4 Parts)."));
+            AddScadaLog(s,
+                $"[모듈 제작] {GetModuleName(mod)} 제작 완료 (부품 -4).",
+                $"[MODULE] Crafted {GetModuleName(mod)} (-4 Pt).");
             SaveSystem.Save(s);
             return true;
         }
@@ -621,12 +668,17 @@ namespace LastStation
 
         public static string GetRoleName(SpecialistRole role)
         {
+            return GetRoleName(role, Loc.Current == GameLang.KO);
+        }
+
+        public static string GetRoleName(SpecialistRole role, bool isKo)
+        {
             switch (role)
             {
-                case SpecialistRole.Guard:    return Loc.T("경호원", "Guard");
-                case SpecialistRole.Doctor:   return Loc.T("의사", "Doctor");
-                case SpecialistRole.Engineer: return Loc.T("기술자", "Engineer");
-                default:                      return Loc.T("시민", "Citizen");
+                case SpecialistRole.Guard:    return isKo ? "경호원" : "Guard";
+                case SpecialistRole.Doctor:   return isKo ? "의사" : "Doctor";
+                case SpecialistRole.Engineer: return isKo ? "기술자" : "Engineer";
+                default:                      return isKo ? "시민" : "Citizen";
             }
         }
 
@@ -653,7 +705,7 @@ namespace LastStation
                 s.endTitleKo = "전력 완전 상실 — 암흑 동결";
                 s.endTitleEn = "TOTAL BLACKOUT — FROZEN IN THE DARK";
                 s.endDescKo = $"Day {s.day}: 경유 고갈로 {BalanceConfig.MaxBlackoutDays}일 연속 정전이 지속되어 비상 배터리마저 방전됐습니다.";
-                s.endDescEn = $"Day {s.day}: {BalanceConfig.MaxBlackoutDays} consecutive blackout nights drained emergency batteries in the -60C dark.";
+                s.endDescEn = $"Day {s.day}: {BalanceConfig.MaxBlackoutDays} consecutive blackout nights drained emergency batteries in the -60°C dark.";
             }
             else if (s.waterLevel >= 100f)
             {
@@ -667,7 +719,7 @@ namespace LastStation
             {
                 s.phase = DayPhase.GameOver;
                 s.endTitleKo = "심부 포자 전멸 — 방역 붕괴";
-                s.endTitleEn = "SPORE WIPEOUT — BIO-CONTAINMENT LOST";
+                s.endTitleEn = "BIO-CONTAINMENT FAILURE — STATION OVERRUN";
                 s.endDescKo = $"Day {s.day}: 역사 내 포자 농도가 임계치를 돌파해 모든 생존자가 잠식됐습니다.";
                 s.endDescEn = $"Day {s.day}: Spore saturation crossed lethal limits across all levels.";
             }
@@ -675,7 +727,7 @@ namespace LastStation
             {
                 s.phase = DayPhase.GameOver;
                 s.endTitleKo = "역장 축출 — 내부 폭동";
-                s.endTitleEn = "RIOT — STATIONMASTER OVERTHROWN";
+                s.endTitleEn = "MUTINY — CONTROL DECK BREACHED";
                 s.endDescKo = $"Day {s.day}: 굶주림과 추위, 불신 끝에 생존자들이 관제실 방폭문을 강제 개방했습니다.";
                 s.endDescEn = $"Day {s.day}: Starving and freezing residents stormed the control deck.";
             }

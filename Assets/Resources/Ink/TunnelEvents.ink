@@ -1,4 +1,4 @@
-// LAST STATION -60C : Multi-step Branching Tunnel Events (Ink)
+// LAST STATION -60°C : Multi-step Branching Tunnel Events (Ink)
 // Auto-compiled by ink-unity-integration into TunnelEvents.json in Resources/Ink/
 
 // Context variables injected by C# before knot entry
@@ -43,7 +43,7 @@ VAR delta_line0 = 0
     썩은 달걀 냄새가 갑자기 사라졌다. 공기가 맑아진 게 아니라 황화수소 폭발한계 지대다. 터널 벽면 밸브실에서 희미한 비상등이 깜빡인다.
 - else:
     H2S 20ppm Olfactory Paralysis Zone
-    The rotten-egg odor vanished abruptly — H2S has numbed your nose near explosive LEL levels. A faint emergency lamp blinks inside a wall valve room.
+    The sulfur stench cuts out dead—H2S saturation has paralyzed your olfactory nerves near explosive LEL. An amber beacon pulses inside a recessed valve bay.
 }
 + {has_uvc} [{lang_ko:UV-C 포탑: 자동 살균 양압 돌파 (무소모 · 안전)|UV-C Turret: Auto-sterilize & purge (Free · Safe)}]
     -> h2s_valve_room
@@ -53,7 +53,7 @@ VAR delta_line0 = 0
 + {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 추가 소모해 양압 돌파|Emergency Purge: Burn +90L Fuel for positive pressure}]
     ~ delta_fuel = delta_fuel - 90
     -> h2s_valve_room
-+ [{lang_ko:강행: 조명 끄고 무환기 고속 돌파 (고보상 · 폭발/부상 위험)|Push: Kill lights and floor it (High loot · Blast/injury risk)}]
++ [{lang_ko:강행: 조명 끄고 무환기 고속 돌파 (고보상 · 폭발/부상 위험)|Push: Blackout run at full throttle (High haul · Ignition/injury risk)}]
     { (has_engineer and roll < 27) or (not has_engineer and roll < 45) :
         ~ delta_contam = delta_contam + 8
         ~ crew_exposed = true
@@ -61,7 +61,7 @@ VAR delta_line0 = 0
         {lang_ko:
             터널 스파크에 미량 점화! 충격파로 대원이 쓰러지고 포자 분진이 쏟아졌다.
         - else:
-            A rail spark ignited the gas pocket! Blast wave threw the crew and stirred thick spores.
+            Wheel-rail spark ignited the pocket! The concussive blast floored the crew and kicked up dense spores.
         }
         -> DONE
     - else:
@@ -97,7 +97,7 @@ VAR delta_line0 = 0
     {lang_ko:
         무리하지 않고 설비 부품 1개를 안전하게 적재했다.
     - else:
-        Secured 1 Equipment Part cleanly without risking exposure.
+        Extracted 1 Equipment Part cleanly with zero bio-exposure.
     }
     -> DONE
 + [{lang_ko:시료 통까지 강제 개봉 (+경유 140L/+약 1, 단 포자 위험)|Pry open the bio-canister too (+140L/+1 Meds, spore risk)}]
@@ -127,7 +127,7 @@ VAR delta_line0 = 0
     선로 침수 구간 너머에서 적외선 감시망에 수십 개체 열원이 포착됐다. 쥐 떼 뒤편 폐차량에 비상 식량 상자가 쌓여 있다.
 - else:
     Flooded Track Mutant Rat Swarm
-    Thermal scopes pick up dozens of heat signatures across the flooded rail. Behind the swarm lies a derailed car packed with ration crates.
+    FLIR detects dozens of erratic heat signatures swarming the flooded ballast. Beyond them sits a derailed coach stacked with ration crates.
 }
 + {has_uvc} [{lang_ko:UV-C 포탑: 고출력 자외선 소탕 (무소모 · 안전)|UV-C Turret: Sweep swarm with UV-C (Free · Safe)}]
     -> rats_wreck
@@ -137,7 +137,7 @@ VAR delta_line0 = 0
 + {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 배기가스 역분사 돌파|Emergency: Burn +90L Fuel exhaust purge}]
     ~ delta_fuel = delta_fuel - 90
     -> rats_wreck
-+ [{lang_ko:강행: 헤드라이트 점멸·충각 돌파 (+부품 2 · 부상/노출 위험)|Push: Ram straight through (+2 Parts · Scratch/injury risk)}]
++ [{lang_ko:강행: 헤드라이트 점멸·충각 돌파 (+부품 2 · 부상/노출 위험)|Push: Strobe headlights & ram through (+2 Parts · Bite/exposure risk)}]
     { (has_guard and roll < 22) or (not has_guard and roll < 40) :
         ~ delta_contam = delta_contam + 7
         ~ crew_exposed = true
@@ -195,7 +195,7 @@ VAR delta_line0 = 0
     폐전동차 대차를 끌고 나와 선로를 막은 무장 약탈단이 통행료를 요구한다.
 - else:
     Tunnel Barricade & Raiders
-    Armed scavengers dragged a bogie across the track and demand a diesel toll.
+    Armed raiders dragged a stripped bogie across the rails, demanding a diesel toll.
 }
 + {has_armor} [{lang_ko:강철 장갑: 장갑 전면 돌파로 위협 무력화 (무소모 · 안전)|Steel Armor: Plow through barricade safely (Free)}]
     -> ambush_aftermath
@@ -233,18 +233,18 @@ VAR delta_line0 = 0
     약탈단이 흩어지며 남긴 보급 손수레 옆에 부상당한 민간인 포로가 묶여 있다.
 - else:
     Step 2 — Abandoned Checkpoint
-    Beside the fleeing raiders' supply cart sits a tied-up captive waving weakly.
+    Beside the raiders' abandoned handcart, a bound civilian waves weakly in the headlamp glare.
 }
-+ [{lang_ko:포로를 풀어주고 응급 식량 건네기 (불만 -6%)|Free the captive with rations (-6% Station Discontent)}]
++ [{lang_ko:포로를 풀어주고 응급 식량 건네기 (불만 -6%)|Cut the captive loose with rations (-6% Unrest)}]
     ~ delta_disc = delta_disc - 6
     ~ set_flag = "saved_captive"
     {lang_ko:
         포로를 안전한 대피 통로로 안내했다. 대원들의 사기가 올랐다! (불만 -6%)
     - else:
-        Guided the captive to safety. Crew morale lifted back at base! (-6% Discontent)
+        Guided the captive to safety. Crew morale lifted back at base! (-6% Unrest)
     }
     -> DONE
-+ [{lang_ko:약탈단 연료 캔까지 싹쓸이 (+경유 130L · 불만 +4%)|Strip all remaining raider fuel cans (+130L · +4% Discontent)}]
++ [{lang_ko:약탈단 연료 캔까지 싹쓸이 (+경유 130L · 불만 +4%)|Strip all remaining raider fuel cans (+130L · +4% Unrest)}]
     ~ delta_fuel = delta_fuel + 130
     ~ delta_disc = delta_disc + 4
     {lang_ko:
@@ -261,7 +261,7 @@ VAR delta_line0 = 0
     무너진 승강장 역무실 너머에 비상 발전기용 보조 드럼통과 구호품 상자가 보인다. 천장에 미세한 균열이 가 있다.
 - else:
     Collapsed Shelter Supply Locker
-    Behind a caved-in station office lie emergency diesel drums and relief crates under a cracked ceiling.
+    Past a collapsed stationmaster's office sit emergency diesel drums and relief pallets beneath a stress-fractured slab.
 }
 + {has_cargo} [{lang_ko:화물 적재함: 원격 윈치로 안전 인양 (무소모 · 안전)|Cargo Bay: Winch crates remotely (Free · Safe)}]
     -> shelter_inner
@@ -310,7 +310,7 @@ VAR delta_line0 = 0
     선로 측벽 유공관에서 흙탕물이 뿜어져 나오며 궤도가 빠르게 잠기고 있다.
 - else:
     Aftershock & Groundwater Surge
-    Side-wall drain pipes burst after a tremor, flooding the rail bed rapidly.
+    An aftershock sheared the wall weep-pipes—black groundwater is surging across the track bed.
 }
 + {has_drain} [{lang_ko:배수 펌프: 고속 배수하며 안전 돌파 (무소모)|Drain Pump: Pump through cleanly (Free)}]
     -> surge_sump
@@ -360,7 +360,7 @@ VAR delta_line0 = 0
     설계도엔 닫혀 있던 방화셔터 틈새에서 오래된 보급 상자와 균사체 포자가 함께 감지된다. 벽면엔 제0노선 출입금지 스텐실이 찍혀 있다.
 - else:
     Sealed Ghost Line 10 Passage
-    An old supply cache sits inside a forgotten transfer shaft thick with spores. The wall bears a faded stencil: LINE 0 — DO NOT ENTER.
+    Behind a half-jammed fire shutter lies an unmapped transfer shaft heavy with spores. Stenciled across the concrete: LINE 0 — DO NOT ENTER.
 }
 + {has_uvc} [{lang_ko:UV-C 포탑: 통로 완전 멸균 후 진입 (무소모 · 안전)|UV-C Turret: Sterilize shaft completely (Free · Safe)}]
     -> ghost_vault
@@ -396,7 +396,7 @@ VAR delta_line0 = 0
     먼지 한 톨 없는 은색 화물 상자가 놓여 있다. 자정 무인 화차의 송장과 똑같은 바코드가 붙어 있다.
 - else:
     Step 2 — Line 0 Marked Crate
-    A dust-free silver cargo box sits inside, tagged with the exact barcode seen on the 00:00 ghost train.
+    A spotless silver cargo case rests on the platform—bearing the exact barcode from the 00:00 Ghost Train's manifests.
 }
 + [{lang_ko:상자를 열어 의약품·미스트 회수 (+약 1 · +미스트 1)|Open crate for medical & mist supplies (+1 Meds · +1 Mist)}]
     ~ delta_meds = delta_meds + 1
@@ -413,7 +413,7 @@ VAR delta_line0 = 0
     병원 직결 엘리베이터 아래 비상 약품고가 전자잠금 상태로 버티고 있다. 보조 배터리가 곧 꺼지려 한다.
 - else:
     Balsan Medical B6 Cryo-Pharmacy
-    The hospital sub-basement pharmacy door clings to its last 2% battery charge.
+    The hospital B6 cryo-pharmacy airlock flickers on 2% backup battery—one dead cell away from permanent lockdown.
 }
 + {has_doctor or has_engineer} [{lang_ko:전문가 우회: 비상 코드를 해제하고 무손실 개방 (+약 2)|Specialist Override: Bypass lock cleanly (+2 Meds)}]
     ~ delta_meds = delta_meds + 2
@@ -453,7 +453,7 @@ VAR delta_line0 = 0
     터널 한가운데서 자정 무인 화차의 철륜 소리가 메아리친다. 정차 흔적 옆에 따뜻한 금속 컨테이너가 놓여 있다.
 - else:
     Line 0 Rail Resonance — Unlisted Marker
-    The unmistakable rumble of the 00:00 ghost train echoes down the empty bore. A warm metal container sits beside fresh rail marks.
+    Steel-wheel resonance from the 00:00 Ghost Train reverberates through the empty bore. Beside fresh rail scoring sits a warm alloy container.
 }
 + [{lang_ko:컨테이너 개봉 (+경유 250L · +부품 1, 단 불길한 포자 기운)|Unseal container (+250L Fuel · +1 Part, eerie spore trace)}]
     ~ delta_fuel = delta_fuel + 250
@@ -462,10 +462,10 @@ VAR delta_line0 = 0
     {lang_ko:
         안쪽에는 서리가 전혀 끼지 않은 경유 탱크와 부품이 들어 있었다. 송장에는 양화나루 역장 귀하라 적혀 있다.
     - else:
-        Inside sit frost-free diesel drums and parts. The manifest is addressed directly to: Stationmaster, Yanghwa.
+        Inside sit frost-free diesel drums and mint relays. The shipping tag reads: ATTN — STATIONMASTER, 521-X YANGHWA.
     }
     -> DONE
-+ [{lang_ko:건드리지 않고 기록만 남기고 통과 (안전 · 불만 -4%)|Log the anomaly and move on cleanly (Safe · -4% Discontent)}]
++ [{lang_ko:건드리지 않고 기록만 남기고 통과 (안전 · 불만 -4%)|Log the anomaly and move on cleanly (Safe · -4% Unrest)}]
     ~ delta_disc = delta_disc - 4
     -> DONE
 
@@ -480,7 +480,7 @@ VAR delta_line0 = 0
     공항 활주로 아래 83m 암반 변전실은 영하 60도에도 12°C를 유지하고 있다. 고압 차단기 너머로 직결 송전 모선과 비상 경유 저장고가 보인다.
 - else:
     512 Gimpo Airport — 83m Deep Substation
-    Buried 83m beneath frozen runways, the bedrock substation still holds at 12C. Beyond the high-voltage breakers sit the main grid bus and reserve diesel tanks.
+    Buried 83m beneath frozen runways, the bedrock substation still holds at 12°C. Beyond the high-voltage breakers sit the main grid bus and reserve diesel tanks.
 }
 + {has_engineer} [{lang_ko:기술자 직결: 변압기 위상 동기화 후 무손실 송전 개통|Engineer Sync: Phase-lock breakers for clean grid link}]
     ~ delta_fuel = delta_fuel + 180
@@ -730,7 +730,7 @@ VAR delta_line0 = 0
 + [{lang_ko:제독 미스트 2통 수거 (+미스트 2)|Take 2 disinfection mist canisters (+2 Mist)}]
     ~ delta_mist = delta_mist + 2
     -> DONE
-+ [{lang_ko:펌프 임펠러 부품 회수 (+부품 1 · 불만 -3%)|Salvage pump impeller (+1 Part · -3% Discontent)}]
++ [{lang_ko:펌프 임펠러 부품 회수 (+부품 1 · 불만 -3%)|Salvage pump impeller (+1 Part · -3% Unrest)}]
     ~ delta_parts = delta_parts + 1
     ~ delta_disc = delta_disc - 3
     -> DONE
@@ -829,7 +829,7 @@ VAR delta_line0 = 0
     Step 2 — IFC Generator Server Wing
     Yeouido grid power now feeds Yanghwa. Beside the servers sit executive rations and capacitor banks.
 }
-+ [{lang_ko:임원용 장기보존 식량고 반출 (+식량 12 · 불만 -4%)|Loot executive pantry (+12 Food · -4% Discontent)}]
++ [{lang_ko:임원용 장기보존 식량고 반출 (+식량 12 · 불만 -4%)|Loot executive pantry (+12 Food · -4% Unrest)}]
     ~ delta_food = delta_food + 12
     ~ delta_disc = delta_disc - 4
     -> DONE
@@ -935,7 +935,7 @@ VAR delta_line0 = 0
     ~ delta_parts = delta_parts + 2
     ~ delta_contam = delta_contam + 5
     -> line0_core
-+ [{lang_ko:응답기 주파수만 복사 후 안전 이탈 (+미스트 1 · 불만 -5%)|Copy transponder frequency only (+1 Mist · -5% Discontent)}]
++ [{lang_ko:응답기 주파수만 복사 후 안전 이탈 (+미스트 1 · 불만 -5%)|Copy transponder frequency only (+1 Mist · -5% Unrest)}]
     ~ delta_mist = delta_mist + 1
     ~ delta_disc = delta_disc - 5
     -> DONE
@@ -962,7 +962,7 @@ VAR delta_line0 = 0
         Access key cloned. The 00:00 ghost train will now answer Yanghwa's hail.
     }
     -> DONE
-+ [{lang_ko:단말기 전원 차단 후 물자만 회수 (+식량 10 · 불만 -4%)|Shut down terminal & take rations (+10 Food · -4% Discontent)}]
++ [{lang_ko:단말기 전원 차단 후 물자만 회수 (+식량 10 · 불만 -4%)|Shut down terminal & take rations (+10 Food · -4% Unrest)}]
     ~ delta_food = delta_food + 10
     ~ delta_disc = delta_disc - 4
     -> DONE
@@ -976,12 +976,12 @@ VAR delta_line0 = 0
     521 Omokgyo — Underground Mall Refugee Camp
     Wood smoke drifts from behind Omokgyo's mall shutter. A dozen locals huddle around a barrel stove guarding their last supply locker.
 }
-+ {fuel >= 100} [{lang_ko:연료 나눔: 경유 100L를 나눠주고 상호 협약 맺기 (불만 -6% · 서사 기억)|Share Diesel: Give 100L Fuel for goodwill (-6% Disc · Remembered)}]
++ {fuel >= 100} [{lang_ko:연료 나눔: 경유 100L를 나눠주고 상호 협약 맺기 (불만 -6% · 서사 기억)|Share Diesel: Give 100L Fuel for goodwill (-6% Unrest · Remembered)}]
     ~ delta_fuel = delta_fuel - 100
     ~ delta_disc = delta_disc - 6
     ~ set_flag = "helped_locals"
     -> omokgyo_bazaar
-+ [{lang_ko:강제 징발: 창고 자물쇠를 끊고 물자 압수 (+경유 180L/+식량 6 · 불만 +5%)|Requisition: Cut locker and seize stock (+180L/+6 Food · +5% Disc)}]
++ [{lang_ko:강제 징발: 창고 자물쇠를 끊고 물자 압수 (+경유 180L/+식량 6 · 불만 +5%)|Requisition: Cut locker and seize stock (+180L/+6 Food · +5% Unrest)}]
     { (has_guard and roll < 20) or (not has_guard and roll < 38) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 7
@@ -1078,7 +1078,7 @@ VAR delta_line0 = 0
 + [{lang_ko:단체 급식용 장기보존 식량 회수 (+식량 10)|Load cafeteria emergency rations (+10 Food)}]
     ~ delta_food = delta_food + 10
     -> DONE
-+ [{lang_ko:보건실 구급함과 방송 부품 회수 (+약 1 · +부품 1 · 불만 -3%)|Take clinic bag & PA parts (+1 Meds · +1 Part · -3% Disc)}]
++ [{lang_ko:보건실 구급함과 방송 부품 회수 (+약 1 · +부품 1 · 불만 -3%)|Take clinic bag & PA parts (+1 Meds · +1 Part · -3% Unrest)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_parts = delta_parts + 1
     ~ delta_disc = delta_disc - 3
@@ -1127,7 +1127,7 @@ VAR delta_line0 = 0
     Step 2 — Marcus's Airport Cache
     As the turbine heater roars back to life, Marcus grins with relief and opens the service bay for your team.
 }
-+ [{lang_ko:고내한 항공용 밸브 부품 수령 (+부품 2 · 불만 -4%)|Take cold-rated aviation valves (+2 Parts · -4% Disc)}]
++ [{lang_ko:고내한 항공용 밸브 부품 수령 (+부품 2 · 불만 -4%)|Take cold-rated aviation valves (+2 Parts · -4% Unrest)}]
     ~ delta_parts = delta_parts + 2
     ~ delta_disc = delta_disc - 4
     -> DONE
@@ -1392,7 +1392,7 @@ VAR delta_line0 = 0
     Step 2 — Hidden Relay Niche
     Following the blueprint reveals a recessed niche holding sealed mist canisters and an unnumbered silver transformer.
 }
-+ [{lang_ko:미스트 회수 및 도면 분석 보고 (+미스트 2 · 불만 -4%)|Take sealed mist & share calming note (+2 Mist · -4% Disc)}]
++ [{lang_ko:미스트 회수 및 도면 분석 보고 (+미스트 2 · 불만 -4%)|Take sealed mist & share calming note (+2 Mist · -4% Unrest)}]
     ~ delta_mist = delta_mist + 2
     ~ delta_disc = delta_disc - 4
     -> DONE
@@ -1414,7 +1414,7 @@ VAR delta_line0 = 0
     521 Omokgyo — Flooded Black-Market Auction (Variant)
     Under flickering emergency lamps, rogue traders hold a hushed barter auction across Omokgyo's frozen mall floor.
 }
-+ {fuel >= 100} [{lang_ko:공정 거래 참여: 경유 100L를 예치해 상인 조합 호의 확보 (불만 -5%)|Fair Trade: Deposit 100L Fuel to earn goodwill (-5% Disc)}]
++ {fuel >= 100} [{lang_ko:공정 거래 참여: 경유 100L를 예치해 상인 조합 호의 확보 (불만 -5%)|Fair Trade: Deposit 100L Fuel to earn goodwill (-5% Unrest)}]
     ~ delta_fuel = delta_fuel - 100
     ~ delta_disc = delta_disc - 5
     ~ set_flag = "helped_locals"
@@ -1499,7 +1499,7 @@ VAR delta_line0 = 0
     Step 2 — Studio Backup Locker
     Beside the antenna feed sit OB-van diesel drums and precision spare relays.
 }
-+ [{lang_ko:고정밀 중계 부품 회수 (+부품 2 · 불만 -4%)|Take precision relay parts (+2 Parts · -4% Disc)}]
++ [{lang_ko:고정밀 중계 부품 회수 (+부품 2 · 불만 -4%)|Take precision relay parts (+2 Parts · -4% Unrest)}]
     ~ delta_parts = delta_parts + 2
     ~ delta_disc = delta_disc - 4
     -> DONE
@@ -1573,7 +1573,7 @@ VAR delta_line0 = 0
     ~ delta_parts = delta_parts + 1
     ~ delta_disc = delta_disc - 5
     -> singil_b_step2
-+ {not flag_saved_captive and fuel >= 90} [{lang_ko:공정 교역: 경유 90L 나눠주고 상호 통행 협약 (-불만 4% · 우호 기억)|Fair Trade: Give 90L Fuel for alliance (-4% Disc · Remembered)}]
++ {not flag_saved_captive and fuel >= 90} [{lang_ko:공정 교역: 경유 90L 나눠주고 상호 통행 협약 (-불만 4% · 우호 기억)|Fair Trade: Give 90L Fuel for alliance (-4% Unrest · Remembered)}]
     ~ delta_fuel = delta_fuel - 90
     ~ delta_disc = delta_disc - 4
     ~ set_flag = "helped_locals"
@@ -1709,7 +1709,7 @@ VAR delta_line0 = 0
     Step 2 — Back Storeroom
     With raiders routed, a locked cell and stolen diesel drums stand side by side.
 }
-+ [{lang_ko:포로를 구출하고 식량 확보 (+식량 6 · 불만 -6% · 서사 기억)|Free captive & take rations (+6 Food · -6% Disc · Remembered)}]
++ [{lang_ko:포로를 구출하고 식량 확보 (+식량 6 · 불만 -6% · 서사 기억)|Free captive & take rations (+6 Food · -6% Unrest · Remembered)}]
     ~ delta_food = delta_food + 6
     ~ delta_disc = delta_disc - 6
     ~ set_flag = "saved_captive"
