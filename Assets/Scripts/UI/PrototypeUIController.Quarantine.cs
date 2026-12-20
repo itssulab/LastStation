@@ -30,7 +30,21 @@ namespace LastStation
             UITheme.SetAnchors(_qScanText.rectTransform, 0.38f, 0.36f, 0.97f, 0.49f);
 
             _qBedsText = UITheme.CreateText(box, "Beds", "", 14, TextAnchor.MiddleLeft, UITheme.TextMuted);
-            UITheme.SetAnchors(_qBedsText.rectTransform, 0.38f, 0.26f, 0.97f, 0.35f);
+            UITheme.SetAnchors(_qBedsText.rectTransform, 0.38f, 0.26f, 0.77f, 0.35f);
+
+            _qBtnInterrogate = UITheme.CreateButton(box, "BtnInterrogate", "", UITheme.BtnAmber, 14);
+            UITheme.SetAnchors(_qBtnInterrogate.GetComponent<RectTransform>(), 0.78f, 0.255f, 0.97f, 0.355f, 2f);
+            _qBtnInterrogate.onClick.AddListener(() =>
+            {
+                var s = _gm.State;
+                if (s == null || s.currentContactIndex >= s.todayContacts.Count) return;
+                var c = s.todayContacts[s.currentContactIndex];
+                if (GateInterrogationRunner.StartSession(s, c))
+                {
+                    _qInterrogatePanel.SetActive(true);
+                    RefreshQuarantineModal(s);
+                }
+            });
 
             _qBtnAdmit = UITheme.CreateButton(box, "BtnAdmit", "", UITheme.BtnSuccess, 15);
             UITheme.SetAnchors(_qBtnAdmit.GetComponent<RectTransform>(), 0.03f, 0.05f, 0.255f, 0.23f, 4f);
@@ -95,6 +109,38 @@ namespace LastStation
                 _gm.NotifyChanged();
             });
 
+            // Inline Airlock Interrogation overlay (keeps left CCTV monitor visible!)
+            var interRt = UITheme.CreatePanel(box, "InterrogatePanel", UITheme.PanelDark, true);
+            UITheme.SetAnchors(interRt, 0.37f, 0.04f, 0.98f, 0.84f);
+            UITheme.GetOrAddBorder(interRt, UITheme.WarmAmber, 2f);
+            _qInterrogatePanel = interRt.gameObject;
+
+            _qInterrogateText = UITheme.CreateText(interRt, "InterrogateText", "", 15, TextAnchor.UpperLeft, UITheme.TextLight);
+            UITheme.SetAnchors(_qInterrogateText.rectTransform, 0.03f, 0.48f, 0.97f, 0.96f);
+
+            _qInterrogateBtns.Clear();
+            for (int i = 0; i < 3; i++)
+            {
+                int idx = i;
+                float yTop = 0.44f - i * 0.135f;
+                float yBot = yTop - 0.12f;
+                var btn = UITheme.CreateButton(interRt, $"InterrogateChoice_{i}", "", UITheme.BtnPrimary, 14);
+                UITheme.SetAnchors(btn.GetComponent<RectTransform>(), 0.03f, yBot, 0.97f, yTop, 2f);
+                btn.onClick.AddListener(() =>
+                {
+                    var s = _gm.State;
+                    if (s == null || s.currentContactIndex >= s.todayContacts.Count) return;
+                    var c = s.todayContacts[s.currentContactIndex];
+                    if (GateInterrogationRunner.TryChoose(s, c, idx, out bool finished))
+                    {
+                        if (finished) _qInterrogatePanel.SetActive(false);
+                        RefreshQuarantineModal(s);
+                    }
+                });
+                _qInterrogateBtns.Add(btn);
+            }
+            _qInterrogatePanel.SetActive(false);
+
             _quarantineModal.SetActive(false);
         }
 
@@ -123,7 +169,11 @@ namespace LastStation
             bool isTrade = c.contactType == GateContactType.TraderCaravan;
 
             if (isNewContact)
+            {
+                _qInterrogatePanel.SetActive(false);
+                GateInterrogationRunner.ClearSession();
                 AudioManager.PlaySfx(isRaid ? AudioManager.SFX_RAIDER_ALARM : AudioManager.SFX_CCTV_SCAN);
+            }
 
             if (isRaid)
             {
@@ -140,7 +190,10 @@ namespace LastStation
             else
             {
                 _qCargoText.text = Loc.T(c.cargoSummaryKo ?? "", c.cargoSummaryEn ?? "");
-                _qScanText.text = Loc.T(c.scanClueKo, c.scanClueEn);
+                string scanTxt = Loc.T(c.scanClueKo, c.scanClueEn);
+                if (c.interrogated && !string.IsNullOrEmpty(c.interrogationNoteKo))
+                    scanTxt += "\n" + Loc.T(c.interrogationNoteKo, c.interrogationNoteEn);
+                _qScanText.text = scanTxt;
             }
 
             int used = FacilitySystem.GetOccupiedInfirmaryBeds(s);
@@ -149,15 +202,41 @@ namespace LastStation
                 $"B2 음압 격리 병상: {used}/{max} 사용 중 (격리 입역 시 약 소모 0 · 동상 발열은 1일 뒤 무료 완치)",
                 $"B2 Isolation Beds: {used}/{max} used (Isolation requires 0 Meds · frostbite fever clears free in 1 night)");
 
-            _qBtnAdmit.gameObject.SetActive(isSur);
-            _qBtnQuarantine.gameObject.SetActive(isSur);
-            _qBtnSplit.gameObject.SetActive(isSur && c.isGroup && c.hasSingleFeverMember);
-            _qBtnReject.gameObject.SetActive(isSur);
+            bool interrogating = isSur && _qInterrogatePanel != null && _qInterrogatePanel.activeSelf;
+            if (_qInterrogatePanel != null && !isSur) _qInterrogatePanel.SetActive(false);
+
+            _qBtnInterrogate.gameObject.SetActive(isSur && !c.interrogated && !interrogating && GateInterrogationRunner.HasCompiledStory());
+            if (_qBtnInterrogate.gameObject.activeSelf)
+            {
+                _qBtnInterrogate.GetComponentInChildren<Text>().text = Loc.T("심문하기 (질문 2회)", "Interrogate (2 Q)");
+                UITheme.StyleButton(_qBtnInterrogate, true, UITheme.BtnAmber, UITheme.WarmAmber);
+            }
+
+            _qBtnAdmit.gameObject.SetActive(isSur && !interrogating);
+            _qBtnQuarantine.gameObject.SetActive(isSur && !interrogating);
+            _qBtnSplit.gameObject.SetActive(isSur && !interrogating && c.isGroup && c.hasSingleFeverMember);
+            _qBtnReject.gameObject.SetActive(isSur && !interrogating);
             _qBtnRaiderDefend.gameObject.SetActive(isRaid);
             _qBtnRaiderBribe.gameObject.SetActive(isRaid);
             _qBtnRaiderSortie.gameObject.SetActive(isRaid);
             _qBtnTradeAccept.gameObject.SetActive(isTrade);
             _qBtnTradeDecline.gameObject.SetActive(isTrade);
+
+            if (interrogating && GateInterrogationRunner.GetCurrentStep(out string qBody, out var qChoices))
+            {
+                _qInterrogateText.text = qBody;
+                for (int i = 0; i < _qInterrogateBtns.Count; i++)
+                {
+                    bool active = i < qChoices.Count;
+                    _qInterrogateBtns[i].gameObject.SetActive(active);
+                    if (active)
+                    {
+                        _qInterrogateBtns[i].GetComponentInChildren<Text>().text = qChoices[i];
+                        bool isEnd = qChoices[i].Contains("종료") || qChoices[i].Contains("End Check");
+                        UITheme.StyleButton(_qInterrogateBtns[i], true, isEnd ? UITheme.BtnAmber : UITheme.BtnPrimary, isEnd ? UITheme.WarmAmber : UITheme.ColdCyan);
+                    }
+                }
+            }
 
             if (isSur)
             {

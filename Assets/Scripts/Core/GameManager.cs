@@ -142,6 +142,8 @@ namespace LastStation
 
             QuarantineSystem.GenerateMorningContacts(s);
             StationStoryRunner.ClearSession();
+            GateInterrogationRunner.ClearSession();
+            AmbientInkMemory.ClearSession();
             s.lastStoryDay = 1;
             s.activeStoryKnot = StationStoryRunner.HasCompiledStory() ? "OPENING_INTRO" : "";
             s.activeStoryStateJson = "";

@@ -563,8 +563,14 @@ namespace LastStation
                 }
             }
 
-            pe.summaryKo = $"{eventNoteKo}\n획득: 경유 +{gFuel}L · 부품 +{gParts} · 식량 +{gFood} · 약 +{gMeds}{frostKo}{rescueTextKo}";
-            pe.summaryEn = $"{eventNoteEn}\nLoot: Fuel +{gFuel}L · Parts +{gParts} · Food +{gFood} · Meds +{gMeds}{frostEn}{rescueTextEn}";
+            string revKo = "", revEn = "";
+            if (AmbientInkMemory.NextStationRevisit(s, visits + 1, out string rk, out string re))
+            {
+                revKo = rk + "\n";
+                revEn = re + "\n";
+            }
+            pe.summaryKo = $"{revKo}{eventNoteKo}\n획득: 경유 +{gFuel}L · 부품 +{gParts} · 식량 +{gFood} · 약 +{gMeds}{frostKo}{rescueTextKo}";
+            pe.summaryEn = $"{revEn}{eventNoteEn}\nLoot: Fuel +{gFuel}L · Parts +{gParts} · Food +{gFood} · Meds +{gMeds}{frostEn}{rescueTextEn}";
             pe.eventResolved = true;
 
             FacilitySystem.AddScadaLog(s,
@@ -762,8 +768,14 @@ namespace LastStation
             int netFood = gFood + outcome.deltaFood;
             int netMeds = gMeds + outcome.deltaMeds;
 
-            pe.summaryKo = $"{narr}\n결산: 경유 {netFuel:+#;-#;0}L · 부품 {netParts:+#;-#;0} · 식량 {netFood:+#;-#;0} · 약 {netMeds:+#;-#;0}{injuryKo}{rescueTextKo}";
-            pe.summaryEn = $"{narr}\nNet: Fuel {netFuel:+#;-#;0}L · Parts {netParts:+#;-#;0} · Food {netFood:+#;-#;0} · Meds {netMeds:+#;-#;0}{injuryEn}{rescueTextEn}";
+            string revKo = "", revEn = "";
+            if (AmbientInkMemory.NextStationRevisit(s, visits + 1, out string rk, out string re))
+            {
+                revKo = rk + "\n";
+                revEn = re + "\n";
+            }
+            pe.summaryKo = $"{revKo}{narr}\n결산: 경유 {netFuel:+#;-#;0}L · 부품 {netParts:+#;-#;0} · 식량 {netFood:+#;-#;0} · 약 {netMeds:+#;-#;0}{injuryKo}{rescueTextKo}";
+            pe.summaryEn = $"{revEn}{narr}\nNet: Fuel {netFuel:+#;-#;0}L · Parts {netParts:+#;-#;0} · Food {netFood:+#;-#;0} · Meds {netMeds:+#;-#;0}{injuryEn}{rescueTextEn}";
             pe.eventResolved = true;
             AudioManager.PlaySfx(outcome.crewInjured || outcome.crewExposed ? AudioManager.SFX_EVENT_HAZARD : AudioManager.SFX_EVENT_SUCCESS);
 

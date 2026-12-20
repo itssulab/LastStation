@@ -188,13 +188,73 @@ namespace LastStation
             if (FacilitySystem.GetCrisisLabel(CrisisType.ExtremeCold75).Contains("ExtremeCold75"))
                 throw new System.Exception("[VerifyBatch] GetCrisisLabel returned raw enum name!");
 
+            // Verify GateInterrogation.ink (* once-only loop across 3 suspect profiles & KO/EN)
+            var interrogInk = ConfigureAndVerifyInkMaster("Assets/Resources/Ink/GateInterrogation.ink", "Ink/GateInterrogation");
+            var interrogStory = new Ink.Runtime.Story(interrogInk.storyJson);
+            for (int vProfile = 1; vProfile <= 3; vProfile++)
+            {
+                for (int langIdx = 0; langIdx < 2; langIdx++)
+                {
+                    interrogStory.ResetState();
+                    interrogStory.variablesState["lang_ko"] = langIdx == 0;
+                    interrogStory.variablesState["is_infected"] = vProfile == 2;
+                    interrogStory.variablesState["is_spy"] = vProfile == 3;
+                    interrogStory.variablesState["questions_left"] = 2;
+                    interrogStory.ChoosePathString("GATE_INTERROGATE");
+                    interrogStory.ContinueMaximally();
+                    if (interrogStory.currentChoices.Count != 3)
+                        throw new System.Exception($"[VerifyBatch] GateInterrogation step 1 expected 3 choices, got {interrogStory.currentChoices.Count}");
+                    interrogStory.ChooseChoiceIndex(0);
+                    interrogStory.ContinueMaximally();
+                    if (interrogStory.currentChoices.Count != 3)
+                        throw new System.Exception($"[VerifyBatch] GateInterrogation step 2 expected 3 choices (2 * + 1 +), got {interrogStory.currentChoices.Count}");
+                    interrogStory.ChooseChoiceIndex(0);
+                    interrogStory.ContinueMaximally();
+                    if (interrogStory.currentChoices.Count != 1)
+                        throw new System.Exception($"[VerifyBatch] GateInterrogation step 3 expected 1 finish choice, got {interrogStory.currentChoices.Count}");
+                    interrogStory.ChooseChoiceIndex(0);
+                    interrogStory.ContinueMaximally();
+                    if (interrogStory.currentChoices.Count != 0)
+                        throw new System.Exception("[VerifyBatch] GateInterrogation did not terminate cleanly!");
+                    int vc = (int)interrogStory.variablesState["verdict_code"];
+                    if (vc != vProfile)
+                        throw new System.Exception($"[VerifyBatch] GateInterrogation verdict mismatch: expected {vProfile}, got {vc}");
+                }
+            }
+
+            // Verify AmbientMemory.ink ({stopping:}, {&...}, {knot > 1})
+            var ambientInk = ConfigureAndVerifyInkMaster("Assets/Resources/Ink/AmbientMemory.ink", "Ink/AmbientMemory");
+            var ambientStory = new Ink.Runtime.Story(ambientInk.storyJson);
+            var seenWhispers = new System.Collections.Generic.HashSet<string>();
+            for (int w = 0; w < 4; w++)
+            {
+                ambientStory.variablesState["line0_anomaly"] = w;
+                ambientStory.ChoosePathString("MIDNIGHT_WHISPER");
+                string txt = ambientStory.ContinueMaximally().Trim();
+                if (!txt.Contains(":::") || !seenWhispers.Add(txt))
+                    throw new System.Exception($"[VerifyBatch] MIDNIGHT_WHISPER step {w} invalid or duplicate: {txt}");
+            }
+            var seenRadio = new System.Collections.Generic.HashSet<string>();
+            for (int r = 0; r < 3; r++)
+            {
+                ambientStory.ChoosePathString("RADIO_LINE0_GHOST");
+                string txt = ambientStory.ContinueMaximally().Trim();
+                if (!txt.Contains(":::") || !seenRadio.Add(txt))
+                    throw new System.Exception($"[VerifyBatch] RADIO_LINE0_GHOST step {r} invalid or duplicate: {txt}");
+            }
+            ambientStory.variablesState["visit_count"] = 2;
+            ambientStory.ChoosePathString("STATION_REVISIT");
+            string revTxt = ambientStory.ContinueMaximally().Trim();
+            if (!revTxt.Contains(":::"))
+                throw new System.Exception($"[VerifyBatch] STATION_REVISIT missing ::: delimiter: {revTxt}");
+
             // Audio headless null-safety assertions (PR 5)
             AudioManager.PlaySfx(AudioManager.SFX_UI_CLICK);
             AudioManager.PlaySliderTick(0.5f);
             AudioManager.PlaySfx("MISSING_CLIP_CHECK");
 
             int totalStationKnots = interactiveStationKnots.Length + epilogueKnots.Length;
-            Debug.Log($"[VerifyBatch] ALL PASSED! Stations={container.Stations.Count}, Chips={container.Chips.Count}, Balance={container.Balance.Count}, Radio={container.Radio.Count}, Visitors={container.Visitors.Count}, TunnelKnots={expectedTunnelKnots.Length}, StationKnots={totalStationKnots}");
+            Debug.Log($"[VerifyBatch] ALL PASSED! Stations={container.Stations.Count}, Chips={container.Chips.Count}, Balance={container.Balance.Count}, Radio={container.Radio.Count}, Visitors={container.Visitors.Count}, TunnelKnots={expectedTunnelKnots.Length}, StationKnots={totalStationKnots}, GateInterrog=OK, AmbientMem=OK");
         }
 
         private static Ink.UnityIntegration.InkFile ConfigureAndVerifyInkMaster(string assetPath, string resourcePath)

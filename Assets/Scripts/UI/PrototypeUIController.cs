@@ -102,6 +102,10 @@ namespace LastStation
         private Button _qBtnRaiderSortie;
         private Button _qBtnTradeAccept;
         private Button _qBtnTradeDecline;
+        private Button _qBtnInterrogate;
+        private GameObject _qInterrogatePanel;
+        private Text _qInterrogateText;
+        private readonly List<Button> _qInterrogateBtns = new List<Button>();
 
         private GameObject _routeModal;
         private RectTransform _routeBox;

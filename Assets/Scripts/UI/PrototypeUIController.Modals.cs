@@ -248,9 +248,13 @@ namespace LastStation
 
         private void RefreshMidnightTrainModal(GameState s)
         {
+            string whisperLine = !string.IsNullOrEmpty(s.tonightTrainWhisperKo)
+                ? "\n" + Loc.T(s.tonightTrainWhisperKo, s.tonightTrainWhisperEn)
+                : "";
+            _trainHeaderText.fontSize = 17;
             _trainHeaderText.text = Loc.T(
-                $"[00:00 제0노선 무인 화차 정차] — 오늘 밤 적재 시 내일 00:00 반송\n현재 보유: 경유 {s.fuel:N0}L | 식량 {s.food} | 항진균제 {s.meds} | 부품 {s.parts} | 미스트 {s.mist}",
-                $"[00:00 Line 0 Ghost Train] — Load tonight for tomorrow 00:00 delivery\nStock: Fuel {s.fuel:N0}L | Food {s.food} | Meds {s.meds} | Parts {s.parts} | Mist {s.mist}");
+                $"[00:00 제0노선 무인 화차 정차] — 오늘 밤 적재 시 내일 00:00 반송{whisperLine}\n보유: 경유 {s.fuel:N0}L | 식량 {s.food} | 항진균제 {s.meds} | 부품 {s.parts} | 미스트 {s.mist}",
+                $"[00:00 UNLISTED LINE-0] — Load tonight for tomorrow 00:00 delivery{whisperLine}\nStock: Fuel {s.fuel:N0}L | Food {s.food} | Meds {s.meds} | Parts {s.parts} | Mist {s.mist}");
 
             for (int i = 0; i < 3; i++)
             {

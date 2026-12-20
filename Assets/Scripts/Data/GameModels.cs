@@ -67,6 +67,10 @@ namespace LastStation
         public ResourceType receiveType;
         public int receiveAmount;
         public string suspectResidentId;
+        public bool isRaiderSpy;
+        public bool interrogated;
+        public string interrogationNoteKo;
+        public string interrogationNoteEn;
     }
 
     [Serializable]
@@ -164,6 +168,9 @@ namespace LastStation
         public int lastStoryDay;
         public string activeStoryKnot;
         public string activeStoryStateJson;
+        public string ambientInkStateJson;
+        public string tonightTrainWhisperKo;
+        public string tonightTrainWhisperEn;
         public List<string> storyFlags = new List<string>();
 
         public CrisisType activeCrisis = CrisisType.None;

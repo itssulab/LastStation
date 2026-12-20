@@ -170,6 +170,7 @@ namespace LastStation
                 {
                     bool sus = row.SuspiciousPct >= 100 || (row.SuspiciousPct > 0 && rng.Next(100) < row.SuspiciousPct);
                     bool inf = sus && (row.InfectPct >= 100 || (row.InfectPct > 0 && rng.Next(100) < row.InfectPct));
+                    bool spy = s.day >= 3 && sus && !inf && row.LeadRole != SpecialistRole.Doctor && rng.Next(100) < 22;
                     int fuel = row.CarryFuelMax > row.CarryFuelMin
                         ? rng.Next(row.CarryFuelMin, row.CarryFuelMax)
                         : row.CarryFuelMin;
@@ -194,6 +195,7 @@ namespace LastStation
                         hasSingleFeverMember = row.HasSingleFever,
                         leadRole = row.LeadRole,
                         leadActuallyInfected = inf,
+                        isRaiderSpy = spy,
                         carryFuel = fuel,
                         carryFood = food,
                         carryParts = row.CarryParts,
@@ -430,6 +432,11 @@ namespace LastStation
             }
 
             FillCargoSummary(c);
+            if (s.day >= 3 && !c.leadActuallyInfected && c.leadRole != SpecialistRole.Doctor
+                && c.scanClueKo != null && !c.scanClueKo.Contains("정상") && rng.Next(100) < 22)
+            {
+                c.isRaiderSpy = true;
+            }
             return c;
         }
 
@@ -617,8 +624,20 @@ namespace LastStation
             if (choice == 3) // RejectAll
             {
                 AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
-                AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
-                FacilitySystem.AddScadaLog(s, Loc.T($"[개찰구] {c.titleKo} 입역 거부.", $"[Gate] {c.titleEn} denied entry."));
+                if (c.isRaiderSpy && c.interrogated)
+                {
+                    s.parts += 1;
+                    s.discontent = Mathf.Max(0f, s.discontent - 3f);
+                    AudioManager.PlaySfx(AudioManager.SFX_EVENT_SUCCESS);
+                    FacilitySystem.AddScadaLog(s,
+                        "[첩자 적발!] 심문으로 약탈단 첩자를 색출해 장비 부품 +1 노획 (불만 -3%).",
+                        "[SPY CAUGHT] Interrogation exposed a raider scout—seized +1 Part (-3% Unrest).");
+                }
+                else
+                {
+                    AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
+                    FacilitySystem.AddScadaLog(s, $"[개찰구] {c.titleKo} 입역 거부.", $"[GATE] {c.titleEn} denied entry.");
+                }
                 AdvanceContact(s);
                 return;
             }
@@ -649,6 +668,16 @@ namespace LastStation
 
             if (choice == 1) // Quarantine in Infirmary (Observation!)
             {
+                if (c.isRaiderSpy)
+                {
+                    AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
+                    s.discontent = Mathf.Max(0f, s.discontent - 2f);
+                    FacilitySystem.AddScadaLog(s,
+                        "[에어락 적발] 격리 검문 중 약탈단 첩자의 무전기를 발견해 즉시 추방했습니다! (피해 0)",
+                        "[AIRLOCK CATCH] Disguised raider scout caught during isolation check and expelled (0 loss).");
+                    AdvanceContact(s);
+                    return;
+                }
                 if (FacilitySystem.GetOccupiedInfirmaryBeds(s) >= FacilitySystem.GetMaxInfirmaryBeds(s))
                     return;
 
@@ -663,6 +692,31 @@ namespace LastStation
             }
 
             // choice == 0: AdmitAll directly without quarantine
+            if (c.isRaiderSpy)
+            {
+                int stolenFuel = Mathf.Min(s.fuel, 160);
+                if (stolenFuel > 0)
+                {
+                    s.fuel -= stolenFuel;
+                    s.discontent = Mathf.Min(100f, s.discontent + 8f);
+                    AudioManager.PlaySfx(AudioManager.SFX_RAIDER_ALARM);
+                    FacilitySystem.AddScadaLog(s,
+                        $"[첩자 잠입!] 위장 생존자가 야간에 경유 {stolenFuel}L를 훔쳐 도주했습니다! (불만 +8%)",
+                        $"[SABOTAGE] Disguised raider scout stole {stolenFuel}L Diesel and fled (+8% Unrest).");
+                }
+                else
+                {
+                    int stolenFood = Mathf.Min(s.food, 5);
+                    s.food -= stolenFood;
+                    s.discontent = Mathf.Min(100f, s.discontent + 8f);
+                    AudioManager.PlaySfx(AudioManager.SFX_RAIDER_ALARM);
+                    FacilitySystem.AddScadaLog(s,
+                        $"[첩자 잠입!] 위장 생존자가 식량 {stolenFood}개를 훔쳐 도주했습니다! (불만 +8%)",
+                        $"[SABOTAGE] Disguised raider scout stole {stolenFood} Food and fled (+8% Unrest).");
+                }
+                AdvanceContact(s);
+                return;
+            }
             GrantLoot(s, c);
             AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, false, rng);
             AudioManager.PlaySfx(AudioManager.SFX_TURNSTILE_PASS);

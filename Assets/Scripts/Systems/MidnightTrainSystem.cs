@@ -10,6 +10,7 @@ namespace LastStation
         {
             s.phase = DayPhase.MidnightTrain;
             AudioManager.PlaySfx(AudioManager.SFX_GHOST_TRAIN_HORN);
+            AmbientInkMemory.NextMidnightWhisper(s, out s.tonightTrainWhisperKo, out s.tonightTrainWhisperEn);
             FacilitySystem.AddScadaLog(s,
                 "[00:00 SCADA] 미등록 편성 '제0노선' B4 막장 인입선 정차. (관제 기록 없음)",
                 "[00:00 SCADA] UNLISTED LINE-0 cargo car halted on B4 dead-end siding. (No dispatch record)");
@@ -304,8 +305,10 @@ namespace LastStation
                 }
             }
 
-            // 3. Daily shortwave radio broadcasts (Day 1~20)
+            // 3. Daily shortwave radio broadcasts (Day 1~20) + escalating Line 0 static
             RadioBroadcasts.EmitForDay(s);
+            if (s.line0AnomalyCount >= 1 && s.day % 2 == 1 && AmbientInkMemory.NextRadioGhost(s, out string rKo, out string rEn))
+                FacilitySystem.AddRadioLog(s, $"[제0노선 잔향] {rKo}", $"[LINE-0 STATIC] {rEn}");
 
             // 4. Day 15+ random crisis deck with 24~48h SCADA local sensor warnings
             if (s.activeCrisis != CrisisType.None)
