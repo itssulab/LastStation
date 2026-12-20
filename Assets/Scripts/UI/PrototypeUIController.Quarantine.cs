@@ -111,6 +111,9 @@ namespace LastStation
         {
             var c = s.todayContacts[s.currentContactIndex];
             _diorama.RefreshCctv(c);
+            string contactKey = $"{s.day}_{s.currentContactIndex}_{c.titleEn}";
+            bool isNewContact = contactKey != _lastCctvContactKey;
+            if (isNewContact) _lastCctvContactKey = contactKey;
 
             _qTitleText.text = Loc.T(c.titleKo, c.titleEn);
             _qDescText.text = Loc.T(c.descKo, c.descEn);
@@ -118,6 +121,9 @@ namespace LastStation
             bool isSur = c.contactType == GateContactType.SurvivorCard || c.contactType == GateContactType.ReturningSuspect;
             bool isRaid = c.contactType == GateContactType.RaiderAssault;
             bool isTrade = c.contactType == GateContactType.TraderCaravan;
+
+            if (isNewContact)
+                AudioManager.PlaySfx(isRaid ? AudioManager.SFX_RAIDER_ALARM : AudioManager.SFX_CCTV_SCAN);
 
             if (isRaid)
             {

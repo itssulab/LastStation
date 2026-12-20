@@ -26,7 +26,11 @@ namespace LastStation
 
             _mapCloseBtn = UITheme.CreateButton(box, "CloseBtn", "", UITheme.BtnNormal, 15);
             UITheme.SetAnchors(_mapCloseBtn.GetComponent<RectTransform>(), 0.87f, 0.92f, 0.98f, 0.98f, 4f);
-            _mapCloseBtn.onClick.AddListener(() => _routeModal.SetActive(false));
+            _mapCloseBtn.onClick.AddListener(() =>
+            {
+                AudioManager.PlaySfx(AudioManager.SFX_UI_MODAL_CLOSE);
+                _routeModal.SetActive(false);
+            });
 
             _mapArea = UITheme.CreatePanel(box, "MapArea", UITheme.BgConcrete, true);
             UITheme.SetAnchors(_mapArea, 0.02f, 0.42f, 0.98f, 0.90f);

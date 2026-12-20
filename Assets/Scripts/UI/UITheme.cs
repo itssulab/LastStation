@@ -257,7 +257,11 @@ namespace LastStation
 
             GetOrAddBorder(go.transform, BorderLight, 1.5f);
             var btnRt = go.GetComponent<RectTransform>();
-            btn.onClick.AddListener(() => UIVisualPolish.PunchButton(btnRt));
+            btn.onClick.AddListener(() =>
+            {
+                UIVisualPolish.PunchButton(btnRt);
+                AudioManager.PlayUiClick();
+            });
             return btn;
         }
 

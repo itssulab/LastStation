@@ -9,6 +9,7 @@ namespace LastStation
         public static void EnterMidnightTrain(GameState s)
         {
             s.phase = DayPhase.MidnightTrain;
+            AudioManager.PlaySfx(AudioManager.SFX_GHOST_TRAIN_HORN);
             FacilitySystem.AddScadaLog(s,
                 "[00:00 SCADA] 미등록 편성 '제0노선' B4 막장 인입선 정차. (관제 기록 없음)",
                 "[00:00 SCADA] UNLISTED LINE-0 cargo car halted on B4 dead-end siding. (No dispatch record)");
@@ -191,6 +192,7 @@ namespace LastStation
             }
 
             s.pendingDeliveries.Add(del);
+            AudioManager.PlaySfx(AudioManager.SFX_INVOICE_STAMP);
             FacilitySystem.AddScadaLog(s, Loc.T(
                 $"[화차 적재 완료] 슬롯 {inv.slotCode} 발송. 익일 00:00 반송 예정.",
                 $"[Car Loaded] Slot {inv.slotCode} dispatched. Return due tomorrow 00:00."
@@ -215,6 +217,7 @@ namespace LastStation
             var rng = new System.Random(s.seed + s.day * 131);
             var picked = pool[rng.Next(pool.Count)];
             s.unlockedChips.Add(picked.chipId);
+            AudioManager.PlaySfx(AudioManager.SFX_CHIP_UNLOCK);
             FacilitySystem.AddScadaLog(s, Loc.T($"[프로토콜 칩 해금] {picked.nameKo}", $"[Chip Unlocked] {picked.nameEn}"));
         }
 
@@ -244,6 +247,7 @@ namespace LastStation
             string epiEn = StationStoryRunner.BuildDynamicEpilogue(s, "EPILOGUE_LINE0_HIDDEN", false);
             if (!string.IsNullOrEmpty(epiKo)) s.endDescKo += "\n\n" + epiKo;
             if (!string.IsNullOrEmpty(epiEn)) s.endDescEn += "\n\n" + epiEn;
+            AudioManager.PlaySfx(AudioManager.SFX_FLOODGATE_BREACH);
             SaveSystem.Save(s);
             return true;
         }
@@ -321,6 +325,7 @@ namespace LastStation
                     s.activeCrisis = s.upcomingCrisis;
                     s.activeCrisisDaysLeft = s.activeCrisis == CrisisType.HeavyRaiderWave ? 1 : 2;
                     s.upcomingCrisis = CrisisType.None;
+                    AudioManager.PlaySfx(AudioManager.SFX_BIO_ALERT);
                     FacilitySystem.AddScadaLog(s, Loc.T("[위기 발발] 예고된 극한 재난 파동이 시작됐습니다!", "[CRISIS ACTIVE] Predicted extreme wave has hit!"));
                 }
             }

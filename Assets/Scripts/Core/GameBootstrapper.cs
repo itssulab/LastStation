@@ -28,6 +28,12 @@ namespace LastStation
                 gm = gmGo.AddComponent<GameManager>();
             }
 
+            if (Object.FindAnyObjectByType<AudioManager>() == null)
+            {
+                var audioGo = new GameObject("AudioManager");
+                audioGo.AddComponent<AudioManager>();
+            }
+
             var ui = Object.FindAnyObjectByType<PrototypeUIController>();
             if (ui == null)
             {

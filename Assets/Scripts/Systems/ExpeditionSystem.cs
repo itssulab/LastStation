@@ -425,6 +425,7 @@ namespace LastStation
                 pe.eventResolved = true;
                 pe.summaryKo = eventNoteKo + "\n44t 방수문 돌파 완료!";
                 pe.summaryEn = eventNoteEn + "\n44t Floodgate breached!";
+                AudioManager.PlaySfx(AudioManager.SFX_FLOODGATE_BREACH);
 
                 if (s.residents.Count <= 8)
                 {
@@ -638,6 +639,7 @@ namespace LastStation
                 pe.eventResolved = true;
                 pe.summaryKo = narr + "\n44t 방수문 돌파 완료!";
                 pe.summaryEn = narr + "\n44t Floodgate breached!";
+                AudioManager.PlaySfx(AudioManager.SFX_FLOODGATE_BREACH);
 
                 if (s.residents.Count <= 8)
                 {
@@ -763,6 +765,7 @@ namespace LastStation
             pe.summaryKo = $"{narr}\n결산: 경유 {netFuel:+#;-#;0}L · 부품 {netParts:+#;-#;0} · 식량 {netFood:+#;-#;0} · 약 {netMeds:+#;-#;0}{injuryKo}{rescueTextKo}";
             pe.summaryEn = $"{narr}\nNet: Fuel {netFuel:+#;-#;0}L · Parts {netParts:+#;-#;0} · Food {netFood:+#;-#;0} · Meds {netMeds:+#;-#;0}{injuryEn}{rescueTextEn}";
             pe.eventResolved = true;
+            AudioManager.PlaySfx(outcome.crewInjured || outcome.crewExposed ? AudioManager.SFX_EVENT_HAZARD : AudioManager.SFX_EVENT_SUCCESS);
 
             FacilitySystem.AddScadaLog(s,
                 $"[새벽 원정 복귀: {so.shortKo}] 경유 {netFuel:+#;-#;0}L, 부품 {netParts:+#;-#;0}, 식량 {netFood:+#;-#;0}{injuryKo}{rescueTextKo}",
@@ -795,6 +798,7 @@ namespace LastStation
                 s.endDescEn = $"Day {s.day}: Escaped with 8 aboard the Motorcar. ({leftBehind} left behind at Yanghwa)";
                 AppendEpilogue(s, "EPILOGUE_ESCAPE_EIGHT");
             }
+            AudioManager.PlaySfx(AudioManager.SFX_FLOODGATE_BREACH);
             SaveSystem.Save(s);
         }
 

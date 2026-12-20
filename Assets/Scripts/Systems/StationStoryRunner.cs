@@ -373,6 +373,7 @@ namespace LastStation
 
         private static void TriggerStoryVictory(GameState s, string endingKey)
         {
+            AudioManager.PlaySfx(AudioManager.SFX_FLOODGATE_BREACH);
             s.phase = DayPhase.Victory;
             if (endingKey == "AIRLIFT")
             {

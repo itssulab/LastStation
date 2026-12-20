@@ -23,8 +23,10 @@ namespace LastStation
         private Text _hudResText;
         private Text _hudPopText;
         private Button _diffBtn;
+        private Button _audioMuteBtn;
         private Text _langBtnText;
         private Button _resetBtn;
+        private string _lastCctvContactKey = "";
         private Image _barWaterFill;
         private Text _barWaterText;
         private Image _barContamFill;
@@ -282,34 +284,42 @@ namespace LastStation
             // 3 equal-height, horizontally aligned progress bars
             var wRt = new GameObject("WaterBar", typeof(RectTransform)).GetComponent<RectTransform>();
             wRt.SetParent(hud, false);
-            UITheme.SetAnchors(wRt, 0.575f, 0.20f, 0.653f, 0.80f, 0f);
+            UITheme.SetAnchors(wRt, 0.575f, 0.20f, 0.646f, 0.80f, 0f);
             _barWaterFill = UITheme.CreateFilledBar(wRt, "Fill", UITheme.Hex("#0E131A"), UITheme.FloodBlue, out _barWaterText);
 
             var cRt = new GameObject("ContamBar", typeof(RectTransform)).GetComponent<RectTransform>();
             cRt.SetParent(hud, false);
-            UITheme.SetAnchors(cRt, 0.659f, 0.20f, 0.737f, 0.80f, 0f);
+            UITheme.SetAnchors(cRt, 0.651f, 0.20f, 0.722f, 0.80f, 0f);
             _barContamFill = UITheme.CreateFilledBar(cRt, "Fill", UITheme.Hex("#0E131A"), UITheme.Hex("#65A30D"), out _barContamText);
 
             var dRt = new GameObject("DiscBar", typeof(RectTransform)).GetComponent<RectTransform>();
             dRt.SetParent(hud, false);
-            UITheme.SetAnchors(dRt, 0.743f, 0.20f, 0.821f, 0.80f, 0f);
+            UITheme.SetAnchors(dRt, 0.727f, 0.20f, 0.798f, 0.80f, 0f);
             _barDiscFill = UITheme.CreateFilledBar(dRt, "Fill", UITheme.Hex("#0E131A"), UITheme.AlertRed, out _barDiscText);
 
-            _diffBtn = UITheme.CreateButton(hud, "DiffBtn", "", UITheme.BtnNormal, 12);
-            UITheme.SetAnchors(_diffBtn.GetComponent<RectTransform>(), 0.828f, 0.20f, 0.884f, 0.80f, 0f);
+            _diffBtn = UITheme.CreateButton(hud, "DiffBtn", "", UITheme.BtnNormal, 11);
+            UITheme.SetAnchors(_diffBtn.GetComponent<RectTransform>(), 0.804f, 0.20f, 0.856f, 0.80f, 0f);
             _diffBtn.onClick.AddListener(() =>
             {
                 _selectedNextDifficulty = BalanceConfig.NextDifficulty(_selectedNextDifficulty);
                 Refresh();
             });
 
-            var langBtn = UITheme.CreateButton(hud, "LangBtn", "EN", UITheme.BtnNormal, 13);
-            UITheme.SetAnchors(langBtn.GetComponent<RectTransform>(), 0.890f, 0.20f, 0.936f, 0.80f, 0f);
+            _audioMuteBtn = UITheme.CreateButton(hud, "AudioMuteBtn", "", UITheme.BtnNormal, 11);
+            UITheme.SetAnchors(_audioMuteBtn.GetComponent<RectTransform>(), 0.861f, 0.20f, 0.903f, 0.80f, 0f);
+            _audioMuteBtn.onClick.AddListener(() =>
+            {
+                AudioManager.ToggleMute();
+                Refresh();
+            });
+
+            var langBtn = UITheme.CreateButton(hud, "LangBtn", "EN", UITheme.BtnNormal, 12);
+            UITheme.SetAnchors(langBtn.GetComponent<RectTransform>(), 0.908f, 0.20f, 0.948f, 0.80f, 0f);
             _langBtnText = langBtn.GetComponentInChildren<Text>();
             langBtn.onClick.AddListener(() => Loc.Toggle());
 
-            _resetBtn = UITheme.CreateButton(hud, "NewRunBtn", "", UITheme.BtnNormal, 12);
-            UITheme.SetAnchors(_resetBtn.GetComponent<RectTransform>(), 0.942f, 0.20f, 0.994f, 0.80f, 0f);
+            _resetBtn = UITheme.CreateButton(hud, "NewRunBtn", "", UITheme.BtnNormal, 11);
+            UITheme.SetAnchors(_resetBtn.GetComponent<RectTransform>(), 0.953f, 0.20f, 0.995f, 0.80f, 0f);
             _resetBtn.onClick.AddListener(() =>
             {
                 if (!_resetArmed)
@@ -376,10 +386,17 @@ namespace LastStation
                     {
                         bool wasClosed = !_quarantineModal.activeSelf;
                         _quarantineModal.SetActive(true);
-                        if (wasClosed) UIVisualPolish.AnimateModalPopIn(_quarantineBox);
+                        if (wasClosed)
+                        {
+                            AudioManager.PlaySfx(AudioManager.SFX_GATE_KNOCK);
+                            UIVisualPolish.AnimateModalPopIn(_quarantineBox);
+                        }
                     }
                     else
+                    {
+                        AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
                         _gm.FinishMorningAndGoAfternoon();
+                    }
                     Refresh();
                 }
             });
@@ -530,6 +547,7 @@ namespace LastStation
             UITheme.SetAnchors(_b4EndDayBtn.GetComponent<RectTransform>(), 0.745f, 0.06f, 0.985f, 0.43f, 3f);
             _b4EndDayBtn.onClick.AddListener(() =>
             {
+                AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
                 if (_gm.State.phase == DayPhase.AfternoonExpedition)
                     _gm.ProceedToNightPlant();
                 else if (_gm.State.phase == DayPhase.NightPlant)
@@ -541,6 +559,7 @@ namespace LastStation
         private void OnSliderChanged(int idx, float val)
         {
             if (_suppressSliderEvents || _gm.State == null) return;
+            AudioManager.PlaySliderTick(val);
             if (idx == 0) _gm.State.pumpRatio = val;
             else if (idx == 1) _gm.State.ventRatio = val;
             else _gm.State.heatRatio = val;
@@ -635,6 +654,14 @@ namespace LastStation
                 $"Mode\n{BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}");
             UITheme.StyleButton(_diffBtn, true, diffBg, diffBorder);
 
+            if (_audioMuteBtn != null)
+            {
+                bool muted = AudioManager.IsMuted;
+                _audioMuteBtn.GetComponentInChildren<Text>().text = muted
+                    ? Loc.T("음소거", "MUTED")
+                    : Loc.T("음향\nON", "SFX\nON");
+                UITheme.StyleButton(_audioMuteBtn, true, muted ? UITheme.BtnDanger : UITheme.BtnNormal, muted ? UITheme.AlertRed : (Color?)null);
+            }
             _langBtnText.text = Loc.Current == GameLang.KO ? "EN" : "한국어";
             RefreshResetBtnVisual();
 

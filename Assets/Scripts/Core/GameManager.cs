@@ -155,6 +155,7 @@ namespace LastStation
             if (State == null || State.phase != DayPhase.Day5PolicyChoice) return;
             State.policy = policy;
             State.phase = DayPhase.MorningGate;
+            AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
             FacilitySystem.AddScadaLog(State, policy == B2Policy.StrictElite
                 ? Loc.T("[운영 방침] 엄격 배급 · 정예 통제 확정 (원정 보상 +15%, 권장 정원 10명).", "[Policy] Strict Elite Rationing active (+15% expedition haul, cap 10).")
                 : Loc.T("[운영 방침] 개방 구호 · 자치 배급 확정 (식량 절감, 권장 정원 14명).", "[Policy] Open Citizen Rationing active (less food/person, cap 14)."));
@@ -186,6 +187,7 @@ namespace LastStation
             if (State == null || State.phase != DayPhase.AfternoonExpedition) return false;
             if (!ExpeditionSystem.TryDispatchExpedition(State, targetId, crewIds)) return false;
 
+            AudioManager.PlaySfx(AudioManager.SFX_TRAIN_DEPART);
             State.phase = DayPhase.NightPlant;
             FacilitySystem.AddScadaLog(State, Loc.T(
                 "[야간 설비 단계] 원정대는 터널 야영 후 내일 오전 복귀합니다. B3 전력을 조정하세요.",
@@ -297,6 +299,7 @@ namespace LastStation
             else if (floor == 2) State.b2DoctorId = nextId;
             else State.b3EngineerId = nextId;
 
+            AudioManager.PlaySfx(AudioManager.SFX_SLOT_SWAP);
             SaveSystem.Save(State);
             NotifyChanged();
         }
@@ -322,6 +325,7 @@ namespace LastStation
                     break;
                 }
             }
+            AudioManager.PlaySfx(AudioManager.SFX_SLOT_SWAP);
             SaveSystem.Save(State);
             NotifyChanged();
         }

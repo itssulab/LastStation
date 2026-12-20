@@ -11,6 +11,7 @@ namespace LastStation
             s.scadaLogs.Insert(0, $"[D{s.day}] {msg}");
             if (s.scadaLogs.Count > 18)
                 s.scadaLogs.RemoveAt(s.scadaLogs.Count - 1);
+            AudioManager.PlaySfx(AudioManager.SFX_SCADA_LOG);
         }
 
         public static void AddScadaLog(GameState s, string ko, string en)
@@ -18,6 +19,7 @@ namespace LastStation
             s.scadaLogs.Insert(0, $"[D{s.day}] {ko}{LogLangSep}[D{s.day}] {en}");
             if (s.scadaLogs.Count > 18)
                 s.scadaLogs.RemoveAt(s.scadaLogs.Count - 1);
+            AudioManager.PlaySfx(AudioManager.SFX_SCADA_LOG);
         }
 
         public static void AddRadioLog(GameState s, string msg)
@@ -25,6 +27,7 @@ namespace LastStation
             s.radioLogs.Insert(0, $"[D{s.day}] {msg}");
             if (s.radioLogs.Count > 12)
                 s.radioLogs.RemoveAt(s.radioLogs.Count - 1);
+            AudioManager.PlaySfx(AudioManager.SFX_RADIO_STATIC);
         }
 
         public static void AddRadioLog(GameState s, string ko, string en)
@@ -32,6 +35,7 @@ namespace LastStation
             s.radioLogs.Insert(0, $"[D{s.day}] {ko}{LogLangSep}[D{s.day}] {en}");
             if (s.radioLogs.Count > 12)
                 s.radioLogs.RemoveAt(s.radioLogs.Count - 1);
+            AudioManager.PlaySfx(AudioManager.SFX_RADIO_STATIC);
         }
 
         public static string FormatLogForCurrentLang(string raw)
@@ -350,6 +354,7 @@ namespace LastStation
             if (fuelShort)
             {
                 s.blackoutDays++;
+                AudioManager.PlaySfx(AudioManager.SFX_BLACKOUT_DOWN);
                 AddScadaLog(s,
                     $"[비상 정전 {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}일] 경유 부족! 비상 배터리로 버티는 중 — 내일 경유 미확보 시 역사 동결!",
                     $"[BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}] Diesel depleted. Running on backup cells—secure fuel before next nightfall or freeze.");
@@ -472,6 +477,7 @@ namespace LastStation
                 else if (r.isConfirmedInfected)
                 {
                     s.contamination += 8f;
+                    AudioManager.PlaySfx(AudioManager.SFX_BIO_ALERT);
                     AddScadaLog(s,
                         $"[생체 경보] 미격리 감염자 {r.nameKo} 포자 확산 중 (+8%)! 병상 격리·약 투여·추방 필요!",
                         $"[BIO-ALERT] Unisolated {r.nameEn} spreading spores (+8%)! Isolate, Cure, or Expel!");
@@ -509,6 +515,7 @@ namespace LastStation
             if (s == null || s.mist <= 0 || s.contamination <= 0.05f) return false;
             s.mist--;
             s.contamination = Mathf.Max(0f, s.contamination - 20f);
+            AudioManager.PlaySfx(AudioManager.SFX_MIST_SPRAY);
             AddScadaLog(s,
                 "[긴급 방역] 공조 덕트에 제독 미스트 1통 분사 — 역사 포자 오염도 -20% 즉시 정화!",
                 "[EMERGENCY PURGE] Released 1 Decon Mist into HVAC—Station Spore -20%.");
@@ -527,6 +534,7 @@ namespace LastStation
             r.isQuarantined = true;
             r.isObservationOnly = false;
             r.quarantineDaysLeft = 2;
+            AudioManager.PlaySfx(AudioManager.SFX_AIRLOCK_HISS);
             AddScadaLog(s,
                 $"[의무실] {r.nameKo} 음압 병상 긴급 격리 수용 (약 소모 0, 역내 오염 확산 차단!).",
                 $"[INFIRMARY] {r.nameEn} placed in Isolation Bed (0 Meds, spore leak stopped).");
@@ -551,6 +559,7 @@ namespace LastStation
             r.injuryDaysLeft = 0;
             s.contamination = Mathf.Max(0f, s.contamination - 4f);
             AutoAssignSpecialistIfEmpty(s, r);
+            AudioManager.PlaySfx(AudioManager.SFX_MED_INJECT);
             AddScadaLog(s,
                 $"[의무실] {r.nameKo} 항진균제 투여 즉시 완치 (약 -1).",
                 $"[INFIRMARY] {r.nameEn} cured immediately (-1 Med).");
@@ -569,6 +578,7 @@ namespace LastStation
             s.banishCount++;
             float pen = HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
             s.discontent = Mathf.Min(100f, s.discontent + pen);
+            AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
             AddScadaLog(s,
                 $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (약 소모 0, 불만 +{pen:0}%).",
                 $"[EXPELLED] {r.nameEn} revoked from station (0 Meds, +{pen:0}% Unrest).");
@@ -591,6 +601,7 @@ namespace LastStation
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.b1DoorLv++;
+            AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
             AddScadaLog(s,
                 $"[시공 완료] B1 방폭셔터 Lv.{s.b1DoorLv} 승급 (부품 -{cost}).",
                 $"[BUILD] B1 Blast Shutter upgraded to Lv.{s.b1DoorLv} (-{cost} Pt).");
@@ -605,6 +616,7 @@ namespace LastStation
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.b3PlantLv++;
+            AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
             AddScadaLog(s,
                 $"[시공 완료] B3 플랜트 Lv.{s.b3PlantLv} 승급 (부품 -{cost}).",
                 $"[BUILD] B3 Plant upgraded to Lv.{s.b3PlantLv} (-{cost} Pt).");
@@ -619,6 +631,7 @@ namespace LastStation
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.motorcarLv++;
+            AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
             AddScadaLog(s,
                 $"[시공 완료] B4 원정 모터카 Lv.{s.motorcarLv} 승급 (부품 -{cost}).",
                 $"[BUILD] B4 Motorcar upgraded to Lv.{s.motorcarLv} (-{cost} Pt).");
@@ -647,6 +660,7 @@ namespace LastStation
             s.unlockedModules.Add(mod);
             if (s.moduleSlotA == MotorcarModule.None) s.moduleSlotA = mod;
             else if (s.moduleSlotB == MotorcarModule.None) s.moduleSlotB = mod;
+            AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
             AddScadaLog(s,
                 $"[모듈 제작] {GetModuleName(mod)} 제작 완료 (부품 -4).",
                 $"[MODULE] Crafted {GetModuleName(mod)} (-4 Pt).");

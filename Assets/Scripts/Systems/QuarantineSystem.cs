@@ -582,6 +582,7 @@ namespace LastStation
                         r.isQuarantined = true;
                         r.isObservationOnly = true;
                         r.quarantineDaysLeft = 1;
+                        AudioManager.PlaySfx(AudioManager.SFX_AIRLOCK_HISS);
                         FacilitySystem.AddScadaLog(s,
                             $"[검역] 복귀 대원 {r.nameKo} 음압 병상 관찰 격리 (약 소모 0, 확산 차단).",
                             $"[GATE] {r.nameEn} placed in Isolation Bed (0 Meds, spread blocked).");
@@ -599,6 +600,7 @@ namespace LastStation
                         s.residents.Remove(r);
                         s.banishCount++;
                         s.discontent = Mathf.Min(100f, s.discontent + 12f);
+                        AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
                         FacilitySystem.AddScadaLog(s,
                             $"[추방] 원정 대원 {r.nameKo} 카드 정지 추방 (불만 +12%).",
                             $"[GATE] Returning crew {r.nameEn} expelled (+12% Unrest).");
@@ -614,6 +616,8 @@ namespace LastStation
 
             if (choice == 3) // RejectAll
             {
+                AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
+                AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
                 FacilitySystem.AddScadaLog(s, Loc.T($"[개찰구] {c.titleKo} 입역 거부.", $"[Gate] {c.titleEn} denied entry."));
                 AdvanceContact(s);
                 return;
@@ -621,6 +625,7 @@ namespace LastStation
 
             if (choice == 2 && c.isGroup && c.hasSingleFeverMember) // SplitBanishFever
             {
+                AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
                 s.discontent = Mathf.Min(100f, s.discontent + 15f);
                 s.banishCount++;
                 if (rng.Next(100) < 25)
@@ -649,6 +654,7 @@ namespace LastStation
 
                 GrantLoot(s, c);
                 AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, true, rng);
+                AudioManager.PlaySfx(AudioManager.SFX_AIRLOCK_HISS);
                 FacilitySystem.AddScadaLog(s,
                     $"[개찰구] {c.titleKo} 입역 — 발열 의심자 음압 병상 관찰 격리 (약 소모 0).",
                     $"[GATE] {c.titleEn} admitted—suspect placed in Isolation Bed (0 Meds).");
@@ -659,6 +665,7 @@ namespace LastStation
             // choice == 0: AdmitAll directly without quarantine
             GrantLoot(s, c);
             AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, false, rng);
+            AudioManager.PlaySfx(AudioManager.SFX_TURNSTILE_PASS);
             FacilitySystem.AddScadaLog(s, Loc.T(
                 $"[개찰구] {c.titleKo} 전원 일반 입역 허가.",
                 $"[Gate] {c.titleEn} admitted directly."));
@@ -676,6 +683,7 @@ namespace LastStation
                 {
                     s.fuel -= bribeFuel;
                     s.discontent = Mathf.Min(100f, s.discontent + BalanceConfig.RaiderBribeDiscontent);
+                    AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
                     FacilitySystem.AddScadaLog(s,
                         $"[협상 타결] 약탈단에게 경유 {bribeFuel}L를 내주고 철수시켰습니다. (불만 +{BalanceConfig.RaiderBribeDiscontent:0}%)",
                         $"[NEGOTIATED] Paid raiders {bribeFuel}L Diesel to withdraw (+{BalanceConfig.RaiderBribeDiscontent:0}% Unrest).");
@@ -698,6 +706,7 @@ namespace LastStation
 
             if (choice == 2)
             {
+                AudioManager.PlaySfx(AudioManager.SFX_RAIDER_CLASH);
                 int sortieDef = GetB1DefensePower(s) + BalanceConfig.RaiderSortieDefenseBonus;
                 var defenders = new List<ResidentData>();
                 for (int i = 0; i < s.residents.Count; i++)
@@ -758,6 +767,7 @@ namespace LastStation
             }
 
             // choice == 0: Hold the Shutter (clean defense, no free parts farming)
+            AudioManager.PlaySfx(AudioManager.SFX_RAIDER_CLASH);
             int def = GetB1DefensePower(s);
             if (def >= c.raidPower)
             {
@@ -799,10 +809,12 @@ namespace LastStation
                 ModifyResource(s, c.receiveType, recv);
                 string bonusKo = recv > c.receiveAmount ? $" (암호 해독 +{recv - c.receiveAmount})" : "";
                 string bonusEn = recv > c.receiveAmount ? $" (Cipher +{recv - c.receiveAmount})" : "";
+                AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
                 FacilitySystem.AddScadaLog(s, Loc.T($"[교역 성사] {c.scanClueKo}{bonusKo}", $"[Trade] {c.scanClueEn}{bonusEn}"));
             }
             else
             {
+                AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
                 FacilitySystem.AddScadaLog(s, Loc.T("[교역 종료] 교역단이 셔터 밖으로 철수했습니다.", "[Trade] Caravan departed."));
             }
             AdvanceContact(s);

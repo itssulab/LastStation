@@ -188,6 +188,11 @@ namespace LastStation
             if (FacilitySystem.GetCrisisLabel(CrisisType.ExtremeCold75).Contains("ExtremeCold75"))
                 throw new System.Exception("[VerifyBatch] GetCrisisLabel returned raw enum name!");
 
+            // Audio headless null-safety assertions (PR 5)
+            AudioManager.PlaySfx(AudioManager.SFX_UI_CLICK);
+            AudioManager.PlaySliderTick(0.5f);
+            AudioManager.PlaySfx("MISSING_CLIP_CHECK");
+
             int totalStationKnots = interactiveStationKnots.Length + epilogueKnots.Length;
             Debug.Log($"[VerifyBatch] ALL PASSED! Stations={container.Stations.Count}, Chips={container.Chips.Count}, Balance={container.Balance.Count}, Radio={container.Radio.Count}, Visitors={container.Visitors.Count}, TunnelKnots={expectedTunnelKnots.Length}, StationKnots={totalStationKnots}");
         }

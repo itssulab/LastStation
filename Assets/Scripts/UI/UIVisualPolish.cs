@@ -36,6 +36,7 @@ namespace LastStation
         public static void AnimateModalPopIn(RectTransform box)
         {
             if (box == null) return;
+            AudioManager.PlaySfx(AudioManager.SFX_UI_MODAL_OPEN);
             var cg = box.GetComponent<CanvasGroup>();
             if (cg == null) cg = box.gameObject.AddComponent<CanvasGroup>();
 
