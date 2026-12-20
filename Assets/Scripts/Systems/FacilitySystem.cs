@@ -662,21 +662,68 @@ namespace LastStation
             else if (s.moduleSlotB == MotorcarModule.None) s.moduleSlotB = mod;
             AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
             AddScadaLog(s,
-                $"[모듈 제작] {GetModuleName(mod)} 제작 완료 (부품 -4).",
-                $"[MODULE] Crafted {GetModuleName(mod)} (-4 Pt).");
+                $"[모듈 제작] {GetModuleName(mod, true)} 제작 완료 (부품 -4).",
+                $"[MODULE] Crafted {GetModuleName(mod, false)} (-4 Pt).");
+            SaveSystem.Save(s);
+            return true;
+        }
+
+        public static void GetStationStabilizeCost(GameState s, out int fuelCost, out int partsCost)
+        {
+            if (s != null && s.unlockedModules != null && s.unlockedModules.Contains(MotorcarModule.DrainPump))
+            {
+                fuelCost = 80;
+                partsCost = 0;
+            }
+            else
+            {
+                fuelCost = 60;
+                partsCost = 1;
+            }
+        }
+
+        public static bool CanStabilizeStationFlood(GameState s, string stationId)
+        {
+            if (s == null || string.IsNullOrEmpty(stationId) || stationId == "528") return false;
+            var rt = FindStationRuntime(s, stationId);
+            if (rt == null || !rt.isOpened || rt.floodTimer < 0) return false;
+            GetStationStabilizeCost(s, out int fuelCost, out int partsCost);
+            return s.fuel >= fuelCost && s.parts >= partsCost;
+        }
+
+        public static bool TryStabilizeStationFlood(GameState s, string stationId)
+        {
+            if (!CanStabilizeStationFlood(s, stationId)) return false;
+            var rt = FindStationRuntime(s, stationId);
+            var so = ContentDatabase.GetStation(stationId);
+            GetStationStabilizeCost(s, out int fuelCost, out int partsCost);
+            s.fuel -= fuelCost;
+            s.parts -= partsCost;
+            rt.floodTimer = -1;
+            AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
+            string costKo = partsCost > 0 ? $"경유 -{fuelCost}L, 부품 -{partsCost}" : $"경유 -{fuelCost}L";
+            string costEn = partsCost > 0 ? $"-{fuelCost}L, -{partsCost} Pt" : $"-{fuelCost}L";
+            AddScadaLog(s,
+                $"[배수 보수 완료] {so.shortKo} 비상 배수펌프 복구 — 침수 영구 차단! ({costKo})",
+                $"[DRAIN STABILIZED] {so.shortEn} sump pump restored—permanently flood-safe! ({costEn})");
             SaveSystem.Save(s);
             return true;
         }
 
         public static string GetModuleName(MotorcarModule mod)
         {
+            return GetModuleName(mod, Loc.Current == GameLang.KO);
+        }
+
+        public static string GetModuleName(MotorcarModule mod, bool isKo)
+        {
             switch (mod)
             {
-                case MotorcarModule.SteelArmor: return Loc.T("강철 장갑", "Steel Armor");
-                case MotorcarModule.DrainPump:  return Loc.T("배수 펌프", "Drain Pump");
-                case MotorcarModule.CargoBay:   return Loc.T("화물 적재함", "Cargo Bay");
-                case MotorcarModule.UvcTurret:  return Loc.T("UV-C 포탑", "UV-C Turret");
-                default:                        return Loc.T("비어 있음", "Empty");
+                case MotorcarModule.SteelArmor: return isKo ? "강철 장갑" : "Steel Armor";
+                case MotorcarModule.DrainPump:  return isKo ? "배수 펌프" : "Drain Pump";
+                case MotorcarModule.CargoBay:   return isKo ? "화물 적재함" : "Cargo Bay";
+                case MotorcarModule.UvcTurret:  return isKo ? "UV-C 포탑" : "UV-C Turret";
+                default:                        return isKo ? "비어 있음" : "Empty";
             }
         }
 

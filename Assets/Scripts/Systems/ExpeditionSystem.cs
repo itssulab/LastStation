@@ -339,8 +339,8 @@ namespace LastStation
                 bool moduleCoversIt = evt.preferredModule != MotorcarModule.None && FacilitySystem.HasEquippedModule(s, evt.preferredModule);
                 if (moduleCoversIt)
                 {
-                    eventNoteKo = $"[모듈 무효화] {FacilitySystem.GetModuleName(evt.preferredModule)} 덕에 소모 없이 안전 돌파!";
-                    eventNoteEn = $"[Module Override] {FacilitySystem.GetModuleName(evt.preferredModule)} cleared the hazard for free!";
+                    eventNoteKo = $"[모듈 무효화] {FacilitySystem.GetModuleName(evt.preferredModule, true)} 덕에 소모 없이 안전 돌파!";
+                    eventNoteEn = $"[Module Override] {FacilitySystem.GetModuleName(evt.preferredModule, false)} cleared the hazard for free!";
                 }
                 else if (evt.requiresMist)
                 {
@@ -465,15 +465,15 @@ namespace LastStation
             if (newlyOpened512 || newlyOpened526)
             {
                 float savePct = (1f - FacilitySystem.GetGridMultiplier(s)) * 100f;
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     $"[직결 송전 개통!] 대형 변전 거점 연결 — 본진 발전기 경유 소모 영구 -{savePct:0}% 절감!",
-                    $"[Grid Linked!] Substation online — permanent -{savePct:0}% base diesel burn!"));
+                    $"[GRID LINKED] Substation online—permanent -{savePct:0}% base diesel burn.");
             }
             if (newlyOpened234)
             {
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     "[설계도 확보] 234-3 신정차량기지 개통 — B4 [배수 펌프] 모듈 제작 해금!",
-                    "[Blueprint Unlocked] 234-3 Sinjeong Depot opened — [Drain Pump] crafting unlocked!"));
+                    "[BLUEPRINT UNLOCKED] 234-3 Sinjeong Rail Depot opened—[Drain Pump] crafting unlocked.");
             }
 
             var rt = FacilitySystem.FindStationRuntime(s, pe.targetStationId);
@@ -681,15 +681,15 @@ namespace LastStation
             if (newlyOpened512 || newlyOpened526)
             {
                 float savePct = (1f - FacilitySystem.GetGridMultiplier(s)) * 100f;
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     $"[직결 송전 개통!] 대형 변전 거점 연결 — 본진 발전기 경유 소모 영구 -{savePct:0}% 절감!",
-                    $"[Grid Linked!] Substation online — permanent -{savePct:0}% base diesel burn!"));
+                    $"[GRID LINKED] Substation online—permanent -{savePct:0}% base diesel burn.");
             }
             if (newlyOpened234)
             {
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     "[설계도 확보] 234-3 신정차량기지 개통 — B4 [배수 펌프] 모듈 제작 해금!",
-                    "[Blueprint Unlocked] 234-3 Sinjeong Depot opened — [Drain Pump] crafting unlocked!"));
+                    "[BLUEPRINT UNLOCKED] 234-3 Sinjeong Rail Depot opened—[Drain Pump] crafting unlocked.");
             }
 
             var rt = FacilitySystem.FindStationRuntime(s, pe.targetStationId);

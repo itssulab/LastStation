@@ -222,11 +222,16 @@ namespace LastStation
 
         public static string GetDifficultyLabel(GameDifficulty diff)
         {
+            return GetDifficultyLabel(diff, Loc.Current == GameLang.KO);
+        }
+
+        public static string GetDifficultyLabel(GameDifficulty diff, bool isKo)
+        {
             switch (diff)
             {
-                case GameDifficulty.Relief:   return Loc.T("입문", "Relief");
-                case GameDifficulty.Hardcore: return Loc.T("극한", "Hardcore");
-                default:                      return Loc.T("표준", "Standard");
+                case GameDifficulty.Relief:   return isKo ? "입문" : "Relief";
+                case GameDifficulty.Hardcore: return isKo ? "극한" : "Hardcore";
+                default:                      return isKo ? "표준" : "Standard";
             }
         }
 

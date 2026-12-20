@@ -615,7 +615,7 @@ namespace LastStation
                 }
                 else
                 {
-                    FacilitySystem.AddScadaLog(s, Loc.T("[검역] 복귀 대원 일반 구역 입역 허가.", "[Gate] Returning crew cleared to enter."));
+                    FacilitySystem.AddScadaLog(s, "[검역] 복귀 대원 일반 구역 입역 허가.", "[GATE] Returning crew cleared to enter.");
                 }
                 AdvanceContact(s);
                 return;
@@ -720,9 +720,9 @@ namespace LastStation
             GrantLoot(s, c);
             AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, false, rng);
             AudioManager.PlaySfx(AudioManager.SFX_TURNSTILE_PASS);
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 $"[개찰구] {c.titleKo} 전원 일반 입역 허가.",
-                $"[Gate] {c.titleEn} admitted directly."));
+                $"[GATE] {c.titleEn} admitted directly.");
             AdvanceContact(s);
         }
 
@@ -784,9 +784,9 @@ namespace LastStation
                     }
                     string injKo = injured ? $" / {chosen.nameKo} 부상({BalanceConfig.RaiderSortieInjuryDays}일)" : "";
                     string injEn = injured ? $" / {chosen.nameEn} injured ({BalanceConfig.RaiderSortieInjuryDays}d)" : "";
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         $"[기습 요격 성공!] 역공 방어력({sortieDef}) >= 습격({c.raidPower}). 노획 부품 +{BalanceConfig.RaiderSortieSalvageParts}{injKo}!",
-                        $"[Counter-Sortie Win!] Sortie ({sortieDef}) >= Raid ({c.raidPower}). Salvaged +{BalanceConfig.RaiderSortieSalvageParts} Parts{injEn}!"));
+                        $"[COUNTER-SORTIE WIN] Sortie ({sortieDef}) >= Raid ({c.raidPower}). Salvaged +{BalanceConfig.RaiderSortieSalvageParts} Pt{injEn}!");
                 }
                 else
                 {
@@ -811,9 +811,9 @@ namespace LastStation
                     {
                         FacilitySystem.ClearFloorSlotsFor(s, chosen.id);
                         chosen.injuryDaysLeft = BalanceConfig.RaiderSortieInjuryDays;
-                        FacilitySystem.AddScadaLog(s, Loc.T(
+                        FacilitySystem.AddScadaLog(s,
                             $"[교전 부상] {chosen.nameKo} 기습전 중 부상 ({BalanceConfig.RaiderSortieInjuryDays}일 요양 필요).",
-                            $"[Sortie Injury] {chosen.nameEn} wounded in clash ({BalanceConfig.RaiderSortieInjuryDays}d recovery)."));
+                            $"[SORTIE INJURY] {chosen.nameEn} wounded in clash ({BalanceConfig.RaiderSortieInjuryDays}d recovery).");
                     }
                 }
                 AdvanceContact(s);
@@ -825,9 +825,9 @@ namespace LastStation
             int def = GetB1DefensePower(s);
             if (def >= c.raidPower)
             {
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     $"[방어 성공] B1 방어력({def}) >= 약탈단({c.raidPower}). 무피해 격퇴!",
-                    $"[Defense] B1 Defense ({def}) repelled Raiders ({c.raidPower}) cleanly!"));
+                    $"[DEFENSE] B1 Defense ({def}) repelled Raiders ({c.raidPower}) cleanly.");
             }
             else
             {
@@ -864,12 +864,12 @@ namespace LastStation
                 string bonusKo = recv > c.receiveAmount ? $" (암호 해독 +{recv - c.receiveAmount})" : "";
                 string bonusEn = recv > c.receiveAmount ? $" (Cipher +{recv - c.receiveAmount})" : "";
                 AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
-                FacilitySystem.AddScadaLog(s, Loc.T($"[교역 성사] {c.scanClueKo}{bonusKo}", $"[Trade] {c.scanClueEn}{bonusEn}"));
+                FacilitySystem.AddScadaLog(s, $"[교역 성사] {c.scanClueKo}{bonusKo}", $"[TRADE] {c.scanClueEn}{bonusEn}");
             }
             else
             {
                 AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
-                FacilitySystem.AddScadaLog(s, Loc.T("[교역 종료] 교역단이 셔터 밖으로 철수했습니다.", "[Trade] Caravan departed."));
+                FacilitySystem.AddScadaLog(s, "[교역 종료] 교역단이 셔터 밖으로 철수했습니다.", "[TRADE] Caravan departed.");
             }
             AdvanceContact(s);
         }
@@ -941,9 +941,9 @@ namespace LastStation
                 for (int i = 0; i < s.residents.Count; i++)
                     s.residents[i].isFatigued = false;
                 s.phase = DayPhase.AfternoonExpedition;
-                FacilitySystem.AddScadaLog(s, Loc.T(
+                FacilitySystem.AddScadaLog(s,
                     "[오전 완료] 오후 5호선 원정 단계로 전환됨. (전일 원정 대원 피로 회복)",
-                    "[Morning Done] Afternoon Line 5 Expedition phase active. (Crew fatigue cleared)"));
+                    "[MORNING DONE] Afternoon Line 5 Expedition active. (Crew fatigue cleared)");
             }
             SaveSystem.Save(s);
         }

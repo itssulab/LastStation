@@ -87,11 +87,18 @@ namespace LastStation
                         tunnelStory.variablesState["has_engineer"] = true;
                         tunnelStory.variablesState["has_mist"] = true;
                         tunnelStory.variablesState["fuel"] = 500;
+                        tunnelStory.variablesState["food"] = 20;
+                    }
+                    else
+                    {
+                        tunnelStory.variablesState["food"] = 0;
                     }
                     tunnelStory.ChoosePathString(k);
                     tunnelStory.ContinueMaximally();
-                    if (tunnelStory.currentChoices.Count == 0 || tunnelStory.currentChoices.Count > 3)
+                    if (tunnelStory.currentChoices.Count == 0 || tunnelStory.currentChoices.Count > 5)
                         throw new System.Exception($"[VerifyBatch] TunnelEvents knot {k} (profile {profile}) has invalid choice count: {tunnelStory.currentChoices.Count}");
+                    if (profile == 2 && k == "EVT_H2S" && tunnelStory.currentChoices.Count < 4)
+                        throw new System.Exception($"[VerifyBatch] EVT_H2S rich profile expected >=4 choices, got {tunnelStory.currentChoices.Count}");
                 }
             }
 
@@ -247,6 +254,18 @@ namespace LastStation
             string revTxt = ambientStory.ContinueMaximally().Trim();
             if (!revTxt.Contains(":::"))
                 throw new System.Exception($"[VerifyBatch] STATION_REVISIT missing ::: delimiter: {revTxt}");
+
+            // Bilingual log & Hangul-leak check
+            var testState = new GameState { day = 1 };
+            FacilitySystem.AddScadaLog(testState,
+                $"[SCADA 부팅] {BalanceConfig.GetDifficultyLabel(GameDifficulty.Standard, true)}",
+                $"[SCADA BOOT] {BalanceConfig.GetDifficultyLabel(GameDifficulty.Standard, false)}");
+            var prevLang = Loc.Current;
+            Loc.Current = GameLang.EN;
+            string enFormatted = FacilitySystem.FormatLogForCurrentLang(testState.scadaLogs[0]);
+            Loc.Current = prevLang;
+            if (System.Text.RegularExpressions.Regex.IsMatch(enFormatted, @"[\uAC00-\uD7A3]"))
+                throw new System.Exception($"[VerifyBatch] Hangul leaked into EN SCADA log: {enFormatted}");
 
             // Audio headless null-safety assertions (PR 5)
             AudioManager.PlaySfx(AudioManager.SFX_UI_CLICK);

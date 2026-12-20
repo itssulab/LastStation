@@ -31,10 +31,10 @@ namespace LastStation
                     if (del.isAnomalyMystery)
                         s.line0AnomalyCount++;
 
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         $"[제0노선 반송 도착] {del.noteKo}",
-                        $"[Line 0 Return Delivered] {del.noteEn}"
-                    ));
+                        $"[LINE-0 RETURN] {del.noteEn}"
+                    );
                     s.pendingDeliveries.RemoveAt(i);
                 }
             }
@@ -47,10 +47,10 @@ namespace LastStation
             if (FacilitySystem.HasChip(s, "CHIP_LINE0_TRANSPONDER"))
                 baseFood += 2;
             s.food += baseFood;
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 $"[자정 기본 배급] 무인 화차에서 비상 식량 +{baseFood} 하역.",
-                $"[Midnight Ration] Base emergency drop: +{baseFood} Food."
-            ));
+                $"[MIDNIGHT RATION] Base emergency drop: +{baseFood} Food."
+            );
 
             // 3. Generate 3 tonight-only cargo invoices (1-day delayed return)
             s.tonightInvoices.Clear();
@@ -194,10 +194,10 @@ namespace LastStation
 
             s.pendingDeliveries.Add(del);
             AudioManager.PlaySfx(AudioManager.SFX_INVOICE_STAMP);
-            FacilitySystem.AddScadaLog(s, Loc.T(
+            FacilitySystem.AddScadaLog(s,
                 $"[화차 적재 완료] 슬롯 {inv.slotCode} 발송. 익일 00:00 반송 예정.",
-                $"[Car Loaded] Slot {inv.slotCode} dispatched. Return due tomorrow 00:00."
-            ));
+                $"[CAR LOADED] Slot {inv.slotCode} dispatched. Return due tomorrow 00:00."
+            );
             SaveSystem.Save(s);
             return true;
         }
@@ -219,7 +219,7 @@ namespace LastStation
             var picked = pool[rng.Next(pool.Count)];
             s.unlockedChips.Add(picked.chipId);
             AudioManager.PlaySfx(AudioManager.SFX_CHIP_UNLOCK);
-            FacilitySystem.AddScadaLog(s, Loc.T($"[프로토콜 칩 해금] {picked.nameKo}", $"[Chip Unlocked] {picked.nameEn}"));
+            FacilitySystem.AddScadaLog(s, $"[프로토콜 칩 해금] {picked.nameKo}", $"[CHIP UNLOCKED] {picked.nameEn}");
         }
 
         public static int GetLine0EndingFuelCost(GameState s)
@@ -271,10 +271,10 @@ namespace LastStation
                     if (st.floodTimer == 0)
                     {
                         var so = ContentDatabase.GetStation(st.stationId);
-                        FacilitySystem.AddScadaLog(s, Loc.T(
+                        FacilitySystem.AddScadaLog(s,
                             $"[노선 침수] {so.nameKo} 비상발전기 정지 — 침수 구역 전환!",
-                            $"[Track Flooded] {so.nameEn} generator failed — now flooded!"
-                        ));
+                            $"[TRACK FLOODED] {so.nameEn} sump generator failed—now flooded!"
+                        );
                     }
                 }
             }
@@ -298,10 +298,10 @@ namespace LastStation
                     target.regenTitleKo = "신규 연료탱크·수송 잔해 발견";
                     target.regenTitleEn = "Salvageable Tank & Debris Spotted";
                     var so = ContentDatabase.GetStation(target.stationId);
-                    FacilitySystem.AddScadaLog(s, Loc.T(
+                    FacilitySystem.AddScadaLog(s,
                         $"[재탐색 포착] {so.nameKo}에 {target.regenTitleKo} (+{target.regenFuel}L).",
-                        $"[Sensor Ping] {so.nameEn}: {target.regenTitleEn} (+{target.regenFuel}L)."
-                    ));
+                        $"[SENSOR PING] {so.nameEn}: {target.regenTitleEn} (+{target.regenFuel}L)."
+                    );
                 }
             }
 
@@ -317,7 +317,7 @@ namespace LastStation
                 if (s.activeCrisisDaysLeft <= 0)
                 {
                     s.activeCrisis = CrisisType.None;
-                    FacilitySystem.AddScadaLog(s, Loc.T("[센서 정상화] 극한 위기 파동이 지나갔습니다.", "[Sensors] Extreme crisis wave subsided."));
+                    FacilitySystem.AddScadaLog(s, "[센서 정상화] 극한 위기 파동이 지나갔습니다.", "[SENSORS] Extreme crisis wave subsided.");
                 }
             }
             else if (s.upcomingCrisis != CrisisType.None)
@@ -329,7 +329,7 @@ namespace LastStation
                     s.activeCrisisDaysLeft = s.activeCrisis == CrisisType.HeavyRaiderWave ? 1 : 2;
                     s.upcomingCrisis = CrisisType.None;
                     AudioManager.PlaySfx(AudioManager.SFX_BIO_ALERT);
-                    FacilitySystem.AddScadaLog(s, Loc.T("[위기 발발] 예고된 극한 재난 파동이 시작됐습니다!", "[CRISIS ACTIVE] Predicted extreme wave has hit!"));
+                    FacilitySystem.AddScadaLog(s, "[위기 발발] 예고된 극한 재난 파동이 시작됐습니다!", "[CRISIS ACTIVE] Predicted extreme wave has hit!");
                 }
             }
             else if (s.day >= 15 && rng.Next(100) < 30)

@@ -135,8 +135,8 @@ namespace LastStation
             }
 
             FacilitySystem.AddScadaLog(s,
-                $"[SCADA 부팅] 521-X 양화나루 비상발전기 가동 ({BalanceConfig.GetDifficultyLabel(difficulty)}). 잔여 경유 {s.fuel:N0}L.",
-                $"[SCADA BOOT] 521-X Yanghwa auxiliary generator online ({BalanceConfig.GetDifficultyLabel(difficulty)}). Diesel reserve: {s.fuel:N0}L."
+                $"[SCADA 부팅] 521-X 양화나루 비상발전기 가동 ({BalanceConfig.GetDifficultyLabel(difficulty, true)}). 잔여 경유 {s.fuel:N0}L.",
+                $"[SCADA BOOT] 521-X Yanghwa auxiliary generator online ({BalanceConfig.GetDifficultyLabel(difficulty, false)}). Diesel reserve: {s.fuel:N0}L."
             );
             RadioBroadcasts.EmitForDay(s);
 
@@ -158,9 +158,14 @@ namespace LastStation
             State.policy = policy;
             State.phase = DayPhase.MorningGate;
             AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
-            FacilitySystem.AddScadaLog(State, policy == B2Policy.StrictElite
-                ? Loc.T("[운영 방침] 엄격 배급 · 정예 통제 확정 (원정 보상 +15%, 권장 정원 10명).", "[Policy] Strict Elite Rationing active (+15% expedition haul, cap 10).")
-                : Loc.T("[운영 방침] 개방 구호 · 자치 배급 확정 (식량 절감, 권장 정원 14명).", "[Policy] Open Citizen Rationing active (less food/person, cap 14)."));
+            if (policy == B2Policy.StrictElite)
+                FacilitySystem.AddScadaLog(State,
+                    "[운영 방침] 엄격 배급 · 정예 통제 확정 (원정 보상 +15%, 권장 정원 10명).",
+                    "[POLICY] Strict Ration Protocol active (+15% expedition haul, cap 10).");
+            else
+                FacilitySystem.AddScadaLog(State,
+                    "[운영 방침] 개방 구호 · 자치 배급 확정 (식량 절감, 권장 정원 14명).",
+                    "[POLICY] Open Shelter Charter active (reduced food/person, cap 14).");
 
             // If Day 5 happened to have 0 morning contacts, move directly to Afternoon
             if (State.currentContactIndex >= State.todayContacts.Count)
@@ -191,9 +196,9 @@ namespace LastStation
 
             AudioManager.PlaySfx(AudioManager.SFX_TRAIN_DEPART);
             State.phase = DayPhase.NightPlant;
-            FacilitySystem.AddScadaLog(State, Loc.T(
+            FacilitySystem.AddScadaLog(State,
                 "[야간 설비 단계] 원정대는 터널 야영 후 내일 오전 복귀합니다. B3 전력을 조정하세요.",
-                "[Night Plant Phase] Crew advances overnight and returns at dawn. Adjust B3 sliders."));
+                "[NIGHT OPS] Crew advances overnight and returns at dawn. Adjust B3 sliders.");
             SaveSystem.Save(State);
             NotifyChanged();
             return true;

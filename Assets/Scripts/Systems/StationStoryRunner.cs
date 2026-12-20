@@ -351,19 +351,22 @@ namespace LastStation
                 return finalNarrative;
             }
 
-            var parts = new List<string>();
-            if (dFuel != 0) parts.Add(Loc.T($"경유 {dFuel:+#;-#;0}L", $"Fuel {dFuel:+#;-#;0}L"));
-            if (dParts != 0) parts.Add(Loc.T($"부품 {dParts:+#;-#;0}", $"Parts {dParts:+#;-#;0}"));
-            if (dFood != 0) parts.Add(Loc.T($"식량 {dFood:+#;-#;0}", $"Food {dFood:+#;-#;0}"));
-            if (dMeds != 0) parts.Add(Loc.T($"약 {dMeds:+#;-#;0}", $"Meds {dMeds:+#;-#;0}"));
-            if (dMist != 0) parts.Add(Loc.T($"미스트 {dMist:+#;-#;0}", $"Mist {dMist:+#;-#;0}"));
-            if (dWater != 0) parts.Add(Loc.T($"수위 {dWater:+#;-#;0}%", $"Water {dWater:+#;-#;0}%"));
-            if (dContam != 0) parts.Add(Loc.T($"포자 {dContam:+#;-#;0}%", $"Spore {dContam:+#;-#;0}%"));
-            if (dDisc != 0) parts.Add(Loc.T($"불만 {dDisc:+#;-#;0}%", $"Unrest {dDisc:+#;-#;0}%"));
-            if (dLine0 > 0) parts.Add(Loc.T($"제0노선 공명 +{dLine0}", $"Line 0 +{dLine0}"));
+            var partsKo = new List<string>();
+            var partsEn = new List<string>();
+            if (dFuel != 0) { partsKo.Add($"경유 {dFuel:+#;-#;0}L"); partsEn.Add($"Fuel {dFuel:+#;-#;0}L"); }
+            if (dParts != 0) { partsKo.Add($"부품 {dParts:+#;-#;0}"); partsEn.Add($"Parts {dParts:+#;-#;0}"); }
+            if (dFood != 0) { partsKo.Add($"식량 {dFood:+#;-#;0}"); partsEn.Add($"Food {dFood:+#;-#;0}"); }
+            if (dMeds != 0) { partsKo.Add($"약 {dMeds:+#;-#;0}"); partsEn.Add($"Meds {dMeds:+#;-#;0}"); }
+            if (dMist != 0) { partsKo.Add($"미스트 {dMist:+#;-#;0}"); partsEn.Add($"Mist {dMist:+#;-#;0}"); }
+            if (dWater != 0) { partsKo.Add($"수위 {dWater:+#;-#;0}%"); partsEn.Add($"Water {dWater:+#;-#;0}%"); }
+            if (dContam != 0) { partsKo.Add($"포자 {dContam:+#;-#;0}%"); partsEn.Add($"Spore {dContam:+#;-#;0}%"); }
+            if (dDisc != 0) { partsKo.Add($"불만 {dDisc:+#;-#;0}%"); partsEn.Add($"Unrest {dDisc:+#;-#;0}%"); }
+            if (dLine0 > 0) { partsKo.Add($"제0노선 공명 +{dLine0}"); partsEn.Add($"Line 0 +{dLine0}"); }
 
-            string deltaLine = parts.Count > 0 ? string.Join(" · ", parts) : Loc.T("변동 없음", "No resource change");
-            FacilitySystem.AddScadaLog(s, $"[역사 기록] {deltaLine}", $"[STATION LOG] {deltaLine}");
+            string deltaKo = partsKo.Count > 0 ? string.Join(" · ", partsKo) : "변동 없음";
+            string deltaEn = partsEn.Count > 0 ? string.Join(" · ", partsEn) : "No resource change";
+            string deltaLine = Loc.T(deltaKo, deltaEn);
+            FacilitySystem.AddScadaLog(s, $"[역사 기록] {deltaKo}", $"[STATION LOG] {deltaEn}");
             FacilitySystem.CheckGameOver(s);
 
             return string.IsNullOrEmpty(finalNarrative)

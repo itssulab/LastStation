@@ -97,6 +97,15 @@ namespace LastStation
             _mapDetailText = UITheme.CreateText(infoPanel, "Detail", "", 15, TextAnchor.UpperLeft, UITheme.TextLight);
             UITheme.SetAnchors(_mapDetailText.rectTransform, 0.03f, 0.25f, 0.97f, 0.94f);
 
+            _mapStabilizeBtn = UITheme.CreateButton(infoPanel, "StabilizeBtn", "", UITheme.BtnSuccess, 14);
+            UITheme.SetAnchors(_mapStabilizeBtn.GetComponent<RectTransform>(), 0.03f, 0.04f, 0.48f, 0.23f, 4f);
+            _mapStabilizeBtn.onClick.AddListener(() =>
+            {
+                if (FacilitySystem.TryStabilizeStationFlood(_gm.State, _selectedStationId))
+                    _gm.NotifyChanged();
+            });
+            _mapStabilizeBtn.gameObject.SetActive(false);
+
             _mapLaunchBtn = UITheme.CreateButton(infoPanel, "LaunchBtn", "", UITheme.BtnPurple, 16);
             UITheme.SetAnchors(_mapLaunchBtn.GetComponent<RectTransform>(), 0.03f, 0.04f, 0.97f, 0.23f, 4f);
             _mapLaunchBtn.onClick.AddListener(OnLaunchExpeditionClick);
@@ -111,32 +120,30 @@ namespace LastStation
 
             var box = UITheme.CreatePanel(_expReturnModal.transform, "Box", UITheme.PanelDark, true);
             _expReturnBox = box;
-            UITheme.SetAnchors(box, 0.20f, 0.16f, 0.80f, 0.84f);
+            UITheme.SetAnchors(box, 0.17f, 0.09f, 0.83f, 0.91f);
             UITheme.GetOrAddBorder(box, UITheme.Line5Purple, 2f);
 
-            _retHeaderText = UITheme.CreateText(box, "Header", "", 21, TextAnchor.MiddleLeft, UITheme.Line5Purple, FontStyle.Bold);
-            UITheme.SetAnchors(_retHeaderText.rectTransform, 0.04f, 0.86f, 0.96f, 0.96f);
+            _retHeaderText = UITheme.CreateText(box, "Header", "", 20, TextAnchor.MiddleLeft, UITheme.Line5Purple, FontStyle.Bold);
+            UITheme.SetAnchors(_retHeaderText.rectTransform, 0.04f, 0.90f, 0.96f, 0.97f);
 
-            _retCrewText = UITheme.CreateText(box, "Crew", "", 15, TextAnchor.MiddleLeft, UITheme.ColdCyan);
-            UITheme.SetAnchors(_retCrewText.rectTransform, 0.04f, 0.77f, 0.96f, 0.85f);
+            _retCrewText = UITheme.CreateText(box, "Crew", "", 14, TextAnchor.MiddleLeft, UITheme.ColdCyan);
+            UITheme.SetAnchors(_retCrewText.rectTransform, 0.04f, 0.83f, 0.96f, 0.89f);
 
             _retTitleText = UITheme.CreateText(box, "EvtTitle", "", 19, TextAnchor.MiddleLeft, UITheme.WarmAmber, FontStyle.Bold);
-            UITheme.SetAnchors(_retTitleText.rectTransform, 0.04f, 0.65f, 0.96f, 0.76f);
+            UITheme.SetAnchors(_retTitleText.rectTransform, 0.04f, 0.74f, 0.96f, 0.82f);
 
-            _retDescText = UITheme.CreateText(box, "EvtDesc", "", 16, TextAnchor.UpperLeft, UITheme.TextLight);
-            UITheme.SetAnchors(_retDescText.rectTransform, 0.04f, 0.49f, 0.96f, 0.64f);
+            _retDescText = UITheme.CreateText(box, "EvtDesc", "", 15, TextAnchor.UpperLeft, UITheme.TextLight);
+            UITheme.SetAnchors(_retDescText.rectTransform, 0.04f, 0.56f, 0.96f, 0.73f);
 
-            _retSafeBtn = UITheme.CreateButton(box, "SafeBtn", "", UITheme.BtnPrimary, 15);
-            UITheme.SetAnchors(_retSafeBtn.GetComponent<RectTransform>(), 0.04f, 0.34f, 0.96f, 0.47f, 3f);
-            _retSafeBtn.onClick.AddListener(() => _gm.ResolveDawnExpeditionChoice(0));
-
-            _retPushBtn = UITheme.CreateButton(box, "PushBtn", "", UITheme.BtnDanger, 15);
-            UITheme.SetAnchors(_retPushBtn.GetComponent<RectTransform>(), 0.04f, 0.19f, 0.96f, 0.32f, 3f);
-            _retPushBtn.onClick.AddListener(() => _gm.ResolveDawnExpeditionChoice(1));
-
-            _retRetreatBtn = UITheme.CreateButton(box, "RetreatBtn", "", UITheme.BtnNormal, 15);
-            UITheme.SetAnchors(_retRetreatBtn.GetComponent<RectTransform>(), 0.04f, 0.04f, 0.96f, 0.17f, 3f);
-            _retRetreatBtn.onClick.AddListener(() => _gm.ResolveDawnExpeditionChoice(2));
+            _retChoiceBtns.Clear();
+            for (int i = 0; i < 5; i++)
+            {
+                int idx = i;
+                var btn = UITheme.CreateButton(box, $"RetChoice_{i}", "", UITheme.BtnPrimary, 14);
+                btn.onClick.AddListener(() => _gm.ResolveDawnExpeditionChoice(idx));
+                btn.gameObject.SetActive(false);
+                _retChoiceBtns.Add(btn);
+            }
 
             _retSummaryText = UITheme.CreateText(box, "Summary", "", 18, TextAnchor.MiddleLeft, UITheme.SporeGreen);
             UITheme.SetAnchors(_retSummaryText.rectTransform, 0.04f, 0.25f, 0.96f, 0.74f);
@@ -468,9 +475,11 @@ namespace LastStation
             bool hasFloodBypass = FacilitySystem.HasChip(s, "CHIP_FLOOD_BYPASS");
             string floodDesc = selRt != null && selRt.floodTimer == 0
                 ? (hasFloodBypass
-                    ? Loc.T("침수 구역 (바이패스 칩: 배수 모듈 없이 +35L/보상75%)", "Flooded (Bypass Chip: +35L/75% haul without Drain)")
-                    : Loc.T("침수 구역 (배수 모듈 미장착 시 +80L/보상50%)", "Flooded (+80L/50% haul without Drain Module)"))
-                : (selRt != null && selRt.floodTimer > 0 ? Loc.T($"비상발전기 잔여: {selRt.floodTimer}일", $"Flood timer: D-{selRt.floodTimer}") : Loc.T("침수 안전", "Flood Safe"));
+                    ? Loc.T("침수 (바이패스 칩: 배수모듈 없이 +35L · 보상75% · 포자+6%)", "Flooded (Bypass Chip: +35L · 75% haul · +6% Spore)")
+                    : Loc.T("침수 (배수모듈 없이 +80L · 보상50% · 포자+6% · 노출 · 구출불가)", "Flooded (+80L · 50% haul · +6% Spore · Exposure · No rescue)"))
+                : (selRt != null && selRt.floodTimer > 0
+                    ? Loc.T($"비상발전기 잔여: {selRt.floodTimer}일 (0일 시 침수 패널티)", $"Flood timer: D-{selRt.floodTimer} (floods at D-0)")
+                    : Loc.T("침수 안전 (영구)", "Flood Safe (Permanent)"));
             string specDesc = selRt != null && selRt.trappedSpecialist != SpecialistRole.None && !selRt.specialistRescued
                 ? Loc.T($"고립 전문가: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, true)}", $"Trapped: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, false)}")
                 : Loc.T("고립 전문가 없음", "No trapped specialist");
@@ -504,6 +513,25 @@ namespace LastStation
                 $"Crew: {_selectedCrewIds.Count}/{seatCap} | Cost: {eval.fuelCost}L{partsStrEn}\n{crewWarn}"
             );
 
+            bool showStabilize = selRt != null && selRt.isOpened && selRt.floodTimer >= 0 && _selectedStationId != "528";
+            _mapStabilizeBtn.gameObject.SetActive(showStabilize);
+            if (showStabilize)
+            {
+                FacilitySystem.GetStationStabilizeCost(s, out int stabFuel, out int stabParts);
+                bool canStab = FacilitySystem.CanStabilizeStationFlood(s, _selectedStationId);
+                string costKo = stabParts > 0 ? $"{stabFuel}L · 부품 {stabParts}" : $"{stabFuel}L";
+                string costEn = stabParts > 0 ? $"{stabFuel}L · {stabParts} Pt" : $"{stabFuel}L";
+                _mapStabilizeBtn.GetComponentInChildren<Text>().text = selRt.floodTimer == 0
+                    ? Loc.T($"침수 복구·영구 방수 ({costKo})", $"Drain & Stabilize ({costEn})")
+                    : Loc.T($"침수 방지 보수 ({costKo})", $"Stabilize Sump ({costEn})");
+                UITheme.StyleButton(_mapStabilizeBtn, canStab, UITheme.BtnSuccess, UITheme.SporeGreen);
+                UITheme.SetAnchors(_mapLaunchBtn.GetComponent<RectTransform>(), 0.50f, 0.04f, 0.97f, 0.23f, 4f);
+            }
+            else
+            {
+                UITheme.SetAnchors(_mapLaunchBtn.GetComponent<RectTransform>(), 0.03f, 0.04f, 0.97f, 0.23f, 4f);
+            }
+
             bool canLaunchBtn = eval.canLaunch && _selectedCrewIds.Count > 0;
             _mapLaunchBtn.GetComponentInChildren<Text>().text = Loc.T(
                 "원정대 출발 (내일 오전 결과 보고)",
@@ -533,9 +561,8 @@ namespace LastStation
             bool showChoices = !pe.eventResolved;
             _retTitleText.gameObject.SetActive(showChoices);
             _retDescText.gameObject.SetActive(showChoices);
-            _retSafeBtn.gameObject.SetActive(showChoices);
-            _retPushBtn.gameObject.SetActive(showChoices);
-            _retRetreatBtn.gameObject.SetActive(showChoices);
+            for (int i = 0; i < _retChoiceBtns.Count; i++)
+                _retChoiceBtns[i].gameObject.SetActive(false);
 
             _retSummaryText.gameObject.SetActive(pe.eventResolved);
             _retConfirmBtn.gameObject.SetActive(pe.eventResolved);
@@ -548,19 +575,15 @@ namespace LastStation
                     _retTitleText.text = lines.Length > 0 ? lines[0].Trim() : stName;
                     _retDescText.text = lines.Length > 1 ? lines[1].Trim() : inkBody;
 
-                    Button[] btns = { _retSafeBtn, _retPushBtn, _retRetreatBtn };
-                    Color[] bgCols = { UITheme.BtnPrimary, UITheme.BtnDanger, UITheme.BtnNormal };
-                    Color?[] borderCols = { UITheme.ColdCyan, UITheme.AlertRed, null };
-
-                    for (int i = 0; i < btns.Length; i++)
+                    int count = Mathf.Min(inkChoices.Count, _retChoiceBtns.Count);
+                    LayoutChoiceButtons(count);
+                    for (int i = 0; i < count; i++)
                     {
-                        bool active = i < inkChoices.Count;
-                        btns[i].gameObject.SetActive(active);
-                        if (active)
-                        {
-                            btns[i].GetComponentInChildren<Text>().text = inkChoices[i];
-                            UITheme.StyleButton(btns[i], true, bgCols[i], borderCols[i]);
-                        }
+                        string label = inkChoices[i];
+                        var btn = _retChoiceBtns[i];
+                        btn.gameObject.SetActive(true);
+                        btn.GetComponentInChildren<Text>().text = label;
+                        StyleExpeditionChoiceButton(btn, i, label);
                     }
                 }
                 else
@@ -570,22 +593,19 @@ namespace LastStation
                     _retDescText.text = Loc.T(evt.descKo, evt.descEn);
 
                     bool moduleCovers = evt.preferredModule != MotorcarModule.None && FacilitySystem.HasEquippedModule(s, evt.preferredModule);
-                    if (evt.requiresMist && s.mist <= 0 && !moduleCovers)
+                    string safeText = (evt.requiresMist && s.mist <= 0 && !moduleCovers)
+                        ? Loc.T("안전: 비상 양압 환기 (미스트 대신 경유 90L 소모 · 무피해)", "Safe: Emergency Positive-Pressure Purge (Spend 90L Fuel, 0% spore)")
+                        : Loc.T(evt.safeTextKo, evt.safeTextEn);
+                    string[] labels = { safeText, Loc.T(evt.pushTextKo, evt.pushTextEn), Loc.T(evt.retreatTextKo, evt.retreatTextEn) };
+                    LayoutChoiceButtons(3);
+                    for (int i = 0; i < 3; i++)
                     {
-                        _retSafeBtn.GetComponentInChildren<Text>().text = Loc.T(
-                            "안전: 비상 양압 환기 (미스트 대신 경유 90L 소모 · 무피해)",
-                            "Safe: Emergency Positive-Pressure Purge (Spend 90L Fuel, 0% spore)");
+                        _retChoiceBtns[i].gameObject.SetActive(true);
+                        _retChoiceBtns[i].GetComponentInChildren<Text>().text = labels[i];
+                        UITheme.StyleButton(_retChoiceBtns[i], true,
+                            i == 0 ? UITheme.BtnPrimary : (i == 1 ? UITheme.BtnDanger : UITheme.BtnNormal),
+                            i == 0 ? UITheme.ColdCyan : (i == 1 ? UITheme.AlertRed : (Color?)null));
                     }
-                    else
-                    {
-                        _retSafeBtn.GetComponentInChildren<Text>().text = Loc.T(evt.safeTextKo, evt.safeTextEn);
-                    }
-                    _retPushBtn.GetComponentInChildren<Text>().text = Loc.T(evt.pushTextKo, evt.pushTextEn);
-                    _retRetreatBtn.GetComponentInChildren<Text>().text = Loc.T(evt.retreatTextKo, evt.retreatTextEn);
-
-                    UITheme.StyleButton(_retSafeBtn, true, UITheme.BtnPrimary, UITheme.ColdCyan);
-                    UITheme.StyleButton(_retPushBtn, true, UITheme.BtnDanger, UITheme.AlertRed);
-                    UITheme.StyleButton(_retRetreatBtn, true, UITheme.BtnNormal);
                 }
             }
             else
@@ -593,9 +613,45 @@ namespace LastStation
                 _retSummaryText.text = Loc.T(pe.summaryKo, pe.summaryEn);
                 _retConfirmBtn.GetComponentInChildren<Text>().text = Loc.T(
                     "물자 하역 완료 -> 오전 일과 시작",
-                    "Unload Cargo -> Start Morning Ops");
+                    "Unload Cargo → Start Morning Ops");
                 UITheme.StyleButton(_retConfirmBtn, true, UITheme.BtnPrimary, UITheme.ColdCyan);
             }
+        }
+
+        private void LayoutChoiceButtons(int count)
+        {
+            if (count <= 0) return;
+            const float topY = 0.54f;
+            const float botY = 0.04f;
+            const float gap = 0.015f;
+            float totalH = topY - botY;
+            float btnH = Mathf.Min(0.14f, (totalH - gap * (count - 1)) / count);
+            float usedH = btnH * count + gap * (count - 1);
+            float startY = topY - (totalH - usedH) * 0.5f;
+
+            for (int i = 0; i < count && i < _retChoiceBtns.Count; i++)
+            {
+                float yMax = startY - i * (btnH + gap);
+                float yMin = yMax - btnH;
+                UITheme.SetAnchors(_retChoiceBtns[i].GetComponent<RectTransform>(), 0.04f, yMin, 0.96f, yMax, 2f);
+            }
+        }
+
+        private static void StyleExpeditionChoiceButton(Button btn, int index, string label)
+        {
+            if (label.Contains("후퇴") || label.Contains("Retreat") || label.Contains("Abort"))
+                UITheme.StyleButton(btn, true, UITheme.BtnNormal);
+            else if (label.Contains("강행") || label.Contains("징발") || label.Contains("강탈") || label.Contains("Push") || label.Contains("Requisition") || label.Contains("Raid"))
+                UITheme.StyleButton(btn, true, UITheme.BtnDanger, UITheme.AlertRed);
+            else if (label.Contains("기술자") || label.Contains("의사") || label.Contains("경호원") || label.Contains("포로") || label.Contains("은혜")
+                     || label.Contains("Engineer") || label.Contains("Doctor") || label.Contains("Guard") || label.Contains("Captive"))
+                UITheme.StyleButton(btn, true, UITheme.BtnPurple, UITheme.Line5Purple);
+            else if (label.Contains("식량") || label.Contains("교역") || label.Contains("나눔") || label.Contains("Ration") || label.Contains("Trade") || label.Contains("Share"))
+                UITheme.StyleButton(btn, true, UITheme.BtnAmber, UITheme.WarmAmber);
+            else if (index == 0)
+                UITheme.StyleButton(btn, true, UITheme.BtnPrimary, UITheme.ColdCyan);
+            else
+                UITheme.StyleButton(btn, true, UITheme.BtnSuccess, UITheme.SporeGreen);
         }
     }
 }

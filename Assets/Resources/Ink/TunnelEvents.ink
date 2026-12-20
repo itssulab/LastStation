@@ -12,6 +12,7 @@ VAR has_guard = false
 VAR has_doctor = false
 VAR has_engineer = false
 VAR fuel = 1000
+VAR food = 20
 VAR line0_anomaly = 0
 VAR roll = 50
 VAR flag_saved_captive = false
@@ -52,6 +53,13 @@ VAR delta_line0 = 0
     -> h2s_valve_room
 + {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 추가 소모해 양압 돌파|Emergency Purge: Burn +90L Fuel for positive pressure}]
     ~ delta_fuel = delta_fuel - 90
+    -> h2s_valve_room
++ {has_engineer} [{lang_ko:기술자 우회: 벽면 배기 밸브 수동 개방 (+부품 1 · 안전)|Engineer Bypass: Crack wall exhaust valve (+1 Pt · Safe)}]
+    ~ delta_parts = delta_parts + 1
+    -> h2s_valve_room
++ {food >= 2} [{lang_ko:저속 포복: 비상식량 소모해 가스대 우회 (-식량 2 · 보상 85%)|Slow Crawl: Ration boost & creep past (-2 Food · 85% haul)}]
+    ~ delta_food = delta_food - 2
+    ~ reward_pct = 85
     -> h2s_valve_room
 + [{lang_ko:강행: 조명 끄고 무환기 고속 돌파 (고보상 · 폭발/부상 위험)|Push: Blackout run at full throttle (High haul · Ignition/injury risk)}]
     { (has_engineer and roll < 27) or (not has_engineer and roll < 45) :
@@ -119,6 +127,9 @@ VAR delta_line0 = 0
         }
     }
     -> DONE
++ [{lang_ko:밸브실 잔여 경유 배관 드레인 (+경유 110L · 안전)|Drain residual diesel line (+110L Fuel · Safe)}]
+    ~ delta_fuel = delta_fuel + 110
+    -> DONE
 
 
 === EVT_RATS ===
@@ -136,6 +147,12 @@ VAR delta_line0 = 0
     -> rats_wreck
 + {not has_uvc and not has_mist and fuel >= 90} [{lang_ko:비상 환기: 경유 90L 배기가스 역분사 돌파|Emergency: Burn +90L Fuel exhaust purge}]
     ~ delta_fuel = delta_fuel - 90
+    -> rats_wreck
++ {has_guard} [{lang_ko:경호원 섬광탄: 열원 무리 즉시 분산 (+식량 4 · 안전)|Guard Flashbang: Scatter swarm cleanly (+4 Food · Safe)}]
+    ~ delta_food = delta_food + 4
+    -> rats_wreck
++ {food >= 3} [{lang_ko:식량 유인: 미끼 투척 후 안전 우회 (-식량 3 · 안전)|Ration Decoy: Lure swarm away (-3 Food · Safe)}]
+    ~ delta_food = delta_food - 3
     -> rats_wreck
 + [{lang_ko:강행: 헤드라이트 점멸·충각 돌파 (+부품 2 · 부상/노출 위험)|Push: Strobe headlights & ram through (+2 Parts · Bite/exposure risk)}]
     { (has_guard and roll < 22) or (not has_guard and roll < 40) :
@@ -187,6 +204,10 @@ VAR delta_line0 = 0
         Idled the engine to pry out 1 spare Part from the cab.
     }
     -> DONE
++ [{lang_ko:객차 구급함 및 생존자 기록 수습 (+약 1 · 불만 -2%)|Recover carriage first-aid kit (+1 Med · -2% Unrest)}]
+    ~ delta_meds = delta_meds + 1
+    ~ delta_disc = delta_disc - 2
+    -> DONE
 
 
 === EVT_AMBUSH ===
@@ -206,6 +227,12 @@ VAR delta_line0 = 0
     - else:
         Paid the toll and rolled through without gunfire.
     }
+    -> DONE
++ {has_guard} [{lang_ko:경호원 전술 대치: 무혈 후퇴 유도 (무소모 · 안전)|Guard Standoff: Force raiders back without blood (Free)}]
+    -> ambush_aftermath
++ {food >= 6} [{lang_ko:식량 거래: 통조림 6개 넘기고 우회 통과 (-식량 6 · 불만 -2%)|Ration Barter: Trade 6 Food for passage (-6 Food · -2% Unrest)}]
+    ~ delta_food = delta_food - 6
+    ~ delta_disc = delta_disc - 2
     -> DONE
 + [{lang_ko:강행: 바리케이드 정면 강습 (+경유 260L/+부품 2 · 반격 위험)|Push: Assault the barricade (+260L/+2 Parts · Ambush risk)}]
     { (has_guard and roll < 27) or (not has_guard and roll < 45) :
@@ -253,6 +280,9 @@ VAR delta_line0 = 0
         Loaded every last drop of their 130L diesel reserve.
     }
     -> DONE
++ [{lang_ko:무장 무전기·철물 장비 해체 (+부품 2)|Strip raider radio & barricade parts (+2 Pt)}]
+    ~ delta_parts = delta_parts + 2
+    -> DONE
 
 
 === EVT_SHELTER ===
@@ -268,6 +298,12 @@ VAR delta_line0 = 0
 + {not has_cargo and fuel >= 90} [{lang_ko:안전: 경유 90L 들여 인양 크레인 가동|Safe: Spend 90L fuel to run hoist crane}]
     ~ delta_fuel = delta_fuel - 90
     -> shelter_inner
++ {has_engineer} [{lang_ko:기술자 지지대 보강: 균열 천장 안전 고정 (+부품 1)|Engineer Shore-Up: Brace ceiling safely (+1 Pt)}]
+    ~ delta_parts = delta_parts + 1
+    -> shelter_inner
++ [{lang_ko:외곽 팔레트 신속 수거 (안전 · 보상 80%)|Quick Sweep: Outer pallets only (Safe · 80% haul)}]
+    ~ reward_pct = 80
+    -> DONE
 + [{lang_ko:강행: 균열 천장 아래 수작업 반출 (+경유 200L/+부품 2 · 낙반 위험)|Push: Haul manually under cracked roof (+200L/+2 Parts · Collapse risk)}]
     { (has_engineer and roll < 17) or (not has_engineer and roll < 35) :
         ~ delta_contam = delta_contam + 6
@@ -301,6 +337,10 @@ VAR delta_line0 = 0
     -> DONE
 + [{lang_ko:보조 경유 드럼통 적재 (+경유 160L)|Load backup diesel drum (+160L Fuel)}]
     ~ delta_fuel = delta_fuel + 160
+    -> DONE
++ [{lang_ko:제독 장비와 예비 부품 수습 (+부품 1 · +미스트 1)|Grab parts & decon mist (+1 Pt · +1 Mist)}]
+    ~ delta_parts = delta_parts + 1
+    ~ delta_mist = delta_mist + 1
     -> DONE
 
 
@@ -698,6 +738,12 @@ VAR delta_line0 = 0
 + {not has_drain and fuel >= 80} [{lang_ko:안전: 경유 80L 고출력 가속으로 침수대 우회|Safe: Burn 80L Fuel to power past the cascade}]
     ~ delta_fuel = delta_fuel - 80
     -> yangpyeong_sump
++ {has_engineer} [{lang_ko:기술자 임시 차수: 배수벽 패치 보수 (+부품 1 · 안전)|Engineer Patch: Brace seepage seam (+1 Pt · Safe)}]
+    ~ delta_parts = delta_parts + 1
+    -> yangpyeong_sump
++ [{lang_ko:도보 우회: 가벼운 화물만 회수 (안전 · 보상 80%)|Light Bypass: Carry outer haul cleanly (80% haul)}]
+    ~ reward_pct = 80
+    -> DONE
 + [{lang_ko:강행: 빙하수 속 수레 인양 (+경유 180L/+식량 6 · 저체온/노출 위험)|Push: Haul the cart in freezing water (+180L/+6 Food · Risk)}]
     { (has_engineer and roll < 20) or (not has_engineer and roll < 38) :
         ~ delta_contam = delta_contam + 6
@@ -734,6 +780,9 @@ VAR delta_line0 = 0
     ~ delta_parts = delta_parts + 1
     ~ delta_disc = delta_disc - 3
     -> DONE
++ [{lang_ko:배수 밸브실 예비 경유 드럼 회수 (+경유 150L)|Drain spare diesel drum (+150L Fuel)}]
+    ~ delta_fuel = delta_fuel + 150
+    -> DONE
 
 
 === EVT_524_GHOST_PLATFORM ===
@@ -749,6 +798,13 @@ VAR delta_line0 = 0
 + {not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 살포 후 하층 승강장 수색|Safe: Deploy 1 Mist before entering lower bay}]
     ~ delta_mist = delta_mist - 1
     -> ghost_524_inner
++ {has_doctor} [{lang_ko:의사 생물 채취: 포자 시료 안전 확보 (+약 1 · 포자 연구)|Doctor Sweep: Secure bio-sample cleanly (+1 Med · Spore Arc)}]
+    ~ delta_meds = delta_meds + 1
+    ~ set_flag = "spore_sample"
+    -> ghost_524_inner
++ [{lang_ko:원격 조명 탐색: 상층 궤도만 신속 수색 (안전 · 보상 75%)|Remote Lamp Recon: Stay on upper deck (Safe · 75% haul)}]
+    ~ reward_pct = 75
+    -> DONE
 + [{lang_ko:강행: 소음 없이 어둠 속 진입 (+부품 2/+약 1 · 45% 포자 노출)|Push: Enter silently in the dark (+2 Parts/+1 Meds · 45% spore)}]
     { (has_doctor and roll < 25) or (not has_doctor and roll < 45) :
         ~ delta_contam = delta_contam + 9
@@ -786,6 +842,10 @@ VAR delta_line0 = 0
     ~ delta_disc = delta_disc - 4
     ~ delta_line0 = 1
     -> DONE
++ [{lang_ko:제0노선 릴레이 보드 분해 (+부품 2 · 제0노선 공명 +1)|Strip Line 0 relay board (+2 Pt · Line 0 +1)}]
+    ~ delta_parts = delta_parts + 2
+    ~ delta_line0 = 1
+    -> DONE
 
 
 === EVT_526_YEOUIDO_IFC ===
@@ -800,6 +860,12 @@ VAR delta_line0 = 0
     -> ifc_core
 + {not has_armor and not has_guard and fuel >= 110} [{lang_ko:안전: 경유 110L 나눠주고 변전실 단독 접근권 합의|Safe: Share 110L Fuel for sole substation access}]
     ~ delta_fuel = delta_fuel - 110
+    -> ifc_core
++ {has_engineer} [{lang_ko:기술자 우회: 후면 전력구 배선으로 무혈 진입 (무소모)|Engineer Bypass: Slip through rear bus tunnel (Free)}]
+    -> ifc_core
++ {food >= 8} [{lang_ko:식량 협상: 여의도 정찰대와 식량 교환 (-식량 8 · 불만 -5%)|Food Diplomacy: Share 8 Food for peace (-8 Food · -5% Unrest)}]
+    ~ delta_food = delta_food - 8
+    ~ delta_disc = delta_disc - 5
     -> ifc_core
 + [{lang_ko:강행: 비상 계단 우회 강습 (+경유 280L/+부품 2 · 교전 부상 위험)|Push: Flank via service stairs (+280L/+2 Parts · Combat risk)}]
     { (has_guard and roll < 22) or (not has_guard and roll < 45) :
@@ -836,6 +902,10 @@ VAR delta_line0 = 0
 + [{lang_ko:고압 커패시터 및 발전 부품 회수 (+부품 2 · +경유 140L)|Salvage grid capacitors & diesel (+2 Parts · +140L Fuel)}]
     ~ delta_parts = delta_parts + 2
     ~ delta_fuel = delta_fuel + 140
+    -> DONE
++ [{lang_ko:IFC 의무실 응급 약품·미스트 반출 (+약 2 · +미스트 1)|Loot IFC clinic vault (+2 Meds · +1 Mist)}]
+    ~ delta_meds = delta_meds + 2
+    ~ delta_mist = delta_mist + 1
     -> DONE
 
 
@@ -981,6 +1051,15 @@ VAR delta_line0 = 0
     ~ delta_disc = delta_disc - 6
     ~ set_flag = "helped_locals"
     -> omokgyo_bazaar
++ {food >= 5} [{lang_ko:식량 나눔: 통조림 5개 배분 (-식량 5 · 불만 -4% · 서사 기억)|Share Rations: Hand over 5 Food (-5 Food · -4% Unrest)}]
+    ~ delta_food = delta_food - 5
+    ~ delta_disc = delta_disc - 4
+    ~ set_flag = "helped_locals"
+    -> omokgyo_bazaar
++ {has_doctor} [{lang_ko:의사 무료 진료: 상가 환자 치료 (무소모 · 불만 -8% · 서사 기억)|Doctor Clinic: Treat camp patients (Free · -8% Unrest)}]
+    ~ delta_disc = delta_disc - 8
+    ~ set_flag = "helped_locals"
+    -> omokgyo_bazaar
 + [{lang_ko:강제 징발: 창고 자물쇠를 끊고 물자 압수 (+경유 180L/+식량 6 · 불만 +5%)|Requisition: Cut locker and seize stock (+180L/+6 Food · +5% Unrest)}]
     { (has_guard and roll < 20) or (not has_guard and roll < 38) :
         ~ crew_injured = not has_armor
@@ -1031,6 +1110,9 @@ VAR delta_line0 = 0
     - else:
         Traded warm diesel for 2 clean equipment parts.
     }
+    -> DONE
++ [{lang_ko:상가 발전기 잉여 경유 수령 (+경유 160L)|Accept surplus mall generator diesel (+160L Fuel)}]
+    ~ delta_fuel = delta_fuel + 160
     -> DONE
 
 
@@ -1100,6 +1182,10 @@ VAR delta_line0 = 0
     ~ delta_fuel = delta_fuel - 80
     ~ set_flag = "met_marcus"
     -> songjeong_truck
++ {food >= 5} [{lang_ko:식량 나눔: 따뜻한 비상식량 지원 (-식량 5 · 마커스 기억)|Share Rations: Warm meal for Marcus (-5 Food · Remembered)}]
+    ~ delta_food = delta_food - 5
+    ~ set_flag = "met_marcus"
+    -> songjeong_truck
 + [{lang_ko:강행: 대화 없이 제빙유 탱크 강제 추출 (+경유 240L · 동상/노출 위험)|Push: Siphon tank without waiting (+240L Fuel · Frost risk)}]
     { (has_guard and roll < 22) or (not has_guard and roll < 42) :
         ~ crew_injured = not has_armor
@@ -1134,6 +1220,10 @@ VAR delta_line0 = 0
 + [{lang_ko:결빙 방지 항공 혼합 경유와 소독액 (+경유 220L · +미스트 1)|Siphon anti-gel jet diesel & mist (+220L Fuel · +1 Mist)}]
     ~ delta_fuel = delta_fuel + 220
     ~ delta_mist = delta_mist + 1
+    -> DONE
++ [{lang_ko:기내 응급 키트 및 장기 식량 수령 (+약 1 · +식량 6)|Take flight med-kit & rations (+1 Med · +6 Food)}]
+    ~ delta_meds = delta_meds + 1
+    ~ delta_food = delta_food + 6
     -> DONE
 
 
@@ -1215,6 +1305,10 @@ VAR delta_line0 = 0
 + {not flag_saved_captive and not has_armor and not has_guard and fuel >= 100} [{lang_ko:통행료 합의: 경유 100L 지불하고 신속 통과|Pay Toll: Hand over 100L Fuel for passage}]
     ~ delta_fuel = delta_fuel - 100
     -> singil_transfer
++ {food >= 6} [{lang_ko:식량 교섭: 1호선 대원들에게 통조림 제공 (-식량 6 · 불만 -3%)|Ration Pact: Share 6 Food with Line 1 (-6 Food · -3% Unrest)}]
+    ~ delta_food = delta_food - 6
+    ~ delta_disc = delta_disc - 3
+    -> singil_transfer
 + [{lang_ko:강행: 바리케이드 돌파 교전 (+경유 220L/+부품 2 · 부상 위험)|Push: Storm the barricade (+220L/+2 Parts · Combat risk)}]
     { (has_guard and roll < 22) or (not has_guard and roll < 44) :
         ~ crew_injured = not has_armor
@@ -1250,6 +1344,9 @@ VAR delta_line0 = 0
     ~ delta_food = delta_food + 8
     ~ delta_mist = delta_mist + 1
     -> DONE
++ [{lang_ko:1호선 예비 발전 경유 확보 (+경유 170L)|Claim Line 1 backup diesel (+170L Fuel)}]
+    ~ delta_fuel = delta_fuel + 170
+    -> DONE
 
 
 === EVT_FROZEN_TRAIN ===
@@ -1265,6 +1362,11 @@ VAR delta_line0 = 0
 + {not has_armor and fuel >= 70} [{lang_ko:안전: 경유 70L 열풍기 해빙 후 객차 진입|Safe: Burn 70L Fuel to thaw doors}]
     ~ delta_fuel = delta_fuel - 70
     -> train5088_cab
++ {has_engineer} [{lang_ko:기술자 해제: 외부 비상 공기 코크 개방 (무소모 · 안전)|Engineer Release: Trip emergency air cock (Free · Safe)}]
+    -> train5088_cab
++ [{lang_ko:승강장 낙하 짐만 신속 수거 (안전 · 보상 80%)|Quick Sweep: Grab spilled bags only (Safe · 80% haul)}]
+    ~ reward_pct = 80
+    -> DONE
 + [{lang_ko:강행: 지붕 비상 해치 돌파 수색 (+경유 160L/+부품 1 · 낙상 위험)|Push: Climb icy roof hatch (+160L/+1 Part · Fall risk)}]
     { (has_guard and roll < 20) or (not has_guard and roll < 38) :
         ~ crew_injured = not has_armor
@@ -1300,6 +1402,9 @@ VAR delta_line0 = 0
 + [{lang_ko:운전실 인버터 예비 부품 분해 (+부품 2)|Strip driver cab inverter (+2 Parts)}]
     ~ delta_parts = delta_parts + 2
     -> DONE
++ [{lang_ko:차량 보조 히터 경유 회수 (+경유 160L)|Siphon auxiliary heater diesel (+160L Fuel)}]
+    ~ delta_fuel = delta_fuel + 160
+    -> DONE
 
 
 === EVT_SPORE_BLOOM ===
@@ -1317,6 +1422,10 @@ VAR delta_line0 = 0
     -> spore_core
 + {not has_uvc and not has_mist and fuel >= 80} [{lang_ko:비상 소각: 경유 80L 화염 배기로 포자 억제|Emergency Burn: Spend 80L Fuel to suppress spores}]
     ~ delta_fuel = delta_fuel - 80
+    -> spore_core
++ {has_doctor} [{lang_ko:의사 정밀 채취: 약용 자실체만 안전 확보 (+약 1 · 포자 연구)|Doctor Harvest: Safe clinical sample (+1 Med · Spore Arc)}]
+    ~ delta_meds = delta_meds + 1
+    ~ set_flag = "spore_sample"
     -> spore_core
 + [{lang_ko:강행: 포자막 속으로 들어가 발광 균사 채취 (+약 2/+경유 140L · 노출 위험)|Push: Harvest caps raw (+2 Meds/+140L · High spore risk)}]
     { (has_doctor and roll < 28) or (not has_doctor and roll < 48) :
@@ -1354,6 +1463,10 @@ VAR delta_line0 = 0
 + [{lang_ko:봉인 연료 캔과 장비 부품 수거 (+경유 180L · +부품 1)|Haul sealed fuel drum & part (+180L Fuel · +1 Part)}]
     ~ delta_fuel = delta_fuel + 180
     ~ delta_parts = delta_parts + 1
+    -> DONE
++ [{lang_ko:군락 전면 소독 및 공기 정화 (포자 -5% · 불만 -3%)|Sterilize bloom completely (-5% Spore · -3% Unrest)}]
+    ~ delta_contam = delta_contam - 5
+    ~ delta_disc = delta_disc - 3
     -> DONE
 
 

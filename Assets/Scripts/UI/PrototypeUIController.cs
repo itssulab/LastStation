@@ -128,6 +128,7 @@ namespace LastStation
         private Text _mapDetailText;
         private Button _mapSlotABtn;
         private Button _mapSlotBBtn;
+        private Button _mapStabilizeBtn;
         private Button _mapLaunchBtn;
 
         private GameObject _expReturnModal;
@@ -136,9 +137,7 @@ namespace LastStation
         private Text _retCrewText;
         private Text _retTitleText;
         private Text _retDescText;
-        private Button _retSafeBtn;
-        private Button _retPushBtn;
-        private Button _retRetreatBtn;
+        private readonly List<Button> _retChoiceBtns = new List<Button>();
         private Text _retSummaryText;
         private Button _retConfirmBtn;
 

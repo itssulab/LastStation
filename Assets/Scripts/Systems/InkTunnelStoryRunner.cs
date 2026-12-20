@@ -176,6 +176,7 @@ namespace LastStation
             story.variablesState["has_doctor"] = hasDoctor;
             story.variablesState["has_engineer"] = hasEngineer;
             story.variablesState["fuel"] = s.fuel;
+            story.variablesState["food"] = s.food;
             story.variablesState["line0_anomaly"] = s.line0AnomalyCount;
             story.variablesState["roll"] = GameRng.NextInt(s, 100);
             story.variablesState["flag_saved_captive"] = FacilitySystem.HasStoryFlag(s, "saved_captive");
