@@ -39,6 +39,110 @@ namespace LastStation
             }
         }
 
+        public static void PickUniqueName(GameState s, System.Random rng, out string nameKo, out string nameEn)
+        {
+            var used = new HashSet<string>();
+            if (s != null && s.residents != null)
+            {
+                for (int i = 0; i < s.residents.Count; i++)
+                    if (!string.IsNullOrEmpty(s.residents[i].nameKo)) used.Add(s.residents[i].nameKo);
+            }
+            int pick = rng != null ? rng.Next(NamesKo.Length) : 0;
+            for (int step = 0; step < NamesKo.Length; step++)
+            {
+                int cand = (pick + step) % NamesKo.Length;
+                if (!used.Contains(NamesKo[cand]))
+                {
+                    nameKo = NamesKo[cand];
+                    nameEn = NamesEn[cand];
+                    return;
+                }
+            }
+            nameKo = NamesKo[pick];
+            nameEn = NamesEn[pick];
+        }
+
+        private static GateContactData BuildMysteryStrangerCard(System.Random rng)
+        {
+            int variant = rng.Next(4);
+            GateContactData c;
+            switch (variant)
+            {
+                case 0:
+                    c = new GateContactData
+                    {
+                        contactType = GateContactType.SurvivorCard,
+                        titleKo = "[정체불명] 트렌치코트와 중절모의 사내",
+                        titleEn = "[UNKNOWN] Trenchcoat & Fedora Stranger",
+                        descKo = "깊게 눌러쓴 페도라 챙 아래 얼굴이 전혀 보이지 않는다. 젖은 코트 주머니에 낡은 손전등과 알 수 없는 금속 칩을 쥐고 조용히 고개를 숙인다.",
+                        descEn = "A brimmed fedora hides their face completely. Inside the damp trenchcoat pocket clinks a worn flashlight and an unlabeled metallic chip.",
+                        scanClueKo = "[판독 불가] 열화상 반사 차폐 — 체온·감염 여부 확인 실패",
+                        scanClueEn = "[UNREADABLE] Thermal shielding detected — vitals inconclusive",
+                        isGroup = false,
+                        groupSize = 1,
+                        leadRole = SpecialistRole.None,
+                        mysteryVisualType = 1,
+                        carryFood = 2
+                    };
+                    break;
+                case 1:
+                    c = new GateContactData
+                    {
+                        contactType = GateContactType.SurvivorCard,
+                        titleKo = "[정체불명] 구식 쌍통 방독면의 선로원",
+                        titleEn = "[UNKNOWN] Vintage Gas-Mask Railman",
+                        descKo = "5호선 개통 초기 형식을 닮은 낡은 황동 렌즈 방독면을 쓴 채 아무 말 없이 철로 방향을 가리킨다. 젖은 필터통에서 희미한 쇳소리가 난다.",
+                        descEn = "Wearing a relic twin-canister brass-lens mask, they point silently down the dark tunnel. Faint rattling leaks from the rusted filters.",
+                        scanClueKo = "[판독 불가] 구식 차폐 마스크로 호흡음·체온 판독 실패",
+                        scanClueEn = "[UNREADABLE] Mask blocks respiration audio & thermal lock",
+                        isGroup = false,
+                        groupSize = 1,
+                        leadRole = SpecialistRole.None,
+                        mysteryVisualType = 2,
+                        carryParts = 1
+                    };
+                    break;
+                case 2:
+                    c = new GateContactData
+                    {
+                        contactType = GateContactType.SurvivorCard,
+                        titleKo = "[정체불명] 은색 서류가방의 침묵자",
+                        titleEn = "[UNKNOWN] Mute with Silver Briefcase",
+                        descKo = "어두운 후드로 얼굴을 감싼 인물이 차가운 은색 서류가방을 두 팔로 꼭 껴안고 있다. 질문에는 대답 대신 손목에 찬 손전등을 두 번 깜빡인다.",
+                        descEn = "A hooded figure cradles a frost-free silver briefcase tightly against their chest. Instead of speaking, they blink a torch twice.",
+                        scanClueKo = "[판독 불가] 전자기 노이즈 간섭 — 생체 스캔 오류",
+                        scanClueEn = "[UNREADABLE] Heavy EM interference scrambling bio-scanner",
+                        isGroup = false,
+                        groupSize = 1,
+                        leadRole = SpecialistRole.None,
+                        mysteryVisualType = 3,
+                        carryMeds = 1
+                    };
+                    break;
+                default:
+                    c = new GateContactData
+                    {
+                        contactType = GateContactType.SurvivorCard,
+                        titleKo = "[정체불명] 거꾸로 가는 회중시계의 방랑자",
+                        titleEn = "[UNKNOWN] Wanderer with Backward Watch",
+                        descKo = "바바리코트 소매 밖으로 내민 손목에 초침이 거꾸로 도는 회중시계가 걸려 있다. \"아직 그 열차 시간이 아닙니다\"라고만 낮게 중얼거린다.",
+                        descEn = "A pocketwatch ticking backward dangles from a damp coat cuff. \"It isn't time for that train yet,\" they murmur softly.",
+                        scanClueKo = "[판독 불가] 체온계 바늘 진동 이상 — 정밀 검진 불가",
+                        scanClueEn = "[UNREADABLE] Sensor needle erratic — vitals unverified",
+                        isGroup = false,
+                        groupSize = 1,
+                        leadRole = SpecialistRole.None,
+                        mysteryVisualType = 1,
+                        carryMist = 1
+                    };
+                    break;
+            }
+            FillCargoSummary(c);
+            c.cargoSummaryKo += " · [성향 불명]";
+            c.cargoSummaryEn += " · [Intent Unknown]";
+            return c;
+        }
+
         public static void GenerateMorningContacts(GameState s)
         {
             s.todayContacts.Clear();
@@ -46,26 +150,110 @@ namespace LastStation
 
             var rng = MakeRng(s.seed, s.day, 101);
 
-            // Day 1 fixed tutorial group: 3-person rail crew (1 Engineer + 2 Citizens)
+            // Day 1: 5 varied starter arrival scenarios per run seed!
             if (s.day == 1)
             {
-                var tut = new GateContactData
+                int scenario = rng.Next(5);
+                GateContactData tut;
+                switch (scenario)
                 {
-                    contactType = GateContactType.SurvivorCard,
-                    titleKo = "3인 선로 점검 작업반 (Day 1 초기 합류)",
-                    titleEn = "3-Person Rail Maintenance Crew (Day 1)",
-                    descKo = "대정전 직전 대피 중이던 지하철 보선 작업반 3명이 방화셔터를 두드린다. 기술자 1명과 일반 시민 2명이다.",
-                    descEn = "Three rail maintenance workers caught in the blackout knock on the shutter. 1 Engineer and 2 Citizens.",
-                    scanClueKo = "[정상] 전원 체온 36.5°C / 호흡기 이상 없음",
-                    scanClueEn = "[CLEAR] All 36.5°C · Clear respiration",
-                    isGroup = true,
-                    groupSize = 3,
-                    hasSingleFeverMember = false,
-                    leadRole = SpecialistRole.Engineer,
-                    leadActuallyInfected = false,
-                    carryParts = 1,
-                    carryFood = 3
-                };
+                    case 0:
+                        tut = new GateContactData
+                        {
+                            contactType = GateContactType.SurvivorCard,
+                            titleKo = "선임 보선 기술자 & 작업반 (Day 1 초기 합류)",
+                            titleEn = "Veteran Rail Engineer & Crew (Day 1)",
+                            descKo = "5호선 노후 설비만 15년째 만져 온 선임 기술자와 보선반 시민 2명이 방화셔터를 두드린다. \"울 시간 있으면 펌프부터 돌려. 얼어 죽는 건 공평하거든.\"",
+                            descEn = "A veteran Line 5 engineer and two crewmates knock at the shutter. \"Save the tears and grab a wrench—the freeze kills everyone equally.\"",
+                            scanClueKo = "[정상] 전원 체온 36.5°C / 호흡기 이상 없음",
+                            scanClueEn = "[CLEAR] All 36.5°C · Clear respiration",
+                            isGroup = true,
+                            groupSize = 3,
+                            hasSingleFeverMember = false,
+                            leadRole = SpecialistRole.Engineer,
+                            leadActuallyInfected = false,
+                            carryParts = 1,
+                            carryFood = 3
+                        };
+                        break;
+                    case 1:
+                        tut = new GateContactData
+                        {
+                            contactType = GateContactType.SurvivorCard,
+                            titleKo = "당직 응급의료팀 (Day 1 초기 합류)",
+                            titleEn = "ER Triage Team (Day 1)",
+                            descKo = "인근 병원 정전 직후 비상 약품 가방을 챙겨 지하로 내려온 의사와 간호 보조 2명. \"환자 받을 준비가 돼 있나요?\"",
+                            descEn = "An ER physician and two clinic staff who fled the blackout with emergency kits. \"Do you have an isolation bed ready?\"",
+                            scanClueKo = "[정상] 전원 체온 36.4°C / 호흡기 깨끗함",
+                            scanClueEn = "[CLEAR] All 36.4°C · Clear respiration",
+                            isGroup = true,
+                            groupSize = 3,
+                            hasSingleFeverMember = false,
+                            leadRole = SpecialistRole.Doctor,
+                            leadActuallyInfected = false,
+                            carryMeds = 1,
+                            carryMist = 1,
+                            carryFood = 2
+                        };
+                        break;
+                    case 2:
+                        tut = new GateContactData
+                        {
+                            contactType = GateContactType.SurvivorCard,
+                            titleKo = "지하 호송 경호원 & 피난민 (Day 1 초기 합류)",
+                            titleEn = "Transit Guard & Evacuees (Day 1)",
+                            descKo = "진압 방패를 든 전직 경호원이 시민 2명을 보호하며 B1 셔터를 두드린다. \"앞으로 지상에서 내려오는 놈들, 전부 착하진 않을 겁니다.\"",
+                            descEn = "A veteran security guard escorting two citizens pounds on B1. \"Not everyone coming down those stairs will stay friendly.\"",
+                            scanClueKo = "[정상] 전원 체온 36.5°C / 호흡기 이상 없음",
+                            scanClueEn = "[CLEAR] All 36.5°C · Clear respiration",
+                            isGroup = true,
+                            groupSize = 3,
+                            hasSingleFeverMember = false,
+                            leadRole = SpecialistRole.Guard,
+                            leadActuallyInfected = false,
+                            carryMist = 1,
+                            carryFood = 4
+                        };
+                        break;
+                    case 3:
+                        tut = new GateContactData
+                        {
+                            contactType = GateContactType.SurvivorCard,
+                            titleKo = "지하상가 식료품 대피 가족 (Day 1 초기 합류)",
+                            titleEn = "Subway Market Family (Day 1)",
+                            descKo = "셔터가 내리기 직전 매점 통조림을 가득 쓸어 담아 온 시민 3명이다. 전문 기술은 없지만 든든한 비상 식량과 일손을 들고 왔다.",
+                            descEn = "Three civilians carrying armloads of canned rations salvaged from the subway mall. No specialists, but ample food and willing hands.",
+                            scanClueKo = "[정상] 전원 체온 36.6°C / 호흡기 이상 없음",
+                            scanClueEn = "[CLEAR] All 36.6°C · Clear respiration",
+                            isGroup = true,
+                            groupSize = 3,
+                            hasSingleFeverMember = false,
+                            leadRole = SpecialistRole.None,
+                            leadActuallyInfected = false,
+                            carryFood = 8,
+                            carryParts = 1
+                        };
+                        break;
+                    default:
+                        tut = new GateContactData
+                        {
+                            contactType = GateContactType.SurvivorCard,
+                            titleKo = "비상 경유 수송 기술자 2인조 (Day 1 초기 합류)",
+                            titleEn = "Emergency Diesel Haulers (Day 1)",
+                            descKo = "보조 경유 드럼통을 손수레에 싣고 선로를 따라 내려온 설비 기술자와 조수다. \"불부터 안 꺼지게 해 두자고요.\"",
+                            descEn = "A technician and assistant pushing backup diesel drums down the frozen track. \"Let's keep the lights on first.\"",
+                            scanClueKo = "[정상] 전원 체온 36.5°C / 호흡기 이상 없음",
+                            scanClueEn = "[CLEAR] All 36.5°C · Clear respiration",
+                            isGroup = true,
+                            groupSize = 2,
+                            hasSingleFeverMember = false,
+                            leadRole = SpecialistRole.Engineer,
+                            leadActuallyInfected = false,
+                            carryFuel = 280,
+                            carryParts = 1
+                        };
+                        break;
+                }
                 FillCargoSummary(tut);
                 s.todayContacts.Add(tut);
                 return;
@@ -87,8 +275,8 @@ namespace LastStation
                         descEn = "Crew member exposed to tunnel spores yesterday awaits clearance in the B1 airlock.",
                         scanClueKo = GetScanText(s, actuallyInfected, true, true),
                         scanClueEn = GetScanText(s, actuallyInfected, true, false),
-                        cargoSummaryKo = "우리 역 소속 대원 (의무실 격리 관찰 시 약 소모 없이 확산 차단)",
-                        cargoSummaryEn = "Station personnel (Isolation Bed halts spread · 0 Meds)",
+                        cargoSummaryKo = "우리 역 소속 대원 (의무실 격리 관찰 시 치료제 소모 없이 확산 차단)",
+                        cargoSummaryEn = "Station personnel (Isolation Bed halts spread · 0 Medkits)",
                         isGroup = false,
                         groupSize = 1,
                         leadActuallyInfected = actuallyInfected,
@@ -98,6 +286,14 @@ namespace LastStation
                 }
                 s.pendingReturningSuspect = false;
                 s.pendingSuspectResidentId = null;
+            }
+
+            // Cross-Phase Story-Linked B1 Contacts (max 1 per morning on Day 4+)
+            if (s.day >= 4 && s.todayContacts.Count < 3)
+            {
+                var storyCard = TryBuildStoryContact(s);
+                if (storyCard != null)
+                    s.todayContacts.Add(storyCard);
             }
 
             // Day 2~7: Varied refugees, families, clerks, injured workers, and occasional high-risk temptation
@@ -156,8 +352,88 @@ namespace LastStation
             }
         }
 
+        private static GateContactData TryBuildStoryContact(GameState s)
+        {
+            if (FacilitySystem.HasStoryFlag(s, "helped_locals") && !FacilitySystem.HasStoryFlag(s, "envoy_visited"))
+            {
+                return new GateContactData
+                {
+                    contactType = GateContactType.TraderCaravan,
+                    titleKo = "[스토리 사절] 오목교 연맹 대표 서윤",
+                    titleEn = "[STORY ENVOY] Seoyun of Omokgyo Confederation",
+                    descKo = "오목교 생존자 대표 서윤이 직접 5호선 선로를 걸어 찾아왔다. \"양화나루의 호의는 잊지 않았습니다. 우선 우호 물물교환부터 시작하죠.\"",
+                    descEn = "Omokgyo representative Seoyun walked the dark track to your shutter. \"We remember Yanghwa's mercy. Let's start with a friendly trade.\"",
+                    scanClueKo = "요청: 경유 120L  ->  제공: 설비 부품 2 (자치연맹 호감↑)",
+                    scanClueEn = "Give: 120L Fuel  ->  Receive: 2 Parts (Republic Arc+)",
+                    cargoSummaryKo = "연맹 사절 특별 교역 (수락 시 서윤 대표단과 신뢰 강화)",
+                    cargoSummaryEn = "Special envoy trade (accepting strengthens Confederation ties)",
+                    giveType = ResourceType.Fuel,
+                    giveAmount = 120,
+                    receiveType = ResourceType.Parts,
+                    receiveAmount = 2,
+                    storyFlagOnAnyResolve = "envoy_visited",
+                    storyFlagOnAccept = "envoy_trade_ok"
+                };
+            }
+
+            if (FacilitySystem.HasStoryFlag(s, "airlift_signal") && !FacilitySystem.HasStoryFlag(s, "marcus_courier"))
+            {
+                return new GateContactData
+                {
+                    contactType = GateContactType.TraderCaravan,
+                    titleKo = "[스토리 연락] 마커스의 송정 항공 연락병",
+                    titleEn = "[STORY COURIER] Marcus's Songjeong Runner",
+                    descKo = "항공 정비사 마커스가 보낸 연락병이 121.5MHz 중계 주파수 쪽지를 들고 셔터 앞에 섰다. \"마커스 씨가 비상 식량만 조금 나누어 주면 항공용 예비 부품을 넘기랍니다.\"",
+                    descEn = "A runner sent by aviation mechanic Marcus holds a 121.5MHz frequency card. \"Marcus says spare a few rations and this avionics part is yours.\"",
+                    scanClueKo = "요청: 식량 6  ->  제공: 설비 부품 2 (구조기 암호 보강)",
+                    scanClueEn = "Give: 6 Food  ->  Receive: 2 Parts (Airlift Cipher+)",
+                    cargoSummaryKo = "마커스 연락병 특별 교역 (구조기 아크 연계)",
+                    cargoSummaryEn = "Marcus courier trade (links into Airlift Arc)",
+                    giveType = ResourceType.Food,
+                    giveAmount = 6,
+                    receiveType = ResourceType.Parts,
+                    receiveAmount = 2,
+                    storyFlagOnAnyResolve = "marcus_courier",
+                    storyFlagOnAccept = "marcus_trade_ok"
+                };
+            }
+
+            if (FacilitySystem.HasStoryFlag(s, "spore_sample") && !FacilitySystem.HasStoryFlag(s, "cult_pilgrim"))
+            {
+                var pilgrim = new GateContactData
+                {
+                    contactType = GateContactType.SurvivorCard,
+                    titleKo = "[스토리 접촉] 심부 포자 순례자 (치료제·미스트)",
+                    titleEn = "[STORY CONTACT] Deep Spore Pilgrim (Medkit & Mist)",
+                    descKo = "푸른빛 유리병을 품에 안은 생존자가 떨림 없는 목소리로 말한다. \"영하 60도에서도 얼지 않는 온기가 여기 모인다는 소문을 들었습니다.\"",
+                    descEn = "A calm stranger clutching a glowing vial speaks without shivering. \"Word travels down the bores—you hold the spore that defies -60°C.\"",
+                    scanClueKo = "[의심] 체온 37.9°C · 소매에 발광 포자 미세 분진",
+                    scanClueEn = "[SUSPECT] 37.9°C · Faint bioluminescent spore dust on cuffs",
+                    isGroup = false,
+                    groupSize = 1,
+                    leadRole = SpecialistRole.None,
+                    leadActuallyInfected = true,
+                    carryMeds = 1,
+                    carryMist = 1,
+                    storyFlagOnAnyResolve = "cult_pilgrim",
+                    storyFlagOnAccept = "cult_pilgrim_admitted"
+                };
+                FillCargoSummary(pilgrim);
+                return pilgrim;
+            }
+
+            return null;
+        }
+
         private static GateContactData BuildVariedVisitorCard(GameState s, System.Random rng, int avoidIndex, out int pickedIndex)
         {
+            // Day 2+: ~22% chance to spawn an unpredictable Mysterious Stranger
+            if (s.day >= 2 && s.day <= 14 && rng.Next(100) < 22)
+            {
+                pickedIndex = -2;
+                return BuildMysteryStrangerCard(rng);
+            }
+
             var visitorSheet = GameSheetLoader.LoadSynchronously()?.Visitors;
             if (visitorSheet != null && visitorSheet.Count > 0)
             {
@@ -264,8 +540,8 @@ namespace LastStation
                         contactType = GateContactType.SurvivorCard,
                         titleKo = "약국 약제사 조수 (시민 1명 · 의약품 소지)",
                         titleEn = "Pharmacy Assistant (1 Citizen · Meds)",
-                        descKo = "역전 약국 진열장에서 항진균제 상자를 챙겨 내려온 생존자. 화산재를 마셨는지 연신 마른기침을 한다.",
-                        descEn = "Fled a surface pharmacy clutching crates of antifungals, hacking from volcanic ash.",
+                        descKo = "역전 약국 진열장에서 치료제 상자를 챙겨 내려온 생존자. 화산재를 마셨는지 연신 마른기침을 한다.",
+                        descEn = "Fled a surface pharmacy clutching crates of medkits, hacking from volcanic ash.",
                         scanClueKo = GetScanText(s, inf, true, true),
                         scanClueEn = GetScanText(s, inf, true, false),
                         isGroup = false,
@@ -330,8 +606,8 @@ namespace LastStation
                         contactType = GateContactType.SurvivorCard,
                         titleKo = "고립 응급실 당직 의사 (의사 1명)",
                         titleEn = "Stranded ER Physician (1 Doctor)",
-                        descKo = "환자들을 대피시키다 병원 본관 정전으로 고립됐던 의사. 왕진 가방에 항진균제만 챙겨 내려왔다.",
-                        descEn = "An ER doctor carrying a medical kit with antifungals after the surface clinic froze.",
+                        descKo = "환자들을 대피시키다 병원 본관 정전으로 고립됐던 의사. 왕진 가방에 치료제만 챙겨 내려왔다.",
+                        descEn = "An ER doctor carrying a medical kit after the surface clinic froze.",
                         scanClueKo = GetScanText(s, inf, sus, true),
                         scanClueEn = GetScanText(s, inf, sus, false),
                         isGroup = false,
@@ -460,7 +736,7 @@ namespace LastStation
             if (c.carryFuel > 0) { ko.Add($"경유 +{c.carryFuel}L"); en.Add($"Fuel +{c.carryFuel}L"); }
             if (c.carryFood > 0) { ko.Add($"식량 +{c.carryFood}"); en.Add($"Food +{c.carryFood}"); }
             if (c.carryParts > 0) { ko.Add($"부품 +{c.carryParts}"); en.Add($"Parts +{c.carryParts}"); }
-            if (c.carryMeds > 0) { ko.Add($"항진균제 +{c.carryMeds}"); en.Add($"Meds +{c.carryMeds}"); }
+            if (c.carryMeds > 0) { ko.Add($"치료제 +{c.carryMeds}"); en.Add($"Medkit +{c.carryMeds}"); }
             if (c.carryMist > 0) { ko.Add($"제독미스트 +{c.carryMist}"); en.Add($"Mist +{c.carryMist}"); }
 
             c.cargoSummaryKo = "합류/지참: " + string.Join(" · ", ko);
@@ -513,10 +789,10 @@ namespace LastStation
                 contactType = GateContactType.TraderCaravan,
                 titleKo = "병원 탈출 구호팀 (의약품 교환)",
                 titleEn = "Hospital Supply Runners",
-                descKo = "경유 240L를 나눠주면 항진균제 2개를 넘겨주겠다고 한다.",
-                descEn = "They will trade 2 Antifungals for 240L of Diesel.",
-                scanClueKo = "교환 조건: 경유 -240L  ->  항진균제 +2",
-                scanClueEn = "Barter: -240L Fuel  ->  +2 Meds",
+                descKo = "경유 240L를 나눠주면 치료제 2개를 넘겨주겠다고 한다.",
+                descEn = "They will trade 2 Medkits for 240L of Diesel.",
+                scanClueKo = "교환 조건: 경유 -240L  ->  치료제 +2",
+                scanClueEn = "Barter: -240L Fuel  ->  +2 Medkits",
                 cargoSummaryKo = "외부 상인 (역내 입주하지 않고 물자만 교환)",
                 cargoSummaryEn = "External trader (Barter only, does not join station)",
                 giveType = ResourceType.Fuel,
@@ -539,8 +815,8 @@ namespace LastStation
             }
 
             if (actuallyInfected || suspicious)
-                return ko ? "[Lv.1 스캔] 발열(38.1~38.3°C) 감지 — 단순 동상인지 포자 잠복인지 판별 불가 (병상 격리 관찰 시 약 소모 0)"
-                          : "[Lv.1 Scan] Fever (38.2°C) — frostbite or spores? (Isolation Bed requires 0 Meds)";
+                return ko ? "[Lv.1 스캔] 발열(38.1~38.3°C) 감지 — 단순 동상인지 포자 잠복인지 판별 불가 (병상 격리 관찰 시 치료제 소모 0)"
+                          : "[Lv.1 Scan] Fever (38.2°C) — frostbite or spores? (Isolation Bed requires 0 Medkits)";
             return ko ? "[Lv.1 스캔] 정상 체온 (36.5°C) / 외관 특이사항 없음" : "[Lv.1 Scan] Normal temp (36.5°C) · No anomalies";
         }
 
@@ -591,8 +867,8 @@ namespace LastStation
                         r.quarantineDaysLeft = 1;
                         AudioManager.PlaySfx(AudioManager.SFX_AIRLOCK_HISS);
                         FacilitySystem.AddScadaLog(s,
-                            $"[검역] 복귀 대원 {r.nameKo} 음압 병상 관찰 격리 (약 소모 0, 확산 차단).",
-                            $"[GATE] {r.nameEn} placed in Isolation Bed (0 Meds, spread blocked).");
+                            $"[검역] 복귀 대원 {r.nameKo} 음압 병상 관찰 격리 (치료제 소모 0, 확산 차단).",
+                            $"[GATE] {r.nameEn} placed in Isolation Bed (0 Medkits, spread blocked).");
                     }
                     else
                     {
@@ -637,7 +913,11 @@ namespace LastStation
                 {
                     AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
                     FacilitySystem.AddScadaLog(s, $"[개찰구] {c.titleKo} 입역 거부.", $"[GATE] {c.titleEn} denied entry.");
+                    if (s.day >= 3 && GameRng.NextInt(s, 100) < 30)
+                        EchoSystem.ScheduleEcho(s, 3, "rejected_revenge", c.titleKo, c.titleEn);
                 }
+                if (!string.IsNullOrEmpty(c.storyFlagOnAnyResolve))
+                    FacilitySystem.SetStoryFlag(s, c.storyFlagOnAnyResolve);
                 AdvanceContact(s);
                 return;
             }
@@ -683,10 +963,14 @@ namespace LastStation
 
                 GrantLoot(s, c);
                 AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, true, rng);
+                if (!string.IsNullOrEmpty(c.storyFlagOnAnyResolve))
+                    FacilitySystem.SetStoryFlag(s, c.storyFlagOnAnyResolve);
+                if (!string.IsNullOrEmpty(c.storyFlagOnAccept))
+                    FacilitySystem.SetStoryFlag(s, c.storyFlagOnAccept);
                 AudioManager.PlaySfx(AudioManager.SFX_AIRLOCK_HISS);
                 FacilitySystem.AddScadaLog(s,
-                    $"[개찰구] {c.titleKo} 입역 — 발열 의심자 음압 병상 관찰 격리 (약 소모 0).",
-                    $"[GATE] {c.titleEn} admitted—suspect placed in Isolation Bed (0 Meds).");
+                    $"[개찰구] {c.titleKo} 입역 — 발열 의심자 음압 병상 관찰 격리 (치료제 소모 0).",
+                    $"[GATE] {c.titleEn} admitted—suspect placed in Isolation Bed (0 Medkits).");
                 AdvanceContact(s);
                 return;
             }
@@ -719,6 +1003,10 @@ namespace LastStation
             }
             GrantLoot(s, c);
             AddResidentsFromCard(s, c, c.groupSize, c.leadActuallyInfected, false, rng);
+            if (!string.IsNullOrEmpty(c.storyFlagOnAnyResolve))
+                FacilitySystem.SetStoryFlag(s, c.storyFlagOnAnyResolve);
+            if (!string.IsNullOrEmpty(c.storyFlagOnAccept))
+                FacilitySystem.SetStoryFlag(s, c.storyFlagOnAccept);
             AudioManager.PlaySfx(AudioManager.SFX_TURNSTILE_PASS);
             FacilitySystem.AddScadaLog(s,
                 $"[개찰구] {c.titleKo} 전원 일반 입역 허가.",
@@ -782,14 +1070,15 @@ namespace LastStation
                         FacilitySystem.ClearFloorSlotsFor(s, chosen.id);
                         chosen.injuryDaysLeft = BalanceConfig.RaiderSortieInjuryDays;
                     }
-                    string injKo = injured ? $" / {chosen.nameKo} 부상({BalanceConfig.RaiderSortieInjuryDays}일)" : "";
-                    string injEn = injured ? $" / {chosen.nameEn} injured ({BalanceConfig.RaiderSortieInjuryDays}d)" : "";
+                    string injKo = injured ? $" / {chosen.nameKo} 부상" : "";
+                    string injEn = injured ? $" / {chosen.nameEn} injured" : "";
                     FacilitySystem.AddScadaLog(s,
                         $"[기습 요격 성공!] 역공 방어력({sortieDef}) >= 습격({c.raidPower}). 노획 부품 +{BalanceConfig.RaiderSortieSalvageParts}{injKo}!",
                         $"[COUNTER-SORTIE WIN] Sortie ({sortieDef}) >= Raid ({c.raidPower}). Salvaged +{BalanceConfig.RaiderSortieSalvageParts} Pt{injEn}!");
                 }
                 else
                 {
+                    s.raidFailCount++;
                     if (s.fuel >= 180)
                     {
                         s.fuel -= 180;
@@ -812,8 +1101,8 @@ namespace LastStation
                         FacilitySystem.ClearFloorSlotsFor(s, chosen.id);
                         chosen.injuryDaysLeft = BalanceConfig.RaiderSortieInjuryDays;
                         FacilitySystem.AddScadaLog(s,
-                            $"[교전 부상] {chosen.nameKo} 기습전 중 부상 ({BalanceConfig.RaiderSortieInjuryDays}일 요양 필요).",
-                            $"[SORTIE INJURY] {chosen.nameEn} wounded in clash ({BalanceConfig.RaiderSortieInjuryDays}d recovery).");
+                            $"[교전 부상] {chosen.nameKo} 기습전 중 부상 (의무실 요양 필요).",
+                            $"[SORTIE INJURY] {chosen.nameEn} wounded in clash (requires recovery).");
                     }
                 }
                 AdvanceContact(s);
@@ -831,6 +1120,7 @@ namespace LastStation
             }
             else
             {
+                s.raidFailCount++;
                 if (s.fuel >= 300)
                 {
                     s.fuel -= 300;
@@ -864,6 +1154,8 @@ namespace LastStation
                 string bonusKo = recv > c.receiveAmount ? $" (암호 해독 +{recv - c.receiveAmount})" : "";
                 string bonusEn = recv > c.receiveAmount ? $" (Cipher +{recv - c.receiveAmount})" : "";
                 AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
+                if (!string.IsNullOrEmpty(c.storyFlagOnAccept))
+                    FacilitySystem.SetStoryFlag(s, c.storyFlagOnAccept);
                 FacilitySystem.AddScadaLog(s, $"[교역 성사] {c.scanClueKo}{bonusKo}", $"[TRADE] {c.scanClueEn}{bonusEn}");
             }
             else
@@ -871,6 +1163,8 @@ namespace LastStation
                 AudioManager.PlaySfx(AudioManager.SFX_UI_DENY);
                 FacilitySystem.AddScadaLog(s, "[교역 종료] 교역단이 셔터 밖으로 철수했습니다.", "[TRADE] Caravan departed.");
             }
+            if (!string.IsNullOrEmpty(c.storyFlagOnAnyResolve))
+                FacilitySystem.SetStoryFlag(s, c.storyFlagOnAnyResolve);
             AdvanceContact(s);
         }
 
@@ -918,15 +1212,34 @@ namespace LastStation
                     tier = role != SpecialistRole.None ? PassTier.Blue : PassTier.Green,
                     role = role,
                     isCommander = false,
+                    sporeStage = inf ? SporeStage.Latent : SporeStage.Clean,
+                    sporeStageDays = 0,
                     isInfectedLatent = inf,
                     latentDaysLeft = (inf && !quar) ? 2 : 0,
                     isConfirmedInfected = false,
                     isObservationOnly = quar,
                     isQuarantined = quar,
-                    quarantineDaysLeft = quar ? 1 : 0
+                    quarantineDaysLeft = quar ? 1 : 0,
+                    infectedByNameKo = inf ? c.titleKo : "",
+                    infectedByNameEn = inf ? c.titleEn : "",
+                    infectedDay = inf ? s.day : 0,
+                    isMystery = (i == 0 && c.mysteryVisualType > 0),
+                    mysteryVisualType = (i == 0) ? c.mysteryVisualType : 0
                 };
+                FacilitySystem.AssignNamedSpecialistIfNeeded(s, r);
                 s.residents.Add(r);
                 FacilitySystem.AutoAssignSpecialistIfEmpty(s, r);
+                if (r.isMystery)
+                    EchoSystem.ScheduleEcho(s, rng.Next(1, 3), "mystery_reveal", r.nameKo, r.nameEn);
+                if (inf && !quar)
+                {
+                    if (string.IsNullOrEmpty(s.lastPlagueSourceKo))
+                    {
+                        s.lastPlagueSourceKo = r.nameKo;
+                        s.lastPlagueSourceEn = r.nameEn;
+                    }
+                    EchoSystem.ScheduleEcho(s, 2, "admitted_cough_burst", r.nameKo, r.nameEn);
+                }
             }
         }
 

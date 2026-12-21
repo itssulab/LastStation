@@ -140,7 +140,11 @@ namespace LastStation
             {
                 int idx = i;
                 var btn = UITheme.CreateButton(box, $"RetChoice_{i}", "", UITheme.BtnPrimary, 14);
-                btn.onClick.AddListener(() => _gm.ResolveDawnExpeditionChoice(idx));
+                btn.onClick.AddListener(() =>
+                {
+                    int mapped = idx < _retChoiceInkIndices.Count ? _retChoiceInkIndices[idx] : idx;
+                    _gm.ResolveDawnExpeditionChoice(mapped);
+                });
                 btn.gameObject.SetActive(false);
                 _retChoiceBtns.Add(btn);
             }
@@ -395,8 +399,11 @@ namespace LastStation
                 _stationBorders[so.stationId].SetThickness(isSel || isReachableFront || (rt != null && rt.floodTimer > 0 && rt.floodTimer <= 5) ? 2.5f : 1.5f);
 
                 string shortName = Loc.Current == GameLang.KO ? so.shortKo : so.shortEn;
+                bool isExploredNode = isOpen || (rt != null && rt.visitCount > 0) || so.nodeType == StationNodeType.Base || so.nodeType == StationNodeType.Final;
                 string regenStr = rt != null && rt.hasRegenIncident ? " ★" : "";
-                string specStr = rt != null && rt.trappedSpecialist != SpecialistRole.None && !rt.specialistRescued ? " [+]" : "";
+                string specStr = rt != null && rt.trappedSpecialist != SpecialistRole.None && !rt.specialistRescued
+                    ? (isExploredNode ? " [+]" : " [?]")
+                    : "";
                 string openTag = isOpen && so.nodeType != StationNodeType.Base ? Loc.T("개통", "OPEN") : "";
 
                 _stationBtnLabels[so.stationId].color = txtCol;
@@ -434,7 +441,7 @@ namespace LastStation
                     if (r.isOnExpedition) lbl += Loc.T(" [원정중]", " [Away]");
                     else if (r.isQuarantined) lbl += Loc.T(" [격리]", " [Iso]");
                     else if (r.isConfirmedInfected) lbl += Loc.T(" [감염]", " [Sick]");
-                    else if (r.injuryDaysLeft > 0) lbl += Loc.T($" [부상 {r.injuryDaysLeft}d]", $" [Inj {r.injuryDaysLeft}d]");
+                    else if (r.injuryDaysLeft > 0) lbl += Loc.T(" [부상]", " [Inj]");
                     else lbl += Loc.T(" [피로]", " [Tired]");
                 }
 
@@ -480,9 +487,39 @@ namespace LastStation
                 : (selRt != null && selRt.floodTimer > 0
                     ? Loc.T($"비상발전기 잔여: {selRt.floodTimer}일 (0일 시 침수 패널티)", $"Flood timer: D-{selRt.floodTimer} (floods at D-0)")
                     : Loc.T("침수 안전 (영구)", "Flood Safe (Permanent)"));
-            string specDesc = selRt != null && selRt.trappedSpecialist != SpecialistRole.None && !selRt.specialistRescued
-                ? Loc.T($"고립 전문가: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, true)}", $"Trapped: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, false)}")
-                : Loc.T("고립 전문가 없음", "No trapped specialist");
+            bool isExplored = (selRt != null && (selRt.isOpened || selRt.visitCount > 0))
+                || selSo.nodeType == StationNodeType.Base
+                || selSo.nodeType == StationNodeType.Final;
+            string specDesc;
+            if (selRt != null && selRt.trappedSpecialist != SpecialistRole.None && !selRt.specialistRescued)
+            {
+                specDesc = isExplored
+                    ? Loc.T($"고립 전문가: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, true)}", $"Trapped: {FacilitySystem.GetRoleName(selRt.trappedSpecialist, false)}")
+                    : Loc.T("구조 신호: 미확인 생존자 비콘 감지 [?]", "Distress Beacon: Unidentified survivor signal [?]");
+            }
+            else
+            {
+                specDesc = isExplored ? Loc.T("고립 전문가 없음", "No trapped specialist") : Loc.T("생존자 신호: 미확인", "Survivor signal: Unknown");
+            }
+            string haulKo;
+            string haulEn;
+            if (isExplored)
+            {
+                haulKo = $"기본 자원: 경유 {selSo.baseFuel}L / 부품 {selSo.baseParts} / 식량 {selSo.baseFood} / 치료제 {selSo.baseMeds}";
+                haulEn = $"Base Haul: Fuel {selSo.baseFuel}L / Parts {selSo.baseParts} / Food {selSo.baseFood} / Medkit {selSo.baseMeds}";
+            }
+            else
+            {
+                var hintsKo = new List<string>();
+                var hintsEn = new List<string>();
+                if (selSo.baseMeds > 0) { hintsKo.Add("의료·치료제 구역"); hintsEn.Add("Medical/Medkit Zone"); }
+                if (selSo.baseFuel >= 600) { hintsKo.Add("대용량 연료 구역"); hintsEn.Add("Heavy Fuel Zone"); }
+                if (selSo.baseParts >= 3) { hintsKo.Add("설비·부품 밀집 구역"); hintsEn.Add("Parts/Machinery Zone"); }
+                if (selSo.baseFood >= 12) { hintsKo.Add("식량·보급 구역"); hintsEn.Add("Ration/Supply Zone"); }
+                if (hintsKo.Count == 0) { hintsKo.Add("정찰 미완료 (소규모 보급 추정)"); hintsEn.Add("Unscouted (light salvage suspected)"); }
+                haulKo = $"정찰 추정: {string.Join(" · ", hintsKo)} (개통 시 수치 공개)";
+                haulEn = $"Recon Hint: {string.Join(" · ", hintsEn)} (exact haul revealed once opened)";
+            }
             string openDesc = selRt != null && selRt.isOpened
                 ? (selSo.nodeType == StationNodeType.Base ? Loc.T("현재 본진", "Command Base") : Loc.T("개통 완료 (재파밍 + 이벤트)", "Opened (Repeat + events)"))
                 : Loc.T($"미개통 ({eval.unopenedCount}칸 개척 필요)", $"Unopened ({eval.unopenedCount} seg to breach)");
@@ -504,11 +541,11 @@ namespace LastStation
 
             _mapDetailText.text = Loc.T(
                 $"선택 역: {selSo.nameKo}  |  {openDesc}\n" +
-                $"기본 자원: 경유 {selSo.baseFuel}L / 부품 {selSo.baseParts} / 식량 {selSo.baseFood} / 약 {selSo.baseMeds}\n" +
+                $"{haulKo}\n" +
                 $"상태: {floodDesc} | {specDesc}\n{regenDesc}" +
                 $"탑승 대원: {_selectedCrewIds.Count}/{seatCap}명 | 소모 비용: 경유 {eval.fuelCost}L{partsStrKo}\n{crewWarn}",
                 $"Station: {selSo.nameEn}  |  {openDesc}\n" +
-                $"Base Haul: Fuel {selSo.baseFuel}L / Parts {selSo.baseParts} / Food {selSo.baseFood} / Meds {selSo.baseMeds}\n" +
+                $"{haulEn}\n" +
                 $"Status: {floodDesc} | {specDesc}\n{regenDesc}" +
                 $"Crew: {_selectedCrewIds.Count}/{seatCap} | Cost: {eval.fuelCost}L{partsStrEn}\n{crewWarn}"
             );
@@ -575,15 +612,50 @@ namespace LastStation
                     _retTitleText.text = lines.Length > 0 ? lines[0].Trim() : stName;
                     _retDescText.text = lines.Length > 1 ? lines[1].Trim() : inkBody;
 
-                    int count = Mathf.Min(inkChoices.Count, _retChoiceBtns.Count);
+                    // Compress cluttered 4-5 choices into a sharp 60 Seconds!-style 2-3 choice trio
+                    _retChoiceInkIndices.Clear();
+                    if (inkChoices.Count <= 3)
+                    {
+                        for (int i = 0; i < inkChoices.Count; i++) _retChoiceInkIndices.Add(i);
+                    }
+                    else
+                    {
+                        _retChoiceInkIndices.Add(0); // Slot 1: Best tactical / module / specialist choice
+                        int riskIdx = -1;
+                        for (int i = 1; i < inkChoices.Count - 1; i++)
+                        {
+                            string cText = inkChoices[i];
+                            if (cText.Contains("강행") || cText.Contains("징발") || cText.Contains("강탈")
+                                || cText.Contains("Push") || cText.Contains("Requisition") || cText.Contains("Raid"))
+                            {
+                                riskIdx = i;
+                                break;
+                            }
+                        }
+                        _retChoiceInkIndices.Add(riskIdx > 0 ? riskIdx : 1);
+                        _retChoiceInkIndices.Add(inkChoices.Count - 1); // Slot 3: Retreat / safe fallback
+                    }
+
+                    int count = Mathf.Min(_retChoiceInkIndices.Count, _retChoiceBtns.Count);
+                    bool isCargo2nd = InkTunnelStoryRunner.IsCargoSecondPickActive(out int firstPickedInkIdx);
                     LayoutChoiceButtons(count);
                     for (int i = 0; i < count; i++)
                     {
-                        string label = inkChoices[i];
+                        int inkIdx = _retChoiceInkIndices[i];
+                        string rawLabel = inkChoices[inkIdx];
+                        string displayLabel = ChoiceTextFormatter.Format(rawLabel);
                         var btn = _retChoiceBtns[i];
                         btn.gameObject.SetActive(true);
-                        btn.GetComponentInChildren<Text>().text = label;
-                        StyleExpeditionChoiceButton(btn, i, label);
+                        if (isCargo2nd && inkIdx == firstPickedInkIdx)
+                        {
+                            btn.GetComponentInChildren<Text>().text = Loc.T("[적재 완료] ", "[Loaded] ") + displayLabel;
+                            UITheme.StyleButton(btn, false, UITheme.BtnSuccess);
+                        }
+                        else
+                        {
+                            btn.GetComponentInChildren<Text>().text = displayLabel;
+                            StyleExpeditionChoiceButton(btn, i, rawLabel);
+                        }
                     }
                 }
                 else

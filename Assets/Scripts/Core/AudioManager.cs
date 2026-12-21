@@ -127,6 +127,9 @@ namespace LastStation
         private bool _muted;
 
         public static bool IsMuted => Instance != null && Instance._muted;
+        public static float MasterVolume => Instance != null ? Instance._masterVol : 1f;
+        public static float BgmVolume => Instance != null ? Instance._bgmVol : 0.85f;
+        public static float SfxVolume => Instance != null ? Instance._sfxVol : 0.95f;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatic()

@@ -84,4 +84,20 @@ namespace LastStation
         Relief = 1,   // 관제 입문
         Hardcore = 2  // 영하 60°C 극한
     }
+
+    public enum SporeStage
+    {
+        Clean = 0,
+        Latent = 1,       // 잠복 (무증상, 전염 가능!)
+        Symptomatic = 2,  // 발병 (기침·발열)
+        Severe = 3        // 중증 (미치료 시 사망 또는 광기화)
+    }
+
+    public enum SanityState
+    {
+        Stable = 0,
+        Anxious = 1,
+        Broken = 2,
+        Feral = 3         // 포자 동화 / 집단 광기
+    }
 }

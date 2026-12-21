@@ -22,9 +22,9 @@ namespace LastStation
         private Text _hudTempText;
         private Text _hudResText;
         private Text _hudPopText;
-        private Button _diffBtn;
         private Button _audioMuteBtn;
-        private Text _langBtnText;
+        private Button _settingsBtn;
+        private Button _titleBtn;
         private Button _resetBtn;
         private string _lastCctvContactKey = "";
         private Image _barWaterFill;
@@ -138,6 +138,7 @@ namespace LastStation
         private Text _retTitleText;
         private Text _retDescText;
         private readonly List<Button> _retChoiceBtns = new List<Button>();
+        private readonly List<int> _retChoiceInkIndices = new List<int>();
         private Text _retSummaryText;
         private Button _retConfirmBtn;
 
@@ -174,9 +175,13 @@ namespace LastStation
         private Text _endTitleText;
         private Text _endDescText;
         private Button _endDiffBtn;
+        private Button _endTitleBtn;
         private Button _endRestartBtn;
 
-        public void Initialize(GameManager gm)
+        private string _armedUpgradeKey = "";
+        private float _armedUpgradeTimer;
+
+        public void Initialize(GameManager gm, bool showTitleScreen = false)
         {
             _gm = gm;
             if (!_built)
@@ -184,6 +189,13 @@ namespace LastStation
                 BuildUI();
                 _built = true;
             }
+            if (showTitleScreen)
+            {
+                var saved = _gm.PeekSavedRun();
+                if (saved != null) _selectedNextDifficulty = saved.difficulty;
+            }
+            if (_titleScreen != null)
+                _titleScreen.SetActive(showTitleScreen);
             _gm.OnStateChanged -= Refresh;
             _gm.OnStateChanged += Refresh;
             Loc.OnLanguageChanged -= Refresh;
@@ -191,10 +203,49 @@ namespace LastStation
             Refresh();
         }
 
+        private void ClearTransientUIState()
+        {
+            _resetArmed = false;
+            _resetConfirmTimer = 0f;
+            _armedUpgradeKey = "";
+            _armedUpgradeTimer = 0f;
+            _storyResultText = "";
+            _lastCctvContactKey = "";
+            _lastTopScadaLog = "";
+            _selectedCrewIds.Clear();
+
+            if (_quarantineModal != null) _quarantineModal.SetActive(false);
+            if (_qInterrogatePanel != null) _qInterrogatePanel.SetActive(false);
+            if (_routeModal != null) _routeModal.SetActive(false);
+            if (_expReturnModal != null) _expReturnModal.SetActive(false);
+            if (_trainModal != null) _trainModal.SetActive(false);
+            if (_policyModal != null) _policyModal.SetActive(false);
+            if (_escapeModal != null) _escapeModal.SetActive(false);
+            if (_storyModal != null) _storyModal.SetActive(false);
+            if (_journalModal != null) _journalModal.SetActive(false);
+            if (_endModal != null) _endModal.SetActive(false);
+            if (_endingGalleryModal != null) _endingGalleryModal.SetActive(false);
+        }
+
         private void OnDestroy()
         {
             if (_gm != null) _gm.OnStateChanged -= Refresh;
             Loc.OnLanguageChanged -= Refresh;
+        }
+
+        private bool ConfirmOrArmUpgrade(string key)
+        {
+            if (_armedUpgradeKey == key && _armedUpgradeTimer > 0f)
+            {
+                _armedUpgradeKey = "";
+                _armedUpgradeTimer = 0f;
+                return true;
+            }
+            _armedUpgradeKey = key;
+            _armedUpgradeTimer = 3.5f;
+            AudioManager.PlaySfx(AudioManager.SFX_UI_CLICK);
+            Refresh();
+            return false;
         }
 
         private void Update()
@@ -206,6 +257,16 @@ namespace LastStation
                 {
                     _resetArmed = false;
                     RefreshResetBtnVisual();
+                }
+            }
+
+            if (!string.IsNullOrEmpty(_armedUpgradeKey))
+            {
+                _armedUpgradeTimer -= Time.unscaledDeltaTime;
+                if (_armedUpgradeTimer <= 0f)
+                {
+                    _armedUpgradeKey = "";
+                    Refresh();
                 }
             }
 
@@ -263,7 +324,11 @@ namespace LastStation
             BuildPolicyModal(root);
             BuildEscapeModal(root);
             BuildStoryModal(root);
+            BuildDailyJournalModal(root);
             BuildEndModal(root);
+            BuildTitleScreen(root);
+            BuildSettingsModal(root);
+            BuildEndingGalleryModal(root);
         }
 
         private void BuildTopHud(RectTransform root)
@@ -300,29 +365,28 @@ namespace LastStation
             UITheme.SetAnchors(dRt, 0.727f, 0.20f, 0.798f, 0.80f, 0f);
             _barDiscFill = UITheme.CreateFilledBar(dRt, "Fill", UITheme.Hex("#0E131A"), UITheme.AlertRed, out _barDiscText);
 
-            _diffBtn = UITheme.CreateButton(hud, "DiffBtn", "", UITheme.BtnNormal, 11);
-            UITheme.SetAnchors(_diffBtn.GetComponent<RectTransform>(), 0.804f, 0.20f, 0.856f, 0.80f, 0f);
-            _diffBtn.onClick.AddListener(() =>
-            {
-                _selectedNextDifficulty = BalanceConfig.NextDifficulty(_selectedNextDifficulty);
-                Refresh();
-            });
-
             _audioMuteBtn = UITheme.CreateButton(hud, "AudioMuteBtn", "", UITheme.BtnNormal, 11);
-            UITheme.SetAnchors(_audioMuteBtn.GetComponent<RectTransform>(), 0.861f, 0.20f, 0.903f, 0.80f, 0f);
+            UITheme.SetAnchors(_audioMuteBtn.GetComponent<RectTransform>(), 0.804f, 0.20f, 0.848f, 0.80f, 0f);
             _audioMuteBtn.onClick.AddListener(() =>
             {
                 AudioManager.ToggleMute();
                 Refresh();
             });
 
-            var langBtn = UITheme.CreateButton(hud, "LangBtn", "EN", UITheme.BtnNormal, 12);
-            UITheme.SetAnchors(langBtn.GetComponent<RectTransform>(), 0.908f, 0.20f, 0.948f, 0.80f, 0f);
-            _langBtnText = langBtn.GetComponentInChildren<Text>();
-            langBtn.onClick.AddListener(() => Loc.Toggle());
+            _settingsBtn = UITheme.CreateButton(hud, "SettingsBtn", "", UITheme.BtnNormal, 11);
+            UITheme.SetAnchors(_settingsBtn.GetComponent<RectTransform>(), 0.853f, 0.20f, 0.897f, 0.80f, 0f);
+            _settingsBtn.onClick.AddListener(() => OpenSettingsModal());
+
+            _titleBtn = UITheme.CreateButton(hud, "TitleBtn", "", UITheme.BtnNormal, 11);
+            UITheme.SetAnchors(_titleBtn.GetComponent<RectTransform>(), 0.902f, 0.20f, 0.946f, 0.80f, 0f);
+            _titleBtn.onClick.AddListener(() =>
+            {
+                AudioManager.PlaySfx(AudioManager.SFX_UI_MODAL_OPEN);
+                OpenTitleScreen();
+            });
 
             _resetBtn = UITheme.CreateButton(hud, "NewRunBtn", "", UITheme.BtnNormal, 11);
-            UITheme.SetAnchors(_resetBtn.GetComponent<RectTransform>(), 0.953f, 0.20f, 0.995f, 0.80f, 0f);
+            UITheme.SetAnchors(_resetBtn.GetComponent<RectTransform>(), 0.951f, 0.20f, 0.995f, 0.80f, 0f);
             _resetBtn.onClick.AddListener(() =>
             {
                 if (!_resetArmed)
@@ -333,9 +397,10 @@ namespace LastStation
                 }
                 else
                 {
-                    _resetArmed = false;
+                    var diff = _gm.State != null ? _gm.State.difficulty : _selectedNextDifficulty;
+                    ClearTransientUIState();
                     SaveSystem.DeleteSave();
-                    _gm.StartNewRun(null, _selectedNextDifficulty);
+                    _gm.StartNewRun(null, diff);
                 }
             });
         }
@@ -367,6 +432,7 @@ namespace LastStation
             UITheme.SetAnchors(_b1UpgradeBtn.GetComponent<RectTransform>(), 0.51f, 0.52f, 0.73f, 0.90f, 4f);
             _b1UpgradeBtn.onClick.AddListener(() =>
             {
+                if (!ConfirmOrArmUpgrade("b1_door")) return;
                 if (FacilitySystem.TryUpgradeB1Door(_gm.State))
                 {
                     _diorama.PlayWeldSparkBurst();
@@ -442,6 +508,7 @@ namespace LastStation
             UITheme.SetAnchors(_b3UpgradeBtn.GetComponent<RectTransform>(), 0.015f, 0.06f, 0.148f, 0.45f, 2f);
             _b3UpgradeBtn.onClick.AddListener(() =>
             {
+                if (!ConfirmOrArmUpgrade("b3_plant")) return;
                 if (FacilitySystem.TryUpgradeB3Plant(_gm.State))
                 {
                     _diorama.PlayWeldSparkBurst();
@@ -496,6 +563,7 @@ namespace LastStation
             UITheme.SetAnchors(_b4UpgradeBtn.GetComponent<RectTransform>(), 0.015f, 0.06f, 0.16f, 0.50f, 2f);
             _b4UpgradeBtn.onClick.AddListener(() =>
             {
+                if (!ConfirmOrArmUpgrade("b4_car")) return;
                 if (FacilitySystem.TryUpgradeMotorcar(_gm.State))
                 {
                     _diorama.PlayWeldSparkBurst();
@@ -523,6 +591,7 @@ namespace LastStation
                 UITheme.SetAnchors(btn.GetComponent<RectTransform>(), xMin, yMin, xMin + 0.105f, yMin + 0.40f, 2f);
                 btn.onClick.AddListener(() =>
                 {
+                    if (!ConfirmOrArmUpgrade($"mod_{m}")) return;
                     if (_gm.TryCraftModule(m))
                         _diorama.PlayWeldSparkBurst();
                 });
@@ -602,6 +671,13 @@ namespace LastStation
 
         public void Refresh()
         {
+            if (_titleScreen != null && _titleScreen.activeSelf)
+                RefreshTitleScreen();
+            if (_settingsModal != null && _settingsModal.activeSelf)
+                RefreshSettingsModal();
+            if (_endingGalleryModal != null && _endingGalleryModal.activeSelf)
+                RefreshEndingGalleryModal();
+
             if (_gm == null || _gm.State == null) return;
             var s = _gm.State;
 
@@ -618,8 +694,8 @@ namespace LastStation
             string blackoutWarnEn = s.blackoutDays > 0 ? $"  [BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}]" : "";
             _hudResText.color = s.blackoutDays > 0 ? UITheme.AlertRed : UITheme.TextLight;
             _hudResText.text = Loc.T(
-                $"경유: {s.fuel:N0}L{blackoutWarnKo}   식량: {s.food}   항진균제: {s.meds}   부품: {s.parts}   제독미스트: {s.mist}",
-                $"Fuel: {s.fuel:N0}L{blackoutWarnEn}   Food: {s.food}   Meds: {s.meds}   Parts: {s.parts}   Mist: {s.mist}");
+                $"경유: {s.fuel:N0}L{blackoutWarnKo}   식량: {s.food}   치료제: {s.meds}   부품: {s.parts}   제독미스트: {s.mist}",
+                $"Fuel: {s.fuel:N0}L{blackoutWarnEn}   Food: {s.food}   Medkit: {s.meds}   Parts: {s.parts}   Mist: {s.mist}");
 
             int cap = FacilitySystem.GetRecommendedCap(s);
             int projFuelNight = Mathf.Max(1, FacilitySystem.CalcProjectedFuelCost(s));
@@ -646,17 +722,6 @@ namespace LastStation
             UIVisualPolish.AnimateBarFill(_barDiscFill, s.discontent / 100f);
             _barDiscText.text = Loc.T($"불만 {s.discontent:0}%", $"Unrest {s.discontent:0}%");
 
-            Color diffBg = _selectedNextDifficulty == GameDifficulty.Hardcore
-                ? UITheme.BtnDanger
-                : (_selectedNextDifficulty == GameDifficulty.Relief ? UITheme.BtnSuccess : UITheme.BtnNormal);
-            Color? diffBorder = _selectedNextDifficulty == GameDifficulty.Hardcore
-                ? UITheme.AlertRed
-                : (_selectedNextDifficulty == GameDifficulty.Relief ? UITheme.SporeGreen : (Color?)null);
-            _diffBtn.GetComponentInChildren<Text>().text = Loc.T(
-                $"난이도\n{BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}",
-                $"Mode\n{BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}");
-            UITheme.StyleButton(_diffBtn, true, diffBg, diffBorder);
-
             if (_audioMuteBtn != null)
             {
                 bool muted = AudioManager.IsMuted;
@@ -665,7 +730,16 @@ namespace LastStation
                     : Loc.T("음향\nON", "SFX\nON");
                 UITheme.StyleButton(_audioMuteBtn, true, muted ? UITheme.BtnDanger : UITheme.BtnNormal, muted ? UITheme.AlertRed : (Color?)null);
             }
-            _langBtnText.text = Loc.Current == GameLang.KO ? "EN" : "한국어";
+            if (_settingsBtn != null)
+            {
+                _settingsBtn.GetComponentInChildren<Text>().text = Loc.T("설정", "Opts");
+                UITheme.StyleButton(_settingsBtn, true, UITheme.BtnNormal);
+            }
+            if (_titleBtn != null)
+            {
+                _titleBtn.GetComponentInChildren<Text>().text = Loc.T("타이틀", "Title");
+                UITheme.StyleButton(_titleBtn, true, UITheme.BtnNormal);
+            }
             RefreshResetBtnVisual();
 
             // Active Phase Focus Borders & Muted Dim Overlays
@@ -690,17 +764,22 @@ namespace LastStation
             _b1InfoText.text = Loc.T(
                 $"[B1 관문·검역층] 방폭셔터 Lv.{s.b1DoorLv} | 방어력: {defPower}\n남은 오전 접촉: {Mathf.Max(0, s.todayContacts.Count - s.currentContactIndex)}건",
                 $"[B1 Gate & Scan] Blast Shutter Lv.{s.b1DoorLv} | Def: {defPower}\nPending Contacts: {Mathf.Max(0, s.todayContacts.Count - s.currentContactIndex)}");
-            int dCost = FacilitySystem.GetUpgradeCost(s.b1DoorLv, true);
+            int dCost = FacilitySystem.GetUpgradeCost(s, s.b1DoorLv, true);
             bool canB1Up = s.b1DoorLv < 3 && s.parts >= dCost;
+            bool b1Armed = canB1Up && _armedUpgradeKey == "b1_door";
             _b1UpgradeBtn.GetComponentInChildren<Text>().text = s.b1DoorLv >= 3
                 ? Loc.T("셔터 MAX", "Shutter MAX")
-                : Loc.T($"셔터 Lv.{s.b1DoorLv + 1} (부품 {dCost})", $"Shutter Lv.{s.b1DoorLv + 1} ({dCost} Pt)");
-            UITheme.StyleButton(_b1UpgradeBtn, canB1Up, UITheme.BtnPrimary, UITheme.ColdCyan);
+                : (b1Armed
+                    ? Loc.T($"시공 확인?\n(-부품 {dCost})", $"Confirm?\n(-{dCost} Pt)")
+                    : Loc.T($"셔터 Lv.{s.b1DoorLv + 1} (부품 {dCost})", $"Shutter Lv.{s.b1DoorLv + 1} ({dCost} Pt)"));
+            UITheme.StyleButton(_b1UpgradeBtn, canB1Up, b1Armed ? UITheme.BtnAmber : UITheme.BtnPrimary, b1Armed ? UITheme.WarmAmber : UITheme.ColdCyan);
 
+            string gTrustKo = gRes != null && gRes.id == s.namedGuardId ? FacilitySystem.FormatTrustBadge(s.trustGuard, true) : "";
+            string gTrustEn = gRes != null && gRes.id == s.namedGuardId ? FacilitySystem.FormatTrustBadge(s.trustGuard, false) : "";
             _b1GuardBtn.GetComponentInChildren<Text>().text = gRes == null
                 ? Loc.T("B1 경호원: 미배치", "B1 Guard: None")
-                : Loc.T($"B1 경호원: {gRes.nameKo}" + (gActive ? "" : (gRes.isOnExpedition ? " (원정중)" : (gRes.injuryDaysLeft > 0 ? " (부상)" : " (피로)"))),
-                        $"B1 Guard: {gRes.nameEn}" + (gActive ? "" : (gRes.isOnExpedition ? " (Away)" : (gRes.injuryDaysLeft > 0 ? " (Injured)" : " (Fatigued)"))));
+                : Loc.T($"B1 경호원: {gRes.nameKo}{gTrustKo}" + (gActive ? "" : (gRes.isOnExpedition ? " (원정중)" : (gRes.injuryDaysLeft > 0 ? " (부상)" : " (피로)"))),
+                        $"B1 Guard: {gRes.nameEn}{gTrustEn}" + (gActive ? "" : (gRes.isOnExpedition ? " (Away)" : (gRes.injuryDaysLeft > 0 ? " (Injured)" : " (Fatigued)"))));
             UITheme.StyleButton(_b1GuardBtn, true, UITheme.BtnNormal);
 
             if (s.phase == DayPhase.MorningGate)
@@ -718,7 +797,7 @@ namespace LastStation
             }
 
             // B2 Floor
-            string polStr = s.policy == B2Policy.None ? Loc.T("미결정(Day5)", "Pending(D5)")
+            string polStr = s.policy == B2Policy.None ? Loc.T("미결정", "Pending")
                 : (s.policy == B2Policy.StrictElite ? Loc.T("엄격 정예", "Strict Elite") : Loc.T("자치 배급", "Open Ration"));
             int usedBeds = FacilitySystem.GetOccupiedInfirmaryBeds(s);
             int maxBeds = FacilitySystem.GetMaxInfirmaryBeds(s);
@@ -734,10 +813,12 @@ namespace LastStation
                 $"[B2 거주·의무] {polStr} | 병상 {usedBeds}/{maxBeds} | 인력 {activeWorkers}명 (연료-{workerSavePct:0}% · 방어+{workerDefBonus} · 식량+{workerFoodProd}/일)",
                 $"[B2 Living] {polStr} | Beds {usedBeds}/{maxBeds} | Workers {activeWorkers} (-{workerSavePct:0}% Fuel · +{workerDefBonus} Def · +{workerFoodProd} Food/d)");
 
+            string dTrustKo = docRes != null && docRes.id == s.namedDocId ? FacilitySystem.FormatTrustBadge(s.trustDoc, true) : "";
+            string dTrustEn = docRes != null && docRes.id == s.namedDocId ? FacilitySystem.FormatTrustBadge(s.trustDoc, false) : "";
             _b2DoctorBtn.GetComponentInChildren<Text>().text = docRes == null
                 ? Loc.T("B2 의사: 미배치", "B2 Doctor: None")
-                : Loc.T($"B2 의사: {docRes.nameKo}" + (docActive ? " (+1병상·자연치유)" : (docRes.isOnExpedition ? " (원정중)" : (docRes.injuryDaysLeft > 0 ? " (부상)" : " (피로)"))),
-                        $"B2 Doctor: {docRes.nameEn}" + (docActive ? " (+1Bed/Heal)" : (docRes.isOnExpedition ? " (Away)" : (docRes.injuryDaysLeft > 0 ? " (Injured)" : " (Fatigued)"))));
+                : Loc.T($"B2 의사: {docRes.nameKo}{dTrustKo}" + (docActive ? " (+1병상·자연치유)" : (docRes.isOnExpedition ? " (원정중)" : (docRes.injuryDaysLeft > 0 ? " (부상)" : " (피로)"))),
+                        $"B2 Doctor: {docRes.nameEn}{dTrustEn}" + (docActive ? " (+1Bed/Heal)" : (docRes.isOnExpedition ? " (Away)" : (docRes.injuryDaysLeft > 0 ? " (Injured)" : " (Fatigued)"))));
             UITheme.StyleButton(_b2DoctorBtn, true, UITheme.BtnNormal);
 
             bool hasUnisolatedSick = false;
@@ -759,17 +840,17 @@ namespace LastStation
             bool canIso = hasUnisolatedSick && usedBeds < maxBeds;
             _b2IsolateBtn.GetComponentInChildren<Text>().text = usedBeds >= maxBeds && hasUnisolatedSick
                 ? Loc.T("병상 격리 수용 (병상 만원)", "Isolate in Bed (Full)")
-                : Loc.T("병상 격리 수용 (약 소모 0)", "Isolate in Bed (0 Meds)");
+                : Loc.T("병상 격리 수용 (치료제 0)", "Isolate in Bed (0 Medkit)");
             UITheme.StyleButton(_b2IsolateBtn, canIso, UITheme.BtnPrimary, UITheme.ColdCyan);
 
             bool canMeds = hasMedsTarget && s.meds > 0;
-            _b2TreatBtn.GetComponentInChildren<Text>().text = Loc.T($"항진균제 즉시완치 (보유 {s.meds})", $"Instant Cure (-1 Meds / {s.meds})");
+            _b2TreatBtn.GetComponentInChildren<Text>().text = Loc.T($"치료제 투여 (감염·부상 / 보유 {s.meds})", $"Use Medkit (Cure / {s.meds})");
             UITheme.StyleButton(_b2TreatBtn, canMeds, UITheme.BtnSuccess, UITheme.SporeGreen);
 
             float banishPen = FacilitySystem.HasChip(s, "CHIP_MORALE_PA") ? 8f : 12f;
             _b2BanishBtn.GetComponentInChildren<Text>().text = Loc.T(
-                $"감염·격리자 추방 (약 0 / 불만+{banishPen:0})",
-                $"Banish Sick (0 Meds / +{banishPen:0}% Unrest)");
+                $"감염·격리자 추방 (치료제 0 / 불만+{banishPen:0})",
+                $"Banish Sick (0 Medkit / +{banishPen:0}% Unrest)");
             UITheme.StyleButton(_b2BanishBtn, hasBanishTarget, UITheme.BtnDanger, UITheme.AlertRed);
 
             // B3 Floor
@@ -777,19 +858,24 @@ namespace LastStation
             _b3InfoText.text = Loc.T(
                 $"[B3 플랜트층] 설비 Lv.{s.b3PlantLv} | 송전 절감: -{gridPct:0}%",
                 $"[B3 Plant] Facility Lv.{s.b3PlantLv} | Grid Save: -{gridPct:0}%");
-            int pCost = FacilitySystem.GetUpgradeCost(s.b3PlantLv, false);
+            int pCost = FacilitySystem.GetUpgradeCost(s, s.b3PlantLv, false);
             bool canB3Up = s.b3PlantLv < 3 && s.parts >= pCost;
+            bool b3Armed = canB3Up && _armedUpgradeKey == "b3_plant";
             _b3UpgradeBtn.GetComponentInChildren<Text>().text = s.b3PlantLv >= 3
                 ? Loc.T("플랜트 MAX", "Plant MAX")
-                : Loc.T($"플랜트 Lv.{s.b3PlantLv + 1}\n(부품 {pCost})", $"Plant Lv.{s.b3PlantLv + 1}\n({pCost} Pt)");
-            UITheme.StyleButton(_b3UpgradeBtn, canB3Up, UITheme.BtnPrimary, UITheme.ColdCyan);
+                : (b3Armed
+                    ? Loc.T($"시공 확인?\n(-부품 {pCost})", $"Confirm?\n(-{pCost} Pt)")
+                    : Loc.T($"플랜트 Lv.{s.b3PlantLv + 1}\n(부품 {pCost})", $"Plant Lv.{s.b3PlantLv + 1}\n({pCost} Pt)"));
+            UITheme.StyleButton(_b3UpgradeBtn, canB3Up, b3Armed ? UITheme.BtnAmber : UITheme.BtnPrimary, b3Armed ? UITheme.WarmAmber : UITheme.ColdCyan);
 
             var engRes = FacilitySystem.FindResident(s, s.b3EngineerId);
             bool engActive = FacilitySystem.IsEngineerActiveAtB3(s);
+            string eTrustKo = engRes != null && engRes.id == s.namedEngId ? FacilitySystem.FormatTrustBadge(s.trustEng, true) : "";
+            string eTrustEn = engRes != null && engRes.id == s.namedEngId ? FacilitySystem.FormatTrustBadge(s.trustEng, false) : "";
             _b3EngineerBtn.GetComponentInChildren<Text>().text = engRes == null
                 ? Loc.T("B3 기술자:\n미배치", "B3 Engineer:\nNone")
-                : Loc.T($"B3 기술자: {engRes.nameKo}\n" + (engActive ? "(-15% 연료)" : (engRes.isOnExpedition ? "(원정중)" : (engRes.injuryDaysLeft > 0 ? "(부상)" : "(피로)"))),
-                        $"B3 Eng: {engRes.nameEn}\n" + (engActive ? "(-15% Fuel)" : (engRes.isOnExpedition ? "(Away)" : (engRes.injuryDaysLeft > 0 ? "(Injured)" : "(Fatigued)"))));
+                : Loc.T($"B3 기술자: {engRes.nameKo}{eTrustKo}\n" + (engActive ? "(-20%연료·수위-2%·시공-1부품)" : (engRes.isOnExpedition ? "(원정중)" : (engRes.injuryDaysLeft > 0 ? "(부상)" : "(피로)"))),
+                        $"B3 Eng: {engRes.nameEn}{eTrustEn}\n" + (engActive ? "(-20%Fuel·-2%Water·-1Pt)" : (engRes.isOnExpedition ? "(Away)" : (engRes.injuryDaysLeft > 0 ? "(Injured)" : "(Fatigued)"))));
             UITheme.StyleButton(_b3EngineerBtn, true, UITheme.BtnNormal);
 
             bool canSpray = s.mist > 0 && s.contamination > 0.05f;
@@ -815,18 +901,22 @@ namespace LastStation
             _b4LeftInfoText.text = Loc.T(
                 $"[B4 본선] 모터카 Lv.{s.motorcarLv} ({seatCap}인 / 최대 {rngCap}칸)",
                 $"[B4 Main] Motorcar Lv.{s.motorcarLv} (Cap {seatCap} / Range {rngCap})");
-            int mCost = FacilitySystem.GetUpgradeCost(s.motorcarLv, false);
+            int mCost = FacilitySystem.GetUpgradeCost(s, s.motorcarLv, false);
             bool canMUp = s.motorcarLv < 3 && s.parts >= mCost;
+            bool b4Armed = canMUp && _armedUpgradeKey == "b4_car";
             _b4UpgradeBtn.GetComponentInChildren<Text>().text = s.motorcarLv >= 3
                 ? Loc.T("모터카 MAX", "Car MAX")
-                : Loc.T($"모터카 Lv.{s.motorcarLv + 1} ({mCost} Pt)", $"Car Lv.{s.motorcarLv + 1} ({mCost} Pt)");
-            UITheme.StyleButton(_b4UpgradeBtn, canMUp, UITheme.BtnPrimary, UITheme.ColdCyan);
+                : (b4Armed
+                    ? Loc.T($"시공 확인?\n(-부품 {mCost})", $"Confirm?\n(-{mCost} Pt)")
+                    : Loc.T($"모터카 Lv.{s.motorcarLv + 1} ({mCost} Pt)", $"Car Lv.{s.motorcarLv + 1} ({mCost} Pt)"));
+            UITheme.StyleButton(_b4UpgradeBtn, canMUp, b4Armed ? UITheme.BtnAmber : UITheme.BtnPrimary, b4Armed ? UITheme.WarmAmber : UITheme.ColdCyan);
 
             _b4SlotABtn.GetComponentInChildren<Text>().text = $"[S1] {FacilitySystem.GetModuleName(s.moduleSlotA)}";
             _b4SlotBBtn.GetComponentInChildren<Text>().text = $"[S2] {FacilitySystem.GetModuleName(s.moduleSlotB)}";
             UITheme.StyleButton(_b4SlotABtn, s.unlockedModules.Count > 0, UITheme.BtnNormal);
             UITheme.StyleButton(_b4SlotBBtn, s.unlockedModules.Count > 0, UITheme.BtnNormal);
 
+            int modCost = FacilitySystem.GetModuleCraftCost(s);
             foreach (var kv in _craftModuleBtns)
             {
                 bool owned = s.unlockedModules.Contains(kv.Key);
@@ -844,8 +934,11 @@ namespace LastStation
                 }
                 else
                 {
-                    kv.Value.GetComponentInChildren<Text>().text = $"+ {mName} (4 Pt)";
-                    UITheme.StyleButton(kv.Value, canCraft, UITheme.BtnPrimary, UITheme.ColdCyan);
+                    bool modArmed = canCraft && _armedUpgradeKey == $"mod_{kv.Key}";
+                    kv.Value.GetComponentInChildren<Text>().text = modArmed
+                        ? Loc.T($"시공 확인?\n(-부품 {modCost})", $"Confirm?\n(-{modCost} Pt)")
+                        : $"+ {mName} ({modCost} Pt)";
+                    UITheme.StyleButton(kv.Value, canCraft, modArmed ? UITheme.BtnAmber : UITheme.BtnPrimary, modArmed ? UITheme.WarmAmber : UITheme.ColdCyan);
                 }
             }
 
@@ -949,6 +1042,13 @@ namespace LastStation
             _endModal.SetActive(s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory);
             if (s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory)
             {
+                Color diffBg = _selectedNextDifficulty == GameDifficulty.Hardcore
+                    ? UITheme.BtnDanger
+                    : (_selectedNextDifficulty == GameDifficulty.Relief ? UITheme.BtnSuccess : UITheme.BtnNormal);
+                Color? diffBorder = _selectedNextDifficulty == GameDifficulty.Hardcore
+                    ? UITheme.AlertRed
+                    : (_selectedNextDifficulty == GameDifficulty.Relief ? UITheme.SporeGreen : (Color?)null);
+
                 _endTitleText.color = s.phase == DayPhase.Victory ? UITheme.SporeGreen : UITheme.AlertRed;
                 _endTitleText.text = Loc.T(s.endTitleKo, s.endTitleEn);
                 _endDescText.text = Loc.T(s.endDescKo, s.endDescEn);
@@ -956,6 +1056,8 @@ namespace LastStation
                     $"다음 런 난이도: {BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}",
                     $"Next Difficulty: {BalanceConfig.GetDifficultyLabel(_selectedNextDifficulty)}");
                 UITheme.StyleButton(_endDiffBtn, true, diffBg, diffBorder);
+                _endTitleBtn.GetComponentInChildren<Text>().text = Loc.T("타이틀 화면", "Title Screen");
+                UITheme.StyleButton(_endTitleBtn, true, UITheme.BtnNormal, UITheme.BorderLight);
                 _endRestartBtn.GetComponentInChildren<Text>().text = Loc.T("새 런 시작", "Start New Run");
                 UITheme.StyleButton(_endRestartBtn, true, UITheme.BtnPrimary, UITheme.ColdCyan);
             }
@@ -983,9 +1085,27 @@ namespace LastStation
             if (s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory)
                 _storyResultText = "";
 
-            bool canOverlayStory = s.phase == DayPhase.MorningGate
-                                   || s.phase == DayPhase.AfternoonExpedition
-                                   || s.phase == DayPhase.NightPlant;
+            bool showJournal = s.pendingMorningJournal
+                               && s.phase != DayPhase.GameOver
+                               && s.phase != DayPhase.Victory
+                               && s.phase != DayPhase.MidnightTrain
+                               && s.phase != DayPhase.NightPlant
+                               && (_titleScreen == null || !_titleScreen.activeSelf);
+            bool journalOpening = showJournal && _journalModal != null && !_journalModal.activeSelf;
+            if (_journalModal != null)
+            {
+                _journalModal.SetActive(showJournal);
+                if (showJournal)
+                {
+                    if (journalOpening) UIVisualPolish.AnimateModalPopIn(_journalBox);
+                    RefreshDailyJournalModal(s);
+                }
+            }
+
+            bool canOverlayStory = !showJournal
+                                   && (s.phase == DayPhase.MorningGate
+                                       || s.phase == DayPhase.AfternoonExpedition
+                                       || s.phase == DayPhase.NightPlant);
             bool hasActiveStory = canOverlayStory
                                   && (!string.IsNullOrEmpty(_storyResultText)
                                       || (!string.IsNullOrEmpty(s.activeStoryKnot) && StationStoryRunner.HasCompiledStory()));

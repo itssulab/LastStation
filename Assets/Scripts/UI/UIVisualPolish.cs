@@ -146,19 +146,19 @@ namespace LastStation
             if (isAlert)
             {
                 fx.toneFilter = ToneFilter.Grayscale;
-                fx.toneIntensity = 0.85f;
-                fx.samplingFilter = SamplingFilter.RgbShift;
-                fx.samplingIntensity = 0.55f;
+                fx.toneIntensity = 0.45f;
+                fx.samplingFilter = SamplingFilter.None;
+                fx.samplingIntensity = 0f;
                 fx.colorFilter = ColorFilter.Multiply;
-                fx.color = new Color(1f, 0.45f, 0.45f, 1f);
-                fx.colorIntensity = 0.85f;
+                fx.color = new Color(1f, 0.52f, 0.52f, 1f);
+                fx.colorIntensity = 0.65f;
             }
             else
             {
                 fx.toneFilter = ToneFilter.Retro;
-                fx.toneIntensity = 0.65f;
-                fx.samplingFilter = SamplingFilter.RgbShift;
-                fx.samplingIntensity = 0.18f;
+                fx.toneIntensity = 0.25f;
+                fx.samplingFilter = SamplingFilter.None;
+                fx.samplingIntensity = 0f;
                 fx.colorFilter = ColorFilter.None;
                 fx.colorIntensity = 0f;
             }
@@ -284,11 +284,11 @@ namespace LastStation
             }
             if (fx == null) fx = target.gameObject.AddComponent<UIEffect>();
             float t = Mathf.Clamp01((contamination - 60f) / 40f);
-            fx.samplingFilter = SamplingFilter.RgbShift;
-            fx.samplingIntensity = Mathf.Lerp(0.15f, 0.45f, t);
+            fx.samplingFilter = SamplingFilter.None;
+            fx.samplingIntensity = 0f;
             fx.colorFilter = ColorFilter.Multiply;
             fx.color = new Color(0.84f, 1f, 0.72f, 1f);
-            fx.colorIntensity = Mathf.Lerp(0.25f, 0.55f, t);
+            fx.colorIntensity = Mathf.Lerp(0.20f, 0.45f, t);
         }
 
         /// <summary>
@@ -311,9 +311,9 @@ namespace LastStation
             }
             if (fx == null) fx = target.gameObject.AddComponent<UIEffect>();
             fx.toneFilter = ToneFilter.Retro;
-            fx.toneIntensity = 0.55f;
-            fx.samplingFilter = SamplingFilter.RgbShift;
-            fx.samplingIntensity = 0.42f;
+            fx.toneIntensity = 0.35f;
+            fx.samplingFilter = SamplingFilter.None;
+            fx.samplingIntensity = 0f;
         }
 
         /// <summary>
@@ -384,6 +384,7 @@ namespace LastStation
             vel.enabled = true;
             vel.x = new ParticleSystem.MinMaxCurve(1.8f, 3.5f);
             vel.y = new ParticleSystem.MinMaxCurve(-3.5f, -2.0f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
             uiPart.RefreshParticles();
             return ps;
@@ -405,6 +406,7 @@ namespace LastStation
             vel.enabled = true;
             vel.x = new ParticleSystem.MinMaxCurve(-0.4f, 0.4f);
             vel.y = new ParticleSystem.MinMaxCurve(0.2f, 0.7f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
             uiPart.RefreshParticles();
             return ps;
@@ -427,6 +429,7 @@ namespace LastStation
             vel.enabled = true;
             vel.x = new ParticleSystem.MinMaxCurve(-1.2f, 1.2f);
             vel.y = new ParticleSystem.MinMaxCurve(1.0f, 2.4f);
+            vel.z = new ParticleSystem.MinMaxCurve(0f, 0f);
 
             uiPart.RefreshParticles();
             return ps;

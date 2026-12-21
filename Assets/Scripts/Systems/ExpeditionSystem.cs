@@ -392,8 +392,8 @@ namespace LastStation
                         {
                             FacilitySystem.ClearFloorSlotsFor(s, injRes.id);
                             injRes.injuryDaysLeft = BalanceConfig.ExpeditionPushInjuryDays;
-                            injuryKo = $" + {injRes.nameKo} 부상({BalanceConfig.ExpeditionPushInjuryDays}일)!";
-                            injuryEn = $" + {injRes.nameEn} injured ({BalanceConfig.ExpeditionPushInjuryDays}d)!";
+                            injuryKo = $" + {injRes.nameKo} 부상!";
+                            injuryEn = $" + {injRes.nameEn} injured!";
                         }
                     }
 
@@ -430,6 +430,7 @@ namespace LastStation
                 if (s.residents.Count <= 8)
                 {
                     s.phase = DayPhase.Victory;
+                    EndingRegistry.Unlock("END_ESCAPE_ALL");
                     s.endTitleKo = "한강 하저터널 돌파 — 강북 생존망 합류!";
                     s.endTitleEn = "HAN RIVER BREACHED — JOINED GANGBUK GRID";
                     s.endDescKo = $"Day {s.day}: 모터카 Lv.3와 배수 펌프로 44톤 방수문을 개방하고 생존자 {s.residents.Count}명 전원이 강북 전력망에 합류했습니다!";
@@ -525,10 +526,11 @@ namespace LastStation
                     tier = PassTier.Blue,
                     role = rt.trappedSpecialist
                 };
+                FacilitySystem.AssignNamedSpecialistIfNeeded(s, rescued);
                 s.residents.Add(rescued);
                 FacilitySystem.AutoAssignSpecialistIfEmpty(s, rescued);
-                rescueTextKo = $" / {rescued.nameKo} 구출 합류!";
-                rescueTextEn = $" / Rescued {rescued.nameEn}!";
+                rescueTextKo = $" / {rescued.nameKo}({FacilitySystem.GetRoleName(rescued.role, true)}) 구출 합류!";
+                rescueTextEn = $" / Rescued {rescued.nameEn} ({FacilitySystem.GetRoleName(rescued.role, false)})!";
             }
 
             s.fuel = Mathf.Min(s.maxFuel, s.fuel + gFuel);
@@ -544,6 +546,13 @@ namespace LastStation
                 {
                     crewRes.isInfectedLatent = rng.Next(100) < 55;
                     crewRes.latentDaysLeft = crewRes.isInfectedLatent ? 2 : 0;
+                    if (crewRes.isInfectedLatent)
+                    {
+                        crewRes.sporeStage = SporeStage.Latent;
+                        crewRes.infectedByNameKo = "5호선 터널 포자";
+                        crewRes.infectedByNameEn = "Line 5 Tunnel Spores";
+                        crewRes.infectedDay = s.day;
+                    }
                     s.pendingReturningSuspect = true;
                     s.pendingSuspectResidentId = crewRes.id;
                 }
@@ -558,8 +567,8 @@ namespace LastStation
                 {
                     FacilitySystem.ClearFloorSlotsFor(s, fRes.id);
                     fRes.injuryDaysLeft = BalanceConfig.ExpeditionPushInjuryDays;
-                    frostKo = $" / {fRes.nameKo} 도보 강행 동상 부상({BalanceConfig.ExpeditionPushInjuryDays}일)!";
-                    frostEn = $" / {fRes.nameEn} frostbite injury ({BalanceConfig.ExpeditionPushInjuryDays}d)!";
+                    frostKo = $" / {fRes.nameKo} 도보 강행 동상 부상!";
+                    frostEn = $" / {fRes.nameEn} frostbite injury!";
                 }
             }
 
@@ -569,8 +578,8 @@ namespace LastStation
                 revKo = rk + "\n";
                 revEn = re + "\n";
             }
-            pe.summaryKo = $"{revKo}{eventNoteKo}\n획득: 경유 +{gFuel}L · 부품 +{gParts} · 식량 +{gFood} · 약 +{gMeds}{frostKo}{rescueTextKo}";
-            pe.summaryEn = $"{revEn}{eventNoteEn}\nLoot: Fuel +{gFuel}L · Parts +{gParts} · Food +{gFood} · Meds +{gMeds}{frostEn}{rescueTextEn}";
+            pe.summaryKo = $"{revKo}{eventNoteKo}\n획득: 경유 +{gFuel}L · 부품 +{gParts} · 식량 +{gFood} · 치료제 +{gMeds}{frostKo}{rescueTextKo}";
+            pe.summaryEn = $"{revEn}{eventNoteEn}\nLoot: Fuel +{gFuel}L · Parts +{gParts} · Food +{gFood} · Medkit +{gMeds}{frostEn}{rescueTextEn}";
             pe.eventResolved = true;
 
             FacilitySystem.AddScadaLog(s,
@@ -607,12 +616,37 @@ namespace LastStation
             s.contamination = Mathf.Clamp(s.contamination + outcome.deltaContam, 0f, 100f);
             s.discontent = Mathf.Clamp(s.discontent + outcome.deltaDisc, 0f, 100f);
 
-            if ((pe.eventId == "EVT_LINE0_SIGNAL" || pe.eventId == "EVT_LINE0_ECHO") && !outcome.isRetreat)
+            bool failedOrRetreated = outcome.isRetreat || outcome.pushFailed;
+
+            if ((pe.eventId == "EVT_LINE0_SIGNAL" || pe.eventId == "EVT_LINE0_ECHO") && !failedOrRetreated)
                 s.line0AnomalyCount++;
-            if (outcome.deltaLine0 > 0 && !outcome.isRetreat)
+            if (outcome.deltaLine0 > 0 && !failedOrRetreated)
                 s.line0AnomalyCount += outcome.deltaLine0;
-            if (!string.IsNullOrEmpty(outcome.setFlag) && !outcome.isRetreat)
+            if (!string.IsNullOrEmpty(outcome.setFlag) && !failedOrRetreated)
+            {
                 FacilitySystem.SetStoryFlag(s, outcome.setFlag);
+                if (outcome.setFlag == "saved_captive")
+                    EchoSystem.ScheduleEcho(s, 3, "captive_gift", "터널 포로", "Freed Captive");
+            }
+
+            string trustKo = "", trustEn = "";
+            if (outcome.deltaTrustEng != 0 || outcome.deltaTrustDoc != 0 || outcome.deltaTrustGuard != 0)
+            {
+                FacilitySystem.ModifyTrust(s, outcome.deltaTrustEng, outcome.deltaTrustDoc, outcome.deltaTrustGuard);
+                var tKo = new List<string>();
+                var tEn = new List<string>();
+                string engKo = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, true);
+                string engEn = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, false);
+                string docKo = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, true);
+                string docEn = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, false);
+                string grdKo = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, true);
+                string grdEn = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, false);
+                if (outcome.deltaTrustEng != 0) { tKo.Add($"{engKo} {outcome.deltaTrustEng:+#;-#}"); tEn.Add($"{engEn} {outcome.deltaTrustEng:+#;-#}"); }
+                if (outcome.deltaTrustDoc != 0) { tKo.Add($"{docKo} {outcome.deltaTrustDoc:+#;-#}"); tEn.Add($"{docEn} {outcome.deltaTrustDoc:+#;-#}"); }
+                if (outcome.deltaTrustGuard != 0) { tKo.Add($"{grdKo} {outcome.deltaTrustGuard:+#;-#}"); tEn.Add($"{grdEn} {outcome.deltaTrustGuard:+#;-#}"); }
+                trustKo = " · 신뢰 " + string.Join(", ", tKo);
+                trustEn = " · Trust " + string.Join(", ", tEn);
+            }
 
             string injuryKo = "";
             string injuryEn = "";
@@ -627,8 +661,8 @@ namespace LastStation
                     injRes.injuryDaysLeft = BalanceConfig.ExpeditionPushInjuryDays;
                     string tagKo = outcome.crewInjured ? "부상" : "동상 부상";
                     string tagEn = outcome.crewInjured ? "injured" : "frostbite injury";
-                    injuryKo = $" / {injRes.nameKo} {tagKo}({BalanceConfig.ExpeditionPushInjuryDays}일)";
-                    injuryEn = $" / {injRes.nameEn} {tagEn} ({BalanceConfig.ExpeditionPushInjuryDays}d)";
+                    injuryKo = $" / {injRes.nameKo} {tagKo}";
+                    injuryEn = $" / {injRes.nameEn} {tagEn}";
                 }
             }
 
@@ -637,7 +671,7 @@ namespace LastStation
                 : outcome.finalNarrative;
 
             // Final Target: 528 Mapo (Han River Tunnel Breach!)
-            if (pe.targetStationId == "528" && !outcome.isRetreat)
+            if (pe.targetStationId == "528" && !failedOrRetreated)
             {
                 var st528 = FacilitySystem.FindStationRuntime(s, "528");
                 if (st528 != null) st528.isOpened = true;
@@ -650,6 +684,7 @@ namespace LastStation
                 if (s.residents.Count <= 8)
                 {
                     s.phase = DayPhase.Victory;
+                    EndingRegistry.Unlock("END_ESCAPE_ALL");
                     s.endTitleKo = "한강 하저터널 돌파 — 강북 생존망 합류!";
                     s.endTitleEn = "HAN RIVER BREACHED — JOINED GANGBUK GRID";
                     s.endDescKo = $"Day {s.day}: 모터카 Lv.3와 배수 펌프로 44톤 방수문을 개방하고 생존자 {s.residents.Count}명 전원이 강북 전력망에 합류했습니다!";
@@ -664,7 +699,7 @@ namespace LastStation
             }
 
             bool newlyOpened512 = false, newlyOpened526 = false, newlyOpened234 = false;
-            if (!outcome.isRetreat && so != null && so.pathFromBase != null)
+            if (!failedOrRetreated && so != null && so.pathFromBase != null)
             {
                 foreach (string sid in so.pathFromBase)
                 {
@@ -694,14 +729,14 @@ namespace LastStation
 
             var rt = FacilitySystem.FindStationRuntime(s, pe.targetStationId);
             int visits = rt != null ? rt.visitCount : 0;
-            if (rt != null && !outcome.isRetreat) rt.visitCount++;
+            if (rt != null && !failedOrRetreated) rt.visitCount++;
 
             float dim = so.nodeType == StationNodeType.Major
                 ? (visits == 0 ? 1.0f : (visits == 1 ? 0.65f : 0.45f))
                 : (visits == 0 ? 1.0f : (FacilitySystem.HasChip(s, "CHIP_AUTO_RECYCLE") ? 0.35f : 0.20f));
 
             float crewBonus = 1.0f + Mathf.Max(0, pe.crewIds.Count - 1) * 0.08f + engineers * 0.05f;
-            float policyBonus = s.policy == B2Policy.StrictElite ? 1.15f : 1.0f;
+            float policyBonus = s.policy == B2Policy.StrictElite ? 1.20f : 1.0f;
             float cargoBonus = FacilitySystem.HasEquippedModule(s, MotorcarModule.CargoBay) ? 1.40f : 1.0f;
             float motorBonus = 1.0f + (s.motorcarLv - 1) * 0.10f;
             float floodMult = pe.missingDrainPenalty ? (FacilitySystem.HasChip(s, "CHIP_FLOOD_BYPASS") ? 0.75f : 0.50f) : 1.0f;
@@ -715,12 +750,12 @@ namespace LastStation
             }
 
             float mult = dim * outcome.rewardScale * crewBonus * policyBonus * floodMult * manualMult;
-            int gFuel = Mathf.RoundToInt(so.baseFuel * mult * (so.nodeType == StationNodeType.Major ? cargoBonus * motorBonus : 1.0f));
-            int gParts = Mathf.RoundToInt(so.baseParts * mult * (FacilitySystem.HasEquippedModule(s, MotorcarModule.CargoBay) ? 1.25f : 1.0f));
-            int gFood = Mathf.RoundToInt(so.baseFood * mult);
-            int gMeds = (visits == 0 && !outcome.isRetreat) ? so.baseMeds : 0;
+            int gFuel = outcome.pushFailed ? 0 : Mathf.RoundToInt(so.baseFuel * mult * (so.nodeType == StationNodeType.Major ? cargoBonus * motorBonus : 1.0f));
+            int gParts = outcome.pushFailed ? 0 : Mathf.RoundToInt(so.baseParts * mult * (FacilitySystem.HasEquippedModule(s, MotorcarModule.CargoBay) ? 1.25f : 1.0f));
+            int gFood = outcome.pushFailed ? 0 : Mathf.RoundToInt(so.baseFood * mult);
+            int gMeds = (visits == 0 && !failedOrRetreated) ? so.baseMeds : 0;
 
-            if (rt != null && rt.hasRegenIncident && !outcome.isRetreat)
+            if (rt != null && rt.hasRegenIncident && !failedOrRetreated)
             {
                 gFuel += rt.regenFuel;
                 gParts += rt.regenParts;
@@ -728,7 +763,7 @@ namespace LastStation
             }
 
             string rescueTextKo = "", rescueTextEn = "";
-            if (rt != null && rt.trappedSpecialist != SpecialistRole.None && !rt.specialistRescued && rt.floodTimer != 0 && !outcome.isRetreat && !pe.missingDrainPenalty)
+            if (rt != null && rt.trappedSpecialist != SpecialistRole.None && !rt.specialistRescued && rt.floodTimer != 0 && !failedOrRetreated && !pe.missingDrainPenalty)
             {
                 rt.specialistRescued = true;
                 var rescued = new ResidentData
@@ -739,10 +774,11 @@ namespace LastStation
                     tier = PassTier.Blue,
                     role = rt.trappedSpecialist
                 };
+                FacilitySystem.AssignNamedSpecialistIfNeeded(s, rescued);
                 s.residents.Add(rescued);
                 FacilitySystem.AutoAssignSpecialistIfEmpty(s, rescued);
-                rescueTextKo = $" / {rescued.nameKo} 구출 합류!";
-                rescueTextEn = $" / Rescued {rescued.nameEn}!";
+                rescueTextKo = $" / {rescued.nameKo}({FacilitySystem.GetRoleName(rescued.role, true)}) 구출 합류!";
+                rescueTextEn = $" / Rescued {rescued.nameEn} ({FacilitySystem.GetRoleName(rescued.role, false)})!";
             }
 
             s.fuel = Mathf.Min(s.maxFuel, s.fuel + gFuel);
@@ -758,6 +794,13 @@ namespace LastStation
                 {
                     crewRes.isInfectedLatent = GameRng.NextInt(s, 100) < 55;
                     crewRes.latentDaysLeft = crewRes.isInfectedLatent ? 2 : 0;
+                    if (crewRes.isInfectedLatent)
+                    {
+                        crewRes.sporeStage = SporeStage.Latent;
+                        crewRes.infectedByNameKo = "5호선 터널 포자";
+                        crewRes.infectedByNameEn = "Line 5 Tunnel Spores";
+                        crewRes.infectedDay = s.day;
+                    }
                     s.pendingReturningSuspect = true;
                     s.pendingSuspectResidentId = crewRes.id;
                 }
@@ -774,14 +817,14 @@ namespace LastStation
                 revKo = rk + "\n";
                 revEn = re + "\n";
             }
-            pe.summaryKo = $"{revKo}{narr}\n결산: 경유 {netFuel:+#;-#;0}L · 부품 {netParts:+#;-#;0} · 식량 {netFood:+#;-#;0} · 약 {netMeds:+#;-#;0}{injuryKo}{rescueTextKo}";
-            pe.summaryEn = $"{revEn}{narr}\nNet: Fuel {netFuel:+#;-#;0}L · Parts {netParts:+#;-#;0} · Food {netFood:+#;-#;0} · Meds {netMeds:+#;-#;0}{injuryEn}{rescueTextEn}";
+            pe.summaryKo = $"{revKo}{narr}\n결산: 경유 {netFuel:+#;-#;0}L · 부품 {netParts:+#;-#;0} · 식량 {netFood:+#;-#;0} · 치료제 {netMeds:+#;-#;0}{trustKo}{injuryKo}{rescueTextKo}";
+            pe.summaryEn = $"{revEn}{narr}\nNet: Fuel {netFuel:+#;-#;0}L · Parts {netParts:+#;-#;0} · Food {netFood:+#;-#;0} · Medkit {netMeds:+#;-#;0}{trustEn}{injuryEn}{rescueTextEn}";
             pe.eventResolved = true;
             AudioManager.PlaySfx(outcome.crewInjured || outcome.crewExposed ? AudioManager.SFX_EVENT_HAZARD : AudioManager.SFX_EVENT_SUCCESS);
 
             FacilitySystem.AddScadaLog(s,
-                $"[새벽 원정 복귀: {so.shortKo}] 경유 {netFuel:+#;-#;0}L, 부품 {netParts:+#;-#;0}, 식량 {netFood:+#;-#;0}{injuryKo}{rescueTextKo}",
-                $"[DAWN RETURN: {so.shortEn}] Fuel {netFuel:+#;-#;0}L, Parts {netParts:+#;-#;0}, Food {netFood:+#;-#;0}{injuryEn}{rescueTextEn}"
+                $"[새벽 원정 복귀: {so.shortKo}] 경유 {netFuel:+#;-#;0}L, 부품 {netParts:+#;-#;0}, 식량 {netFood:+#;-#;0}{trustKo}{injuryKo}{rescueTextKo}",
+                $"[DAWN RETURN: {so.shortEn}] Fuel {netFuel:+#;-#;0}L, Parts {netParts:+#;-#;0}, Food {netFood:+#;-#;0}{trustEn}{injuryEn}{rescueTextEn}"
             );
             FacilitySystem.CheckGameOver(s);
         }
@@ -794,6 +837,7 @@ namespace LastStation
                 s.fuel -= BalanceConfig.SecondTripFuelCost;
                 s.parts -= BalanceConfig.SecondTripPartsCost;
                 s.phase = DayPhase.Victory;
+                EndingRegistry.Unlock("END_ESCAPE_TRUE");
                 s.endTitleKo = "진엔딩 — 전원 2차 왕복 구출 성공!";
                 s.endTitleEn = "TRUE ENDING — ALL SURVIVORS EVACUATED";
                 s.endDescKo = $"Day {s.day}: 추가 경유 {BalanceConfig.SecondTripFuelCost}L와 설비 부품 {BalanceConfig.SecondTripPartsCost}개를 투입해 2차 왕복을 감행, {s.residents.Count}명 전원이 강북으로 생환했습니다!";
@@ -804,6 +848,7 @@ namespace LastStation
             {
                 int leftBehind = Mathf.Max(0, s.residents.Count - 8);
                 s.phase = DayPhase.Victory;
+                EndingRegistry.Unlock("END_ESCAPE_EIGHT");
                 s.endTitleKo = "생존 탈출 — 8인 선발대 강북 합류";
                 s.endTitleEn = "BITTERSWEET ESCAPE — 8 SURVIVORS EVACUATED";
                 s.endDescKo = $"Day {s.day}: 모터카 정원 8명만 태우고 44t 방수문을 돌파했습니다. (잔류 인원 {leftBehind}명)";

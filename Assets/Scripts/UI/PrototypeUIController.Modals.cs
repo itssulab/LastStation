@@ -201,7 +201,7 @@ namespace LastStation
                     _storyChoiceBtns[i].gameObject.SetActive(active);
                     if (active)
                     {
-                        _storyChoiceBtns[i].GetComponentInChildren<Text>().text = choices[i];
+                        _storyChoiceBtns[i].GetComponentInChildren<Text>().text = ChoiceTextFormatter.Format(choices[i]);
                         UITheme.StyleButton(_storyChoiceBtns[i], true, bgCols[i], borderCols[i]);
                     }
                 }
@@ -227,18 +227,27 @@ namespace LastStation
             _endDescText = UITheme.CreateText(box, "Desc", "", 16, TextAnchor.MiddleCenter, UITheme.TextLight);
             UITheme.SetAnchors(_endDescText.rectTransform, 0.05f, 0.23f, 0.95f, 0.69f);
 
-            _endDiffBtn = UITheme.CreateButton(box, "EndDiffBtn", "", UITheme.BtnNormal, 16);
-            UITheme.SetAnchors(_endDiffBtn.GetComponent<RectTransform>(), 0.08f, 0.08f, 0.48f, 0.24f, 4f);
+            _endDiffBtn = UITheme.CreateButton(box, "EndDiffBtn", "", UITheme.BtnNormal, 15);
+            UITheme.SetAnchors(_endDiffBtn.GetComponent<RectTransform>(), 0.05f, 0.08f, 0.34f, 0.22f, 4f);
             _endDiffBtn.onClick.AddListener(() =>
             {
                 _selectedNextDifficulty = BalanceConfig.NextDifficulty(_selectedNextDifficulty);
                 Refresh();
             });
 
-            _endRestartBtn = UITheme.CreateButton(box, "RestartBtn", "", UITheme.BtnPrimary, 18);
-            UITheme.SetAnchors(_endRestartBtn.GetComponent<RectTransform>(), 0.52f, 0.08f, 0.92f, 0.24f, 4f);
+            _endTitleBtn = UITheme.CreateButton(box, "EndTitleBtn", "", UITheme.BtnNormal, 16);
+            UITheme.SetAnchors(_endTitleBtn.GetComponent<RectTransform>(), 0.36f, 0.08f, 0.64f, 0.22f, 4f);
+            _endTitleBtn.onClick.AddListener(() =>
+            {
+                AudioManager.PlaySfx(AudioManager.SFX_UI_MODAL_OPEN);
+                OpenTitleScreen();
+            });
+
+            _endRestartBtn = UITheme.CreateButton(box, "RestartBtn", "", UITheme.BtnPrimary, 17);
+            UITheme.SetAnchors(_endRestartBtn.GetComponent<RectTransform>(), 0.66f, 0.08f, 0.95f, 0.22f, 4f);
             _endRestartBtn.onClick.AddListener(() =>
             {
+                ClearTransientUIState();
                 SaveSystem.DeleteSave();
                 _gm.StartNewRun(null, _selectedNextDifficulty);
             });
@@ -253,7 +262,7 @@ namespace LastStation
                 : "";
             _trainHeaderText.fontSize = 17;
             _trainHeaderText.text = Loc.T(
-                $"[00:00 제0노선 무인 화차 정차] — 오늘 밤 적재 시 내일 00:00 반송{whisperLine}\n보유: 경유 {s.fuel:N0}L | 식량 {s.food} | 항진균제 {s.meds} | 부품 {s.parts} | 미스트 {s.mist}",
+                $"[00:00 제0노선 무인 화차 정차] — 오늘 밤 적재 시 내일 00:00 반송{whisperLine}\n보유: 경유 {s.fuel:N0}L | 식량 {s.food} | 치료제 {s.meds} | 부품 {s.parts} | 미스트 {s.mist}",
                 $"[00:00 UNLISTED LINE-0] — Load tonight for tomorrow 00:00 delivery{whisperLine}\nStock: Fuel {s.fuel:N0}L | Food {s.food} | Meds {s.meds} | Parts {s.parts} | Mist {s.mist}");
 
             for (int i = 0; i < 3; i++)
@@ -309,15 +318,17 @@ namespace LastStation
 
         private void RefreshPolicyModal()
         {
-            _policyTitleText.text = Loc.T("Day 5 — B2 거주 구역 영구 운영 방침 선택", "Day 5 — Choose Permanent B2 Operating Policy");
+            _policyTitleText.text = Loc.T("B2 거주 구역 영구 운영 방침 선택", "Choose Permanent B2 Operating Policy");
             _policyEliteBtn.GetComponentInChildren<Text>().text = Loc.T(
-                "[엄격 배급 · 정예 통제]\n• 권장 정원 10명\n• 원정 보상 +15%\n• 자정 열차 제독 미스트 +1\n• 단, 매일 불만도 +2%",
-                "[Strict Ration Protocol]\n• Recommended Cap: 10\n• +15% Expedition Haul\n• +1 Extra Decon Mist on Train\n• +2% Daily Unrest");
+                "[엄격 배급 · 정예 통제]\n• 권장 정원 10명\n• 야간 발전기 경유 -15% 절감\n• 원정 보상 +20%\n• 자정 열차 제독 미스트 +1\n• 단, 매일 불만도 +2%",
+                "[Strict Ration Protocol]\n• Recommended Cap: 10\n• -15% Nightly Generator Fuel\n• +20% Expedition Haul\n• +1 Extra Decon Mist on Train\n• +2% Daily Unrest");
             UITheme.StyleButton(_policyEliteBtn, true, UITheme.BtnPurple, UITheme.Line5Purple);
 
+            string normalFoodStr = BalanceConfig.FoodPerPersonNormal.ToString("0.##");
+            string openFoodStr = BalanceConfig.FoodPerPersonOpenRation.ToString("0.##");
             _policyOpenBtn.GetComponentInChildren<Text>().text = Loc.T(
-                "[개방 구호 · 자치 배급]\n• 권장 정원 14명 확장\n• 1인당 식량 소모 절감 (1.5 -> 1.2)\n• 매일 불만도 -3% 자연 회복\n• 원정 보너스 없음",
-                "[Open Shelter Charter]\n• Recommended Cap: 14\n• Reduced Food (1.5 → 1.2/person)\n• -3% Daily Unrest\n• No Expedition Bonus");
+                $"[개방 구호 · 자치 배급]\n• 권장 정원 14명 확장\n• 1인당 식량 소모 절감 ({normalFoodStr} -> {openFoodStr})\n• 매일 불만도 -3% 자연 회복\n• 단, 난방·환기 경유 +10% 증가",
+                $"[Open Shelter Charter]\n• Recommended Cap: 14\n• Reduced Food ({normalFoodStr} → {openFoodStr}/person)\n• -3% Daily Unrest\n• +10% Nightly Generator Fuel");
             UITheme.StyleButton(_policyOpenBtn, true, UITheme.BtnSuccess, UITheme.SporeGreen);
         }
 
@@ -350,7 +361,7 @@ namespace LastStation
                 case DayPhase.AfternoonExpedition: return Loc.T("오후: 5호선 원정", "Afternoon: Line 5");
                 case DayPhase.NightPlant:          return Loc.T("밤: B3 전력 배분", "Night: Plant Ops");
                 case DayPhase.MidnightTrain:       return Loc.T("00:00 자정 보급 열차", "00:00 Midnight Train");
-                case DayPhase.Day5PolicyChoice:    return Loc.T("Day 5 운영 방침", "Day 5 Policy");
+                case DayPhase.Day5PolicyChoice:    return Loc.T("B2 운영 방침", "B2 Policy");
                 case DayPhase.ExpeditionReturn:    return Loc.T("새벽: 원정대 복귀", "Dawn: Crew Return");
                 case DayPhase.EscapeChoice:        return Loc.T("한강 돌파 분기", "Escape Choice");
                 case DayPhase.Victory:             return Loc.T("탈출 성공!", "VICTORY");

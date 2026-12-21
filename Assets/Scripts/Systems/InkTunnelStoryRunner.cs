@@ -19,8 +19,12 @@ namespace LastStation
         public bool crewExposed;
         public bool crewInjured;
         public bool isRetreat;
+        public bool pushFailed;
         public string setFlag;
         public int deltaLine0;
+        public int deltaTrustEng;
+        public int deltaTrustDoc;
+        public int deltaTrustGuard;
         public string finalNarrative;
     }
 
@@ -34,13 +38,17 @@ namespace LastStation
         private static Story _activeStory;
         private static string _activeEventKey;
         private static string _lastText = "";
+        private static string _step2SnapshotJson;
+        private static InkOutcomeData _preStep2BaseOutcome;
+        private static int _cargoFirstChoiceIdx = -1;
+        private static InkOutcomeData _cargoFirstOutcome;
+        private static string _cargoFirstText = "";
+        private static int _stepDepth;
 
         [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
         private static void ResetStatic()
         {
-            _activeStory = null;
-            _activeEventKey = null;
-            _lastText = "";
+            ClearSession();
         }
 
         private static string LoadStoryJson()
@@ -78,6 +86,7 @@ namespace LastStation
 
             try
             {
+                ClearCargoState();
                 _activeStory = new Story(storyJson);
                 _activeEventKey = sessionKey;
 
@@ -119,6 +128,22 @@ namespace LastStation
             return true;
         }
 
+        public static bool IsCargoSecondPickActive(out int firstPickedChoiceIdx)
+        {
+            firstPickedChoiceIdx = _cargoFirstChoiceIdx;
+            return !string.IsNullOrEmpty(_step2SnapshotJson) && _cargoFirstChoiceIdx >= 0;
+        }
+
+        private static void ClearCargoState()
+        {
+            _step2SnapshotJson = null;
+            _preStep2BaseOutcome = default;
+            _cargoFirstChoiceIdx = -1;
+            _cargoFirstOutcome = default;
+            _cargoFirstText = "";
+            _stepDepth = 0;
+        }
+
         public static bool TryChoose(GameState s, int choiceIndex, out bool finished, out InkOutcomeData outcome)
         {
             finished = false;
@@ -127,20 +152,95 @@ namespace LastStation
             if (!EnsureSession(s) || _activeStory == null) return false;
             if (choiceIndex < 0 || choiceIndex >= _activeStory.currentChoices.Count) return false;
 
+            var pe = s.pendingExpedition;
+
+            // Cargo Bay 2nd-pick resolution
+            if (IsCargoSecondPickActive(out int firstIdx))
+            {
+                if (choiceIndex == firstIdx) return false;
+
+                _activeStory.variablesState["lang_ko"] = Loc.Current == GameLang.KO;
+                _activeStory.variablesState["roll"] = GameRng.NextInt(s, 100);
+                _activeStory.ChooseChoiceIndex(choiceIndex);
+                _lastText = _activeStory.ContinueMaximally().Trim();
+
+                var cur = ReadOutcome(_activeStory, _lastText);
+                outcome = _cargoFirstOutcome;
+                outcome.deltaFuel += cur.deltaFuel - _preStep2BaseOutcome.deltaFuel;
+                outcome.deltaParts += cur.deltaParts - _preStep2BaseOutcome.deltaParts;
+                outcome.deltaFood += cur.deltaFood - _preStep2BaseOutcome.deltaFood;
+                outcome.deltaMeds += cur.deltaMeds - _preStep2BaseOutcome.deltaMeds;
+                outcome.deltaMist += cur.deltaMist - _preStep2BaseOutcome.deltaMist;
+                outcome.deltaContam += cur.deltaContam - _preStep2BaseOutcome.deltaContam;
+                outcome.deltaDisc += cur.deltaDisc - _preStep2BaseOutcome.deltaDisc;
+                outcome.deltaLine0 += cur.deltaLine0 - _preStep2BaseOutcome.deltaLine0;
+                outcome.deltaTrustEng += cur.deltaTrustEng - _preStep2BaseOutcome.deltaTrustEng;
+                outcome.deltaTrustDoc += cur.deltaTrustDoc - _preStep2BaseOutcome.deltaTrustDoc;
+                outcome.deltaTrustGuard += cur.deltaTrustGuard - _preStep2BaseOutcome.deltaTrustGuard;
+                outcome.crewExposed = _cargoFirstOutcome.crewExposed || cur.crewExposed;
+                outcome.crewInjured = _cargoFirstOutcome.crewInjured || cur.crewInjured;
+                outcome.pushFailed = _cargoFirstOutcome.pushFailed || cur.pushFailed;
+                outcome.rewardScale = Mathf.Max(_cargoFirstOutcome.rewardScale, cur.rewardScale);
+                if (string.IsNullOrEmpty(outcome.setFlag) && !string.IsNullOrEmpty(cur.setFlag))
+                    outcome.setFlag = cur.setFlag;
+                outcome.finalNarrative = $"{_cargoFirstText}\n{Loc.T("[화물 적재함 추가 회수] ", "[Cargo Bay Extra Pick] ")}{_lastText}";
+
+                pe.inkStateJson = _activeStory.state.ToJson();
+                finished = true;
+                ClearSession();
+                SaveSystem.Save(s);
+                return true;
+            }
+
+            string preJson = _activeStory.state.ToJson();
+            int preChoiceCount = _activeStory.currentChoices.Count;
+            var preBase = ReadOutcome(_activeStory, "");
+
             // Refresh deterministic roll for the next branch step
+            _activeStory.variablesState["lang_ko"] = Loc.Current == GameLang.KO;
             _activeStory.variablesState["roll"] = GameRng.NextInt(s, 100);
             _activeStory.ChooseChoiceIndex(choiceIndex);
             _lastText = _activeStory.ContinueMaximally().Trim();
 
-            var pe = s.pendingExpedition;
-            pe.inkStateJson = _activeStory.state.ToJson();
-
             if (_activeStory.currentChoices.Count == 0)
             {
+                var curOutcome = ReadOutcome(_activeStory, _lastText);
+                bool hasCargo = FacilitySystem.HasEquippedModule(s, MotorcarModule.CargoBay);
+                bool positiveLootDelta =
+                    (curOutcome.deltaFuel - preBase.deltaFuel) > 0 ||
+                    (curOutcome.deltaParts - preBase.deltaParts) > 0 ||
+                    (curOutcome.deltaFood - preBase.deltaFood) > 0 ||
+                    (curOutcome.deltaMeds - preBase.deltaMeds) > 0 ||
+                    (curOutcome.deltaMist - preBase.deltaMist) > 0;
+
+                if (hasCargo && _stepDepth >= 1 && preChoiceCount >= 2 && !curOutcome.isRetreat && !curOutcome.pushFailed && positiveLootDelta)
+                {
+                    _step2SnapshotJson = preJson;
+                    _preStep2BaseOutcome = preBase;
+                    _cargoFirstChoiceIdx = choiceIndex;
+                    _cargoFirstOutcome = curOutcome;
+                    _cargoFirstText = _lastText;
+
+                    _activeStory.state.LoadJson(_step2SnapshotJson);
+                    _activeStory.variablesState["lang_ko"] = Loc.Current == GameLang.KO;
+                    string banner = Loc.T(
+                        "[화물 적재함 가동] 적재 공간 여유! 1개 더 챙길 물자를 선택하세요.",
+                        "[Cargo Bay Active] Extra rack open! Pick 1 more item to load.");
+                    _lastText = $"{banner}\n{_cargoFirstText}";
+                    pe.inkStateJson = _step2SnapshotJson;
+                    SaveSystem.Save(s);
+                    return true;
+                }
+
+                pe.inkStateJson = _activeStory.state.ToJson();
                 finished = true;
-                outcome = ReadOutcome(_activeStory, _lastText);
-                _activeStory = null;
-                _activeEventKey = null;
+                outcome = curOutcome;
+                ClearSession();
+            }
+            else
+            {
+                _stepDepth++;
+                pe.inkStateJson = _activeStory.state.ToJson();
             }
 
             SaveSystem.Save(s);
@@ -152,6 +252,7 @@ namespace LastStation
             _activeStory = null;
             _activeEventKey = null;
             _lastText = "";
+            ClearCargoState();
         }
 
         private static void InjectContextVariables(Story story, GameState s, PendingExpeditionData pe)
@@ -179,11 +280,25 @@ namespace LastStation
             story.variablesState["food"] = s.food;
             story.variablesState["line0_anomaly"] = s.line0AnomalyCount;
             story.variablesState["roll"] = GameRng.NextInt(s, 100);
+            story.variablesState["trust_eng"] = s.trustEng;
+            story.variablesState["trust_doc"] = s.trustDoc;
+            story.variablesState["trust_guard"] = s.trustGuard;
+            story.variablesState["policy_strict"] = s.policy == B2Policy.StrictElite;
+            story.variablesState["policy_open"] = s.policy == B2Policy.OpenRation;
+            story.variablesState["banish_count"] = s.banishCount;
             story.variablesState["flag_saved_captive"] = FacilitySystem.HasStoryFlag(s, "saved_captive");
             story.variablesState["flag_helped_locals"] = FacilitySystem.HasStoryFlag(s, "helped_locals");
             story.variablesState["flag_ghost_note"] = FacilitySystem.HasStoryFlag(s, "ghost_note");
             story.variablesState["flag_line0_key"] = FacilitySystem.HasStoryFlag(s, "line0_key");
             story.variablesState["flag_met_marcus"] = FacilitySystem.HasStoryFlag(s, "met_marcus");
+            story.variablesState["flag_has_cat"] = FacilitySystem.HasStoryFlag(s, "has_cat");
+            story.variablesState["flag_airlift_signal"] = FacilitySystem.HasStoryFlag(s, "airlift_signal");
+            story.variablesState["flag_republic_pact"] = FacilitySystem.HasStoryFlag(s, "republic_pact");
+            story.variablesState["flag_spore_sample"] = FacilitySystem.HasStoryFlag(s, "spore_sample");
+            story.variablesState["flag_black_market"] = FacilitySystem.HasStoryFlag(s, "black_market");
+            story.variablesState["eng_name"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, Loc.Current == GameLang.KO);
+            story.variablesState["doc_name"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, Loc.Current == GameLang.KO);
+            story.variablesState["guard_name"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, Loc.Current == GameLang.KO);
         }
 
         private static InkOutcomeData ReadOutcome(Story story, string finalNarrative)
@@ -202,8 +317,12 @@ namespace LastStation
                 crewExposed = GetBool(vars, "crew_exposed"),
                 crewInjured = GetBool(vars, "crew_injured"),
                 isRetreat = GetBool(vars, "is_retreat"),
+                pushFailed = GetBool(vars, "push_failed"),
                 setFlag = GetString(vars, "set_flag"),
                 deltaLine0 = GetInt(vars, "delta_line0"),
+                deltaTrustEng = GetInt(vars, "delta_trust_eng"),
+                deltaTrustDoc = GetInt(vars, "delta_trust_doc"),
+                deltaTrustGuard = GetInt(vars, "delta_trust_guard"),
                 finalNarrative = finalNarrative
             };
         }

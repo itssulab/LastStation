@@ -240,6 +240,7 @@ namespace LastStation
 
             s.fuel -= cost;
             s.phase = DayPhase.Victory;
+            EndingRegistry.Unlock("END_LINE0_HIDDEN");
             s.endTitleKo = "히든 엔딩 — 제0노선 [미등록 종착역]";
             s.endTitleEn = "HIDDEN ENDING — LINE 0 [UNLISTED TERMINUS]";
             s.endDescKo = $"Day {s.day}: 00:00 정각, B4 막장 인입선의 콘크리트 벽이 조용히 열렸다. 생존자 {s.residents.Count}명 전원이 송장 번호 없는 은색 화차에 올라탔다. 창밖엔 화산재 대신 깨끗한 흰 눈이 내리고, SCADA 기록에서 521-X 양화나루의 이름은 영구 삭제되었다.";
@@ -260,6 +261,16 @@ namespace LastStation
             s.day++;
             s.expeditionDoneToday = false;
             var rng = new System.Random(s.seed + s.day * 2027);
+
+            // 0. Process 60 Seconds!-style delayed Echo consequences due today
+            EchoSystem.ProcessDueEchoes(s);
+            FacilitySystem.CheckGameOver(s);
+            if (s.phase == DayPhase.GameOver)
+            {
+                SaveSystem.Save(s);
+                return;
+            }
+            s.pendingMorningJournal = s.day >= 2 && s.morningJournal != null && s.morningJournal.Count > 0;
 
             // 1. Tick station flood timers (0 = flooded, never permanent softlock)
             for (int i = 0; i < s.stations.Count; i++)
@@ -305,10 +316,12 @@ namespace LastStation
                 }
             }
 
-            // 3. Daily shortwave radio broadcasts (Day 1~20) + escalating Line 0 static
+            // 3. Daily shortwave radio broadcasts (Day 1~20) + escalating Line 0 static + living station ambient note
             RadioBroadcasts.EmitForDay(s);
             if (s.line0AnomalyCount >= 1 && s.day % 2 == 1 && AmbientInkMemory.NextRadioGhost(s, out string rKo, out string rEn))
                 FacilitySystem.AddRadioLog(s, $"[제0노선 잔향] {rKo}", $"[LINE-0 STATIC] {rEn}");
+            if (s.day >= 2 && s.day % 2 == 0 && AmbientInkMemory.NextStationAmbientNote(s, out string aKo, out string aEn))
+                FacilitySystem.AddScadaLog(s, $"[역내 동향] {aKo}", $"[DECK NOTE] {aEn}");
 
             // 4. Day 15+ random crisis deck with 24~48h SCADA local sensor warnings
             if (s.activeCrisis != CrisisType.None)
@@ -359,7 +372,7 @@ namespace LastStation
             }
 
             // 6. Phase transition & Morning contact generation
-            if (s.day == 5 && s.policy == B2Policy.None)
+            if (s.policy == B2Policy.None && ((s.day >= 4 && s.residents.Count >= 6) || s.day >= 6))
             {
                 s.phase = DayPhase.Day5PolicyChoice;
             }

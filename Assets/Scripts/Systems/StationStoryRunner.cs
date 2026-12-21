@@ -55,6 +55,17 @@ namespace LastStation
             return FacilitySystem.HasStoryFlag(s, "seen_" + knot);
         }
 
+        private static bool HasLivingRole(GameState s, SpecialistRole role)
+        {
+            if (s == null || s.residents == null) return false;
+            for (int i = 0; i < s.residents.Count; i++)
+            {
+                var r = s.residents[i];
+                if (r != null && !r.isCommander && r.role == role) return true;
+            }
+            return false;
+        }
+
         public static bool TryQueueMorningStory(GameState s)
         {
             if (s == null || s.phase != DayPhase.MorningGate) return false;
@@ -62,16 +73,17 @@ namespace LastStation
             if (!HasCompiledStory()) return false;
 
             int daysSinceLast = s.day - s.lastStoryDay;
+            bool hasLiveDoc = HasLivingRole(s, SpecialistRole.Doctor);
             string nextKnot = "";
 
-            // Priority 1: Stage 3 Arc Climaxes (can trigger every 2 days once prerequisites met)
-            if (daysSinceLast >= 2)
+            // Priority 1: Stage 3 Arc Climaxes (gated to Day 12+ so endings feel earned)
+            if (s.day >= 12 && daysSinceLast >= 2)
             {
                 if (FacilitySystem.HasStoryFlag(s, "airlift_cipher") && FacilitySystem.IsStationOpened(s, "512"))
                     nextKnot = "ARC_AIRLIFT_LAUNCH";
                 else if (FacilitySystem.HasStoryFlag(s, "republic_pact") && (FacilitySystem.IsStationOpened(s, "512") || FacilitySystem.IsStationOpened(s, "526")))
                     nextKnot = "ARC_REPUBLIC_FOUND";
-                else if (FacilitySystem.HasStoryFlag(s, "spore_serum") && !FacilitySystem.HasStoryFlag(s, "spore_rejected"))
+                else if (FacilitySystem.HasStoryFlag(s, "spore_serum") && !FacilitySystem.HasStoryFlag(s, "spore_rejected") && hasLiveDoc)
                     nextKnot = "ARC_SPORE_BLOOM_END";
             }
 
@@ -81,8 +93,8 @@ namespace LastStation
                 nextKnot = "INTERLUDE_LINE0_TRUTH";
             }
 
-            // Priority 3: Stage 2 Multi-step Arc Progressions
-            if (string.IsNullOrEmpty(nextKnot) && daysSinceLast >= 1)
+            // Priority 3: Stage 2 Multi-step Arc Progressions (gated to Day 8+, Spore trial requires Day 9+ & living Doctor)
+            if (string.IsNullOrEmpty(nextKnot) && s.day >= 8 && daysSinceLast >= 2)
             {
                 if (FacilitySystem.HasStoryFlag(s, "airlift_signal")
                     && !FacilitySystem.HasStoryFlag(s, "airlift_cipher")
@@ -98,7 +110,9 @@ namespace LastStation
                 {
                     nextKnot = "ARC_REPUBLIC_PACT";
                 }
-                else if (FacilitySystem.HasStoryFlag(s, "spore_sample")
+                else if (s.day >= 9
+                    && hasLiveDoc
+                    && FacilitySystem.HasStoryFlag(s, "spore_sample")
                     && !FacilitySystem.HasStoryFlag(s, "spore_serum")
                     && !FacilitySystem.HasStoryFlag(s, "spore_rejected")
                     && !HasSeenKnot(s, "ARC_SPORE_TRIAL"))
@@ -139,7 +153,7 @@ namespace LastStation
                         pool.Add(generalDeck[i]);
                 }
 
-                if ((s.discontent >= 30f || s.banishCount >= 1) && !HasSeenKnot(s, "DECK_MUTINY_WHISPER"))
+                if ((s.discontent >= 30f || s.banishCount >= 1 || s.trustGuard <= -2 || s.trustEng <= -2) && !HasSeenKnot(s, "DECK_MUTINY_WHISPER"))
                     pool.Add("DECK_MUTINY_WHISPER");
 
                 if (pool.Count > 0)
@@ -303,6 +317,9 @@ namespace LastStation
             story.variablesState["roll"] = GameRng.NextInt(s, 100);
             story.variablesState["policy_strict"] = s.policy == B2Policy.StrictElite;
             story.variablesState["policy_open"] = s.policy == B2Policy.OpenRation;
+            story.variablesState["trust_eng"] = s.trustEng;
+            story.variablesState["trust_doc"] = s.trustDoc;
+            story.variablesState["trust_guard"] = s.trustGuard;
             story.variablesState["flag_saved_captive"] = FacilitySystem.HasStoryFlag(s, "saved_captive");
             story.variablesState["flag_helped_locals"] = FacilitySystem.HasStoryFlag(s, "helped_locals");
             story.variablesState["flag_ghost_note"] = FacilitySystem.HasStoryFlag(s, "ghost_note");
@@ -314,6 +331,18 @@ namespace LastStation
             story.variablesState["flag_republic_pact"] = FacilitySystem.HasStoryFlag(s, "republic_pact");
             story.variablesState["flag_spore_sample"] = FacilitySystem.HasStoryFlag(s, "spore_sample");
             story.variablesState["flag_spore_serum"] = FacilitySystem.HasStoryFlag(s, "spore_serum");
+            story.variablesState["flag_black_market"] = FacilitySystem.HasStoryFlag(s, "black_market");
+            story.variablesState["flag_thief_spared"] = FacilitySystem.HasStoryFlag(s, "thief_spared");
+            story.variablesState["flag_cult_tolerated"] = FacilitySystem.HasStoryFlag(s, "cult_tolerated");
+            story.variablesState["flag_old_truth_public"] = FacilitySystem.HasStoryFlag(s, "old_truth_public");
+            story.variablesState["flag_envoy_visited"] = FacilitySystem.HasStoryFlag(s, "envoy_visited");
+            story.variablesState["flag_marcus_courier"] = FacilitySystem.HasStoryFlag(s, "marcus_courier");
+            story.variablesState["flag_cult_pilgrim"] = FacilitySystem.HasStoryFlag(s, "cult_pilgrim");
+            story.variablesState["flag_opened_512"] = FacilitySystem.IsStationOpened(s, "512");
+            story.variablesState["flag_opened_526"] = FacilitySystem.IsStationOpened(s, "526");
+            story.variablesState["eng_name"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, isKo);
+            story.variablesState["doc_name"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, isKo);
+            story.variablesState["guard_name"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, isKo);
         }
 
         private static string ApplyOutcomeAndBuildSummary(GameState s, Story story, string completedKnot, string finalNarrative)
@@ -328,7 +357,11 @@ namespace LastStation
             int dContam = GetInt(vars, "delta_contam");
             int dDisc = GetInt(vars, "delta_disc");
             int dLine0 = GetInt(vars, "delta_line0");
+            int dTrustEng = GetInt(vars, "delta_trust_eng");
+            int dTrustDoc = GetInt(vars, "delta_trust_doc");
+            int dTrustGuard = GetInt(vars, "delta_trust_guard");
             string setFlag = GetString(vars, "set_flag");
+            string setFlag2 = GetString(vars, "set_flag_2");
             string triggerEnding = GetString(vars, "trigger_ending");
 
             s.fuel = Mathf.Clamp(s.fuel + dFuel, 0, s.maxFuel);
@@ -340,7 +373,16 @@ namespace LastStation
             s.contamination = Mathf.Clamp(s.contamination + dContam, 0f, 100f);
             s.discontent = Mathf.Clamp(s.discontent + dDisc, 0f, 100f);
             if (dLine0 > 0) s.line0AnomalyCount += dLine0;
+            if (dTrustEng != 0 || dTrustDoc != 0 || dTrustGuard != 0)
+                FacilitySystem.ModifyTrust(s, dTrustEng, dTrustDoc, dTrustGuard);
             if (!string.IsNullOrEmpty(setFlag)) FacilitySystem.SetStoryFlag(s, setFlag);
+            if (!string.IsNullOrEmpty(setFlag2)) FacilitySystem.SetStoryFlag(s, setFlag2);
+
+            // Schedule delayed 60 Seconds!-style Echo consequences
+            if (completedKnot == "DECK_GEN_OVERCLOCK" && dFuel >= 100)
+                EchoSystem.ScheduleEcho(s, 2, "overclock_crack", "B3 발전기 과출력", "B3 Generator Overclock");
+            if (setFlag == "thief_spared")
+                EchoSystem.ScheduleEcho(s, 2, "thief_leak", "식량 도난 용의자", "Pardoned Pantry Thief");
 
             if (!string.IsNullOrEmpty(completedKnot) && !RepeatableArcKnots.Contains(completedKnot))
                 FacilitySystem.SetStoryFlag(s, "seen_" + completedKnot);
@@ -356,12 +398,21 @@ namespace LastStation
             if (dFuel != 0) { partsKo.Add($"경유 {dFuel:+#;-#;0}L"); partsEn.Add($"Fuel {dFuel:+#;-#;0}L"); }
             if (dParts != 0) { partsKo.Add($"부품 {dParts:+#;-#;0}"); partsEn.Add($"Parts {dParts:+#;-#;0}"); }
             if (dFood != 0) { partsKo.Add($"식량 {dFood:+#;-#;0}"); partsEn.Add($"Food {dFood:+#;-#;0}"); }
-            if (dMeds != 0) { partsKo.Add($"약 {dMeds:+#;-#;0}"); partsEn.Add($"Meds {dMeds:+#;-#;0}"); }
+            if (dMeds != 0) { partsKo.Add($"치료제 {dMeds:+#;-#;0}"); partsEn.Add($"Medkit {dMeds:+#;-#;0}"); }
             if (dMist != 0) { partsKo.Add($"미스트 {dMist:+#;-#;0}"); partsEn.Add($"Mist {dMist:+#;-#;0}"); }
             if (dWater != 0) { partsKo.Add($"수위 {dWater:+#;-#;0}%"); partsEn.Add($"Water {dWater:+#;-#;0}%"); }
             if (dContam != 0) { partsKo.Add($"포자 {dContam:+#;-#;0}%"); partsEn.Add($"Spore {dContam:+#;-#;0}%"); }
             if (dDisc != 0) { partsKo.Add($"불만 {dDisc:+#;-#;0}%"); partsEn.Add($"Unrest {dDisc:+#;-#;0}%"); }
             if (dLine0 > 0) { partsKo.Add($"제0노선 공명 +{dLine0}"); partsEn.Add($"Line 0 +{dLine0}"); }
+            string engKo = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, true);
+            string engEn = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, false);
+            string docKo = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, true);
+            string docEn = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, false);
+            string grdKo = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, true);
+            string grdEn = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, false);
+            if (dTrustEng != 0) { partsKo.Add($"{engKo} {dTrustEng:+#;-#}"); partsEn.Add($"{engEn} {dTrustEng:+#;-#}"); }
+            if (dTrustDoc != 0) { partsKo.Add($"{docKo} {dTrustDoc:+#;-#}"); partsEn.Add($"{docEn} {dTrustDoc:+#;-#}"); }
+            if (dTrustGuard != 0) { partsKo.Add($"{grdKo} {dTrustGuard:+#;-#}"); partsEn.Add($"{grdEn} {dTrustGuard:+#;-#}"); }
 
             string deltaKo = partsKo.Count > 0 ? string.Join(" · ", partsKo) : "변동 없음";
             string deltaEn = partsEn.Count > 0 ? string.Join(" · ", partsEn) : "No resource change";
@@ -380,6 +431,7 @@ namespace LastStation
             s.phase = DayPhase.Victory;
             if (endingKey == "AIRLIFT")
             {
+                EndingRegistry.Unlock("END_AIRLIFT");
                 s.endTitleKo = "구조기 엔딩 — 김포 83m 극지 수송기 탈출!";
                 s.endTitleEn = "AIRLIFT ENDING — GIMPO RUNWAY EVACUATION";
                 s.endDescKo = $"Day {s.day}: 군용 암호를 해독하고 김포공항 활주로 유도등을 밝혀 생존자 {s.residents.Count}명 전원이 극지 쇄빙 수송기에 탑승했습니다!";
@@ -388,6 +440,7 @@ namespace LastStation
             }
             else if (endingKey == "REPUBLIC")
             {
+                EndingRegistry.Unlock("END_REPUBLIC");
                 s.endTitleKo = "건국 엔딩 — 5호선 서울 지하 자치 공화국!";
                 s.endTitleEn = "REPUBLIC ENDING — LINE 5 UNDERGROUND CAPITAL";
                 s.endDescKo = $"Day {s.day}: 인근 역 대표단과 손잡고 송전망을 연결해 {s.residents.Count}명의 시민과 함께 서울 지하 재건의 수도를 선포했습니다!";
@@ -396,6 +449,7 @@ namespace LastStation
             }
             else if (endingKey == "SYMBIOSIS")
             {
+                EndingRegistry.Unlock("END_SYMBIOSIS");
                 s.endTitleKo = "공생 엔딩 — 심부 발광 균사체 신인류 정착!";
                 s.endTitleEn = "SYMBIOSIS ENDING — LIVING UNDERGROUND STATION";
                 s.endDescKo = $"Day {s.day}: 내한성 균사체 공생 혈청을 안정화해 난방 없이도 온기가 흐르는 지하 생태계에 {s.residents.Count}명 전원이 정착했습니다!";

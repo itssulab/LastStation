@@ -35,22 +35,45 @@ namespace LastStation
             OnStateChanged?.Invoke();
         }
 
-        public void LoadOrStartNew()
+        private static void ClearAllInkSessions()
         {
-            ContentDatabase.EnsureInit();
+            StationStoryRunner.ClearSession();
+            InkTunnelStoryRunner.ClearSession();
+            GateInterrogationRunner.ClearSession();
+            AmbientInkMemory.ClearSession();
+        }
+
+        public GameState PeekSavedRun()
+        {
             var loaded = SaveSystem.Load();
             if (loaded != null && loaded.residents != null && loaded.residents.Count > 0 && loaded.stations != null && loaded.stations.Count == 19)
-            {
-                if (loaded.pendingExpedition == null) loaded.pendingExpedition = new PendingExpeditionData();
-                if (loaded.storyFlags == null) loaded.storyFlags = new List<string>();
-                BalanceConfig.ApplyDifficulty(loaded.difficulty);
-                State = loaded;
-                NotifyChanged();
-            }
-            else
-            {
+                return loaded;
+            return null;
+        }
+
+        public bool TryLoadSavedRun()
+        {
+            ContentDatabase.EnsureInit();
+            var loaded = PeekSavedRun();
+            if (loaded == null) return false;
+
+            if (loaded.pendingExpedition == null) loaded.pendingExpedition = new PendingExpeditionData();
+            if (loaded.storyFlags == null) loaded.storyFlags = new List<string>();
+            if (loaded.echoQueue == null) loaded.echoQueue = new List<PendingEcho>();
+            if (loaded.morningJournal == null) loaded.morningJournal = new List<JournalEntry>();
+            if (loaded.deadResidentNamesKo == null) loaded.deadResidentNamesKo = new List<string>();
+            if (loaded.deadResidentNamesEn == null) loaded.deadResidentNamesEn = new List<string>();
+            BalanceConfig.ApplyDifficulty(loaded.difficulty);
+            ClearAllInkSessions();
+            State = loaded;
+            NotifyChanged();
+            return true;
+        }
+
+        public void LoadOrStartNew()
+        {
+            if (!TryLoadSavedRun())
                 StartNewRun();
-            }
         }
 
         public void StartNewRun(int? customSeed = null, GameDifficulty difficulty = GameDifficulty.Standard)
@@ -141,9 +164,7 @@ namespace LastStation
             RadioBroadcasts.EmitForDay(s);
 
             QuarantineSystem.GenerateMorningContacts(s);
-            StationStoryRunner.ClearSession();
-            GateInterrogationRunner.ClearSession();
-            AmbientInkMemory.ClearSession();
+            ClearAllInkSessions();
             s.lastStoryDay = 1;
             s.activeStoryKnot = StationStoryRunner.HasCompiledStory() ? "OPENING_INTRO" : "";
             s.activeStoryStateJson = "";
@@ -160,12 +181,15 @@ namespace LastStation
             AudioManager.PlaySfx(AudioManager.SFX_UI_CONFIRM);
             if (policy == B2Policy.StrictElite)
                 FacilitySystem.AddScadaLog(State,
-                    "[운영 방침] 엄격 배급 · 정예 통제 확정 (원정 보상 +15%, 권장 정원 10명).",
-                    "[POLICY] Strict Ration Protocol active (+15% expedition haul, cap 10).");
+                    "[운영 방침] 엄격 배급 · 정예 통제 확정 (야간 경유 -15%, 원정 보상 +20%, 권장 정원 10명).",
+                    "[POLICY] Strict Ration Protocol active (-15% fuel, +20% haul, cap 10).");
             else
                 FacilitySystem.AddScadaLog(State,
-                    "[운영 방침] 개방 구호 · 자치 배급 확정 (식량 절감, 권장 정원 14명).",
-                    "[POLICY] Open Shelter Charter active (reduced food/person, cap 14).");
+                    "[운영 방침] 개방 구호 · 자치 배급 확정 (식량 절감, 불만 -3%/일, 야간 경유 +10%, 권장 정원 14명).",
+                    "[POLICY] Open Shelter Charter active (reduced food, -3% unrest/d, +10% fuel, cap 14).");
+
+            // Queue Day 5 morning story before checking for 0-visitor blizzard skip
+            StationStoryRunner.TryQueueMorningStory(State);
 
             // If Day 5 happened to have 0 morning contacts, move directly to Afternoon
             if (State.currentContactIndex >= State.todayContacts.Count)
@@ -173,7 +197,6 @@ namespace LastStation
                 FinishMorningAndGoAfternoon();
                 return;
             }
-            StationStoryRunner.TryQueueMorningStory(State);
             SaveSystem.Save(State);
             NotifyChanged();
         }
@@ -231,7 +254,8 @@ namespace LastStation
                 State.pendingExpedition.inkStateJson = "";
             }
             QuarantineSystem.GenerateMorningContacts(State);
-            State.phase = (State.day == 5 && State.policy == B2Policy.None) ? DayPhase.Day5PolicyChoice : DayPhase.MorningGate;
+            bool triggerPolicy = State.policy == B2Policy.None && ((State.day >= 4 && State.residents.Count >= 6) || State.day >= 6);
+            State.phase = triggerPolicy ? DayPhase.Day5PolicyChoice : DayPhase.MorningGate;
             if (State.phase == DayPhase.MorningGate)
                 StationStoryRunner.TryQueueMorningStory(State);
             SaveSystem.Save(State);

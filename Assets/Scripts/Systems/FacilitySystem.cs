@@ -74,6 +74,77 @@ namespace LastStation
             if (!s.storyFlags.Contains(flag)) s.storyFlags.Add(flag);
         }
 
+        public static void ModifyTrust(GameState s, int dEng, int dDoc, int dGuard)
+        {
+            if (s == null) return;
+            s.trustEng = Mathf.Clamp(s.trustEng + dEng, -3, 3);
+            s.trustDoc = Mathf.Clamp(s.trustDoc + dDoc, -3, 3);
+            s.trustGuard = Mathf.Clamp(s.trustGuard + dGuard, -3, 3);
+        }
+
+        public static void AssignNamedSpecialistIfNeeded(GameState s, ResidentData r)
+        {
+            if (s == null || r == null || r.role == SpecialistRole.None) return;
+
+            // Replace placeholder rescued names with a unique randomized name per run
+            if (string.IsNullOrEmpty(r.nameKo) || r.nameKo.StartsWith("구출된 "))
+            {
+                var rng = new System.Random((s.seed * 31) ^ (s.day * 997) ^ (s.residents.Count * 17));
+                QuarantineSystem.PickUniqueName(s, rng, out string nKo, out string nEn);
+                r.nameKo = nKo;
+                r.nameEn = nEn;
+            }
+
+            if (r.role == SpecialistRole.Engineer && string.IsNullOrEmpty(s.namedEngId))
+                s.namedEngId = r.id;
+            else if (r.role == SpecialistRole.Doctor && string.IsNullOrEmpty(s.namedDocId))
+                s.namedDocId = r.id;
+            else if (r.role == SpecialistRole.Guard && string.IsNullOrEmpty(s.namedGuardId))
+                s.namedGuardId = r.id;
+        }
+
+        public static string GetSpecialistDisplayName(GameState s, SpecialistRole role, bool isKo)
+        {
+            if (s != null)
+            {
+                string id = role == SpecialistRole.Engineer ? s.namedEngId
+                    : (role == SpecialistRole.Doctor ? s.namedDocId
+                    : (role == SpecialistRole.Guard ? s.namedGuardId : ""));
+                var named = FindResident(s, id);
+                if (named != null)
+                    return isKo ? named.nameKo : named.nameEn;
+
+                if (s.residents != null)
+                {
+                    for (int i = 0; i < s.residents.Count; i++)
+                    {
+                        var r = s.residents[i];
+                        if (r != null && !r.isCommander && r.role == role)
+                            return isKo ? r.nameKo : r.nameEn;
+                    }
+                }
+            }
+            return GetRoleName(role, isKo);
+        }
+
+        public static int GetSpecialistTrust(GameState s, SpecialistRole role)
+        {
+            if (s == null) return 0;
+            switch (role)
+            {
+                case SpecialistRole.Engineer: return s.trustEng;
+                case SpecialistRole.Doctor:   return s.trustDoc;
+                case SpecialistRole.Guard:    return s.trustGuard;
+                default:                      return 0;
+            }
+        }
+
+        public static string FormatTrustBadge(int trust, bool isKo)
+        {
+            if (trust == 0) return "";
+            return isKo ? $" · 신뢰{trust:+#;-#}" : $" · Trust{trust:+#;-#}";
+        }
+
         public static bool HasEquippedModule(GameState s, MotorcarModule mod)
         {
             return mod != MotorcarModule.None && (s.moduleSlotA == mod || s.moduleSlotB == mod);
@@ -246,10 +317,12 @@ namespace LastStation
             float h = GetHeatDemandPU(s) * Mathf.Clamp(s.heatRatio, 0f, 1.2f);
             float p = GetPumpDemandPU(s) * Mathf.Clamp(s.pumpRatio, 0f, 1.2f);
             float v = GetVentDemandPU(s) * Mathf.Clamp(s.ventRatio, 0f, 1.2f);
-            float engMult = IsEngineerActiveAtB3(s) ? 0.85f : 1.0f;
+            float engMult = IsEngineerActiveAtB3(s) ? 0.80f : 1.0f;
+            float policyFuelMult = s.policy == B2Policy.StrictElite ? 0.85f
+                : (s.policy == B2Policy.OpenRation ? 1.10f : 1.0f);
             float gridMult = GetGridMultiplier(s);
             float workerMult = GetWorkerFuelMultiplier(s);
-            return Mathf.CeilToInt((h + p + v) * 6.1f * gridMult * engMult * workerMult);
+            return Mathf.CeilToInt((h + p + v) * 6.1f * gridMult * engMult * policyFuelMult * workerMult);
         }
 
         public static int CalcDailyFoodNeed(GameState s)
@@ -298,6 +371,7 @@ namespace LastStation
 
             CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out dWater, out dContam, out dDisc);
             if (HasChip(s, "CHIP_SUMP_INVERTER")) dWater -= 1.5f;
+            if (IsEngineerActiveAtB3(s)) dWater -= 2.0f;
 
             int foodNeed = CalcDailyFoodNeed(s);
             int availableFood = s.food + GetBaseWorkerFoodProduction(s);
@@ -328,6 +402,10 @@ namespace LastStation
 
         public static void ResolveNightPlant(GameState s)
         {
+            // Clear yesterday's morning journal and record tonight's causal events
+            if (s.morningJournal == null) s.morningJournal = new System.Collections.Generic.List<JournalEntry>();
+            s.morningJournal.Clear();
+
             int projectedFuel = CalcProjectedFuelCost(s);
             bool fuelShort = (projectedFuel > 0 && s.fuel < projectedFuel) || (s.fuel <= 0 && projectedFuel == 0);
             float scale = 1f;
@@ -347,6 +425,7 @@ namespace LastStation
 
             CalcPowerSystemDeltas(effPump, effVent, effHeat, HasChip(s, "CHIP_STRICT_GATE"), out float dWater, out float dContam, out float dDisc);
             if (HasChip(s, "CHIP_SUMP_INVERTER")) dWater -= 1.5f;
+            if (IsEngineerActiveAtB3(s)) dWater -= 2.0f;
             s.waterLevel += dWater;
             s.contamination += dContam;
             s.discontent += dDisc;
@@ -355,6 +434,9 @@ namespace LastStation
             {
                 s.blackoutDays++;
                 AudioManager.PlaySfx(AudioManager.SFX_BLACKOUT_DOWN);
+                EchoSystem.AddJournalEntry(s, 92,
+                    $"비상 정전 {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}일차! 경유가 바닥나 B2 객실이 영하로 곤두박질쳤다.",
+                    $"Blackout {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}! With diesel dry, B2 temperatures plunged below freezing.", 2);
                 AddScadaLog(s,
                     $"[비상 정전 {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}일] 경유 부족! 비상 배터리로 버티는 중 — 내일 경유 미확보 시 역사 동결!",
                     $"[BLACKOUT {s.blackoutDays}/{BalanceConfig.MaxBlackoutDays}] Diesel depleted. Running on backup cells—secure fuel before next nightfall or freeze.");
@@ -374,11 +456,12 @@ namespace LastStation
                     $"[B2 UPKEEP] Active crew tended hydroponics & ration prep: +{workerFood} Food.");
             }
 
-            // Food consumption (integer ceil)
+            // Food consumption (integer ceil) & famine counter
             int foodNeed = CalcDailyFoodNeed(s);
             if (s.food >= foodNeed)
             {
                 s.food -= foodNeed;
+                s.famineDays = 0;
                 if (s.policy == B2Policy.OpenRation) s.discontent -= 3f;
                 else if (s.policy == B2Policy.StrictElite) s.discontent += 2f;
                 else s.discontent -= 1f;
@@ -387,10 +470,14 @@ namespace LastStation
             else
             {
                 s.food = 0;
+                s.famineDays++;
                 s.discontent += 24f;
+                EchoSystem.AddJournalEntry(s, 90,
+                    $"식량 완전 고갈 ({s.famineDays}일째)! 빈 배식판 앞에서 주민들의 눈빛이 거칠어졌다.",
+                    $"Zero rations ({s.famineDays}d straight)! Empty trays leave residents glaring across the dark platform.", 2);
                 AddScadaLog(s,
-                    "[경보] 식량 고갈! 시민 불만도 급등 (+24%)",
-                    "[ALERT] Rations exhausted—Unrest spiking (+24%).");
+                    $"[경보] 식량 고갈 ({s.famineDays}/3일)! 시민 불만도 급등 (+24%)",
+                    $"[ALERT] Rations exhausted ({s.famineDays}/3d)—Unrest spiking (+24%).");
             }
 
             // Soft population cap overcrowding penalty
@@ -401,15 +488,122 @@ namespace LastStation
                 s.discontent += over * 3f;
             }
 
-            // Medical & Quarantine resolution (Non-forced Antifungals!)
-            // 1. Observation Quarantine: frostbite fever clears FREE (0 Meds). Real spores become Confirmed Infected in bed (0% leak).
-            // 2. Confirmed Infected in Quarantine Bed: 0% leak! If Doctor is active at B2, recovers naturally in 2 nights without Meds!
-            // 3. Unquarantined latent/confirmed: erupts after latentDaysLeft, dealing +8% Spore/night until isolated, cured, or banished.
+            // Medical, Real Person-to-Person Contagion, Escalation, Sanity & Mortality
+            ProcessNightContagionAndMedical(s, effVent);
+
+            // Track loneliness counter (Commander left completely alone)
+            if (s.residents.Count <= 1)
+            {
+                s.aloneDays++;
+                EchoSystem.AddJournalEntry(s, 88,
+                    $"역사에 아무도 남지 않았다({s.aloneDays}/3일). 텅 빈 승강장에 발전기 소음만 울린다.",
+                    $"Completely alone in 521-X ({s.aloneDays}/3d). Only the generator hums across empty concrete.", 2);
+            }
+            else
+            {
+                s.aloneDays = 0;
+            }
+
+            s.waterLevel = Mathf.Clamp(s.waterLevel, 0f, 100f);
+            s.contamination = Mathf.Clamp(s.contamination, 0f, 100f);
+            s.discontent = Mathf.Clamp(s.discontent, 0f, 100f);
+
+            // Always include a concise night operational summary as low-priority fallback entry
+            EchoSystem.AddJournalEntry(s, 10,
+                $"야간 정산: 경유 -{projectedFuel}L · 식량 -{foodNeed} | 수위 {s.waterLevel:0}% · 포자 {s.contamination:0}% · 불만 {s.discontent:0}%",
+                $"Night Ops: Fuel -{projectedFuel}L · Food -{foodNeed} | Water {s.waterLevel:0}% · Spore {s.contamination:0}% · Unrest {s.discontent:0}%", 0);
+
+            AddScadaLog(s,
+                $"[야간 정산] 경유 -{projectedFuel}L, 식량 -{foodNeed}. 수위 {s.waterLevel:0}% / 포자 {s.contamination:0}% / 불만 {s.discontent:0}%.",
+                $"[NIGHT LOG] Fuel -{projectedFuel}L, Food -{foodNeed} | Water {s.waterLevel:0}% · Spore {s.contamination:0}% · Unrest {s.discontent:0}%."
+            );
+
+            CheckGameOver(s);
+            SaveSystem.Save(s);
+        }
+
+        private static void SyncLegacySporeFlags(ResidentData r)
+        {
+            if (r == null) return;
+            if (r.sporeStage == SporeStage.Clean)
+            {
+                if (r.isConfirmedInfected) r.sporeStage = SporeStage.Symptomatic;
+                else if (r.isInfectedLatent) r.sporeStage = SporeStage.Latent;
+            }
+            r.isInfectedLatent = r.sporeStage == SporeStage.Latent;
+            r.isConfirmedInfected = r.sporeStage >= SporeStage.Symptomatic;
+        }
+
+        private static void ProcessNightContagionAndMedical(GameState s, float effVent)
+        {
             bool docActive = IsDoctorActiveAtB2(s);
+
+            // 1. Sync legacy infection flags -> SporeStage and collect active unquarantined spreaders
+            var carriers = new System.Collections.Generic.List<ResidentData>();
+            int activeInfectedCount = 0;
+            for (int i = 0; i < s.residents.Count; i++)
+            {
+                var r = s.residents[i];
+                SyncLegacySporeFlags(r);
+                if (r.isOnExpedition) continue;
+                if (!r.isQuarantined && r.sporeStage >= SporeStage.Latent)
+                {
+                    carriers.Add(r);
+                    activeInfectedCount++;
+                }
+            }
+
+            // 2. Real Person-to-Person Contagion in B2 (even asymptomatic Latent carriers can spread!)
+            if (carriers.Count > 0)
+            {
+                int ventPenalty = effVent < BalanceConfig.PowerEcoThreshold ? 25 : 0;
+                int envPenalty = s.contamination >= 50f ? 15 : 0;
+                int nonCmdTotal = Mathf.Max(1, s.residents.Count - 1);
+                bool commanderExposed = activeInfectedCount * 2 >= nonCmdTotal || carriers.Exists(c => c.sporeStage == SporeStage.Severe);
+
+                for (int cIdx = 0; cIdx < carriers.Count; cIdx++)
+                {
+                    var carrier = carriers[cIdx];
+                    int baseChance = carrier.sporeStage == SporeStage.Severe ? 55
+                        : (carrier.sporeStage == SporeStage.Symptomatic ? 35 : 15);
+                    int chance = Mathf.Clamp(baseChance + ventPenalty + envPenalty, 5, 85);
+
+                    for (int tIdx = 0; tIdx < s.residents.Count; tIdx++)
+                    {
+                        var target = s.residents[tIdx];
+                        if (target == carrier || target.isOnExpedition || target.isQuarantined) continue;
+                        if (target.sporeStage != SporeStage.Clean) continue;
+                        if (target.isCommander && !commanderExposed) continue;
+
+                        if (GameRng.NextInt(s, 100) < chance)
+                        {
+                            target.sporeStage = SporeStage.Latent;
+                            target.isInfectedLatent = true;
+                            target.latentDaysLeft = 2;
+                            target.sporeStageDays = 0;
+                            target.infectedByNameKo = string.IsNullOrEmpty(carrier.nameKo) ? "외부 유입자" : carrier.nameKo;
+                            target.infectedByNameEn = string.IsNullOrEmpty(carrier.nameEn) ? "an outsider" : carrier.nameEn;
+                            target.infectedDay = s.day;
+                            if (string.IsNullOrEmpty(s.lastPlagueSourceKo))
+                            {
+                                s.lastPlagueSourceKo = target.infectedByNameKo;
+                                s.lastPlagueSourceEn = target.infectedByNameEn;
+                            }
+                            // Cap to 1 new victim per carrier per night so spread feels tense & observable, not instant 1-turn wipe
+                            break;
+                        }
+                    }
+                }
+            }
+
+            // 3. Individual Progression, Recovery, Sanity, and Mortality
+            var deadList = new System.Collections.Generic.List<ResidentData>();
             for (int i = 0; i < s.residents.Count; i++)
             {
                 var r = s.residents[i];
                 if (r.isOnExpedition) continue;
+
+                // Injury healing
                 if (r.injuryDaysLeft > 0)
                 {
                     int healStep = (docActive ? 2 : 1) + (HasChip(s, "CHIP_TRAUMA_KIT") ? 1 : 0);
@@ -422,6 +616,25 @@ namespace LastStation
                             $"[INFIRMARY] {r.nameEn} cleared medical recovery—back on active duty.");
                     }
                 }
+
+                // Sanity drift from starvation, high contamination, or untreated infection
+                if (!r.isCommander)
+                {
+                    if (r.sporeStage == SporeStage.Severe || (r.sporeStage == SporeStage.Symptomatic && s.contamination >= 55f))
+                    {
+                        if (r.sanity < SanityState.Feral) r.sanity = (SanityState)((int)r.sanity + 1);
+                    }
+                    else if (s.famineDays >= 2 || s.discontent >= 75f)
+                    {
+                        if (r.sanity < SanityState.Broken) r.sanity = (SanityState)((int)r.sanity + 1);
+                    }
+                    else if (s.famineDays == 0 && s.discontent < 40f && r.sporeStage == SporeStage.Clean && r.sanity > SanityState.Stable && r.sanity < SanityState.Feral)
+                    {
+                        r.sanity = (SanityState)((int)r.sanity - 1);
+                    }
+                }
+
+                // Quarantine vs Unquarantined progression
                 if (r.isQuarantined)
                 {
                     if (r.isObservationOnly)
@@ -431,42 +644,61 @@ namespace LastStation
                         if (r.quarantineDaysLeft == 0)
                         {
                             r.isObservationOnly = false;
-                            if (!r.isInfectedLatent && !r.isConfirmedInfected)
+                            if (r.sporeStage == SporeStage.Clean)
                             {
-                                // Harmless frostbite fever! Cleared for 0 Meds!
                                 r.isQuarantined = false;
                                 AutoAssignSpecialistIfEmpty(s, r);
+                                EchoSystem.AddJournalEntry(s, 40,
+                                    $"{r.nameKo}은(는) 단순 동상 발열로 판명되어 격리 해제됐다.",
+                                    $"{r.nameEn} tested clear—just frostbite chills, released from isolation.", 0);
                                 AddScadaLog(s,
-                                    $"[의무실] {r.nameKo} 단순 동상 발열 판명 — 약 소모 없이 완치 복귀!",
-                                    $"[INFIRMARY] {r.nameEn} confirmed frostbite fever—cleared (0 Meds).");
+                                    $"[의무실] {r.nameKo} 단순 동상 발열 판명 — 치료제 소모 없이 완치 복귀!",
+                                    $"[INFIRMARY] {r.nameEn} confirmed frostbite fever—cleared (0 Medkits).");
                             }
                             else
                             {
-                                // Confirmed spore carrier, safely contained in negative-pressure bed!
+                                r.sporeStage = SporeStage.Symptomatic;
                                 r.isConfirmedInfected = true;
                                 r.isInfectedLatent = false;
+                                r.sporeStageDays = 0;
                                 r.quarantineDaysLeft = 2;
+                                EchoSystem.AddJournalEntry(s, 78,
+                                    $"격리 관찰 중이던 {r.nameKo}이(가) 심부 포자 양성 확진! 음압 병상이 전염을 막고 있다.",
+                                    $"{r.nameEn} tested Spore-Positive inside isolation! Negative pressure holds the spread.", 1);
                                 AddScadaLog(s,
-                                    $"[의무실] {r.nameKo} 포자 양성 확진! 음압 병상이 오염 확산을 차단 중입니다. (약 투여/의사 요양/추방 가능)",
+                                    $"[의무실] {r.nameKo} 포자 양성 확진! 음압 병상이 전염 확산을 차단 중입니다. (치료제 투여/의사 요양/추방 가능)",
                                     $"[INFIRMARY] {r.nameEn} confirmed Spore+. Contained in Isolation Bed (Cure / Doctor care / Expel).");
                             }
                         }
                     }
-                    else if (r.isConfirmedInfected)
+                    else if (r.sporeStage >= SporeStage.Symptomatic)
                     {
-                        // Safely contained (0% spore leak). Active Doctor heals naturally over 2 nights without Meds!
                         if (docActive)
                         {
                             r.quarantineDaysLeft = Mathf.Max(0, r.quarantineDaysLeft - 1);
                             if (r.quarantineDaysLeft == 0)
                             {
                                 r.isQuarantined = false;
+                                r.sporeStage = SporeStage.Clean;
                                 r.isConfirmedInfected = false;
+                                r.isInfectedLatent = false;
+                                r.sporeStageDays = 0;
+                                if (r.sanity == SanityState.Feral) r.sanity = SanityState.Anxious;
                                 AutoAssignSpecialistIfEmpty(s, r);
+                                string docKo = GetSpecialistDisplayName(s, SpecialistRole.Doctor, true);
+                                string docEn = GetSpecialistDisplayName(s, SpecialistRole.Doctor, false);
+                                EchoSystem.AddJournalEntry(s, 55,
+                                    $"{docKo}의 집중 케어로 격리실의 {r.nameKo}이(가) 치료제 없이 완치됐다!",
+                                    $"Under {docEn}'s dedicated care in isolation, {r.nameEn} recovered without Medkits!", 0);
                                 AddScadaLog(s,
-                                    $"[의무실] 전담 의사 집중 케어로 {r.nameKo} 항진균제 없이 자연 회복!",
-                                    $"[INFIRMARY] Attending Doctor stabilized {r.nameEn}—full recovery achieved (0 Meds).");
+                                    $"[의무실] 전담 의사 집중 케어로 {r.nameKo} 치료제 없이 자연 회복!",
+                                    $"[INFIRMARY] Attending Doctor stabilized {r.nameEn}—full recovery achieved (0 Medkits).");
                             }
+                        }
+                        else if (r.sporeStage == SporeStage.Severe)
+                        {
+                            r.sporeStageDays++;
+                            if (r.sporeStageDays >= 3) deadList.Add(r);
                         }
                     }
                     else
@@ -474,40 +706,105 @@ namespace LastStation
                         r.isQuarantined = false;
                     }
                 }
-                else if (r.isConfirmedInfected)
+                else if (r.sporeStage == SporeStage.Severe)
                 {
+                    r.sporeStageDays++;
+                    s.contamination += 12f;
+                    AudioManager.PlaySfx(AudioManager.SFX_BIO_ALERT);
+                    if (r.sporeStageDays >= 2)
+                    {
+                        deadList.Add(r);
+                    }
+                    else
+                    {
+                        EchoSystem.AddJournalEntry(s, 95,
+                            $"[위독] {r.nameKo}의 포자 감염이 중증 말기로 악화됐다! 오늘 치료하지 않으면 사망한다!",
+                            $"[CRITICAL] {r.nameEn}'s spore infection hit terminal stage! Cure or isolate today or lose them!", 2);
+                        AddScadaLog(s,
+                            $"[생체 위독] {r.nameKo} 중증 포자 말기 (+12% · 내일 사망 위험)!",
+                            $"[BIO-CRITICAL] {r.nameEn} terminal spore stage (+12% · lethal tomorrow)!");
+                    }
+                }
+                else if (r.sporeStage == SporeStage.Symptomatic)
+                {
+                    r.sporeStageDays++;
                     s.contamination += 8f;
                     AudioManager.PlaySfx(AudioManager.SFX_BIO_ALERT);
-                    AddScadaLog(s,
-                        $"[생체 경보] 미격리 감염자 {r.nameKo} 포자 확산 중 (+8%)! 병상 격리·약 투여·추방 필요!",
-                        $"[BIO-ALERT] Unisolated {r.nameEn} spreading spores (+8%)! Isolate, Cure, or Expel!");
+                    if (r.sporeStageDays >= 2)
+                    {
+                        r.sporeStage = SporeStage.Severe;
+                        r.sporeStageDays = 0;
+                        EchoSystem.AddJournalEntry(s, 90,
+                            $"방치된 감염자 {r.nameKo}이(가) 피를 토하며 중증(Severe)으로 악화됐다! B2 전염 위험이 폭증한다.",
+                            $"Untreated {r.nameEn} escalated to Severe stage, coughing pale spores across B2!", 2);
+                        AddScadaLog(s,
+                            $"[생체 경보] {r.nameKo} 중증 악화! B2에서 즉시 격리·투약·추방하세요!",
+                            $"[BIO-ALERT] {r.nameEn} worsened to Severe! Isolate, Cure, or Expel in B2!");
+                    }
+                    else
+                    {
+                        AddScadaLog(s,
+                            $"[생체 경보] 미격리 감염자 {r.nameKo} 포자 전염 확산 중 (+8%)! 병상 격리·치료제 투여·추방 필요!",
+                            $"[BIO-ALERT] Unisolated {r.nameEn} spreading spores (+8%)! Isolate, Cure, or Expel!");
+                    }
                 }
-                else if (r.isInfectedLatent)
+                else if (r.sporeStage == SporeStage.Latent)
                 {
                     r.latentDaysLeft--;
                     if (r.latentDaysLeft <= 0)
                     {
+                        r.sporeStage = SporeStage.Symptomatic;
                         r.isInfectedLatent = false;
                         r.isConfirmedInfected = true;
+                        r.sporeStageDays = 0;
                         s.contamination += 8f;
+                        string srcKo = !string.IsNullOrEmpty(r.infectedByNameKo)
+                            ? $"{Mathf.Max(1, s.day - r.infectedDay)}일 전 [{r.infectedByNameKo}]에게서 옮은 포자가 "
+                            : "숨어 있던 잠복 포자가 ";
+                        string srcEn = !string.IsNullOrEmpty(r.infectedByNameEn)
+                            ? $"Spores caught from [{r.infectedByNameEn}] ({Mathf.Max(1, s.day - r.infectedDay)}d ago) erupted in "
+                            : "Latent spores erupted in ";
+                        EchoSystem.AddJournalEntry(s, 86,
+                            $"{srcKo}{r.nameKo}에게 발현했다! 즉시 격리하지 않으면 옆 사람에게 번진다.",
+                            $"{srcEn}{r.nameEn}! Isolate immediately before contagion spreads across B2.", 2);
                         AddScadaLog(s,
-                            $"[생체 경보] {r.nameKo} 잠복 포자 발현 (+8%)! B2에서 [병상 격리/약 투여/추방] 조치하세요!",
+                            $"[생체 경보] {r.nameKo} 잠복 포자 발현 (+8%)! B2에서 [병상 격리/치료제 투여/추방] 조치하세요!",
                             $"[BIO-ALERT] {r.nameEn} latent spores erupted (+8%)! Isolate, Cure, or Expel in B2!");
                     }
                 }
             }
 
-            s.waterLevel = Mathf.Clamp(s.waterLevel, 0f, 100f);
-            s.contamination = Mathf.Clamp(s.contamination, 0f, 100f);
-            s.discontent = Mathf.Clamp(s.discontent, 0f, 100f);
+            // 4. Process Plague Deaths!
+            for (int d = 0; d < deadList.Count; d++)
+            {
+                var victim = deadList[d];
+                s.totalDeaths++;
+                s.plagueDeaths++;
+                if (victim.isCommander)
+                {
+                    // Commander succumbed to terminal contagion -> White Silence Bad Ending!
+                    TriggerPlagueGameOver(s);
+                    return;
+                }
 
-            AddScadaLog(s,
-                $"[야간 정산] 경유 -{projectedFuel}L, 식량 -{foodNeed}. 수위 {s.waterLevel:0}% / 포자 {s.contamination:0}% / 불만 {s.discontent:0}%.",
-                $"[NIGHT LOG] Fuel -{projectedFuel}L, Food -{foodNeed} | Water {s.waterLevel:0}% · Spore {s.contamination:0}% · Unrest {s.discontent:0}%."
-            );
+                ClearFloorSlotsFor(s, victim.id);
+                s.residents.Remove(victim);
+                if (s.deadResidentNamesKo == null) s.deadResidentNamesKo = new System.Collections.Generic.List<string>();
+                if (s.deadResidentNamesEn == null) s.deadResidentNamesEn = new System.Collections.Generic.List<string>();
+                s.deadResidentNamesKo.Add(victim.nameKo);
+                s.deadResidentNamesEn.Add(victim.nameEn);
+                s.discontent = Mathf.Min(100f, s.discontent + 15f);
+                s.contamination = Mathf.Min(100f, s.contamination + 10f);
 
-            CheckGameOver(s);
-            SaveSystem.Save(s);
+                string originKo = !string.IsNullOrEmpty(victim.infectedByNameKo) ? $" ({victim.infectedByNameKo}발 전염)" : "";
+                string originEn = !string.IsNullOrEmpty(victim.infectedByNameEn) ? $" (from {victim.infectedByNameEn})" : "";
+                EchoSystem.AddJournalEntry(s, 100,
+                    $"[사망] {victim.nameKo}이(가) 심부 포자 말기 증세로 숨을 거두었다{originKo}. 역내가 얼어붙은 침묵에 잠겼다.",
+                    $"[DECEASED] {victim.nameEn} succumbed to terminal deep spores{originEn}. Cold silence falls over B2.", 2);
+                AddScadaLog(s,
+                    $"[사망 보고] {victim.nameKo} 포자 감염 사망{originKo}! (불만 +15% · 포자 +10%)",
+                    $"[CASUALTY] {victim.nameEn} died of spore contagion{originEn}! (+15% Unrest · +10% Spore)");
+            }
         }
 
         public static bool TrySprayStationMist(GameState s)
@@ -536,13 +833,13 @@ namespace LastStation
             r.quarantineDaysLeft = 2;
             AudioManager.PlaySfx(AudioManager.SFX_AIRLOCK_HISS);
             AddScadaLog(s,
-                $"[의무실] {r.nameKo} 음압 병상 긴급 격리 수용 (약 소모 0, 역내 오염 확산 차단!).",
-                $"[INFIRMARY] {r.nameEn} placed in Isolation Bed (0 Meds, spore leak stopped).");
+                $"[의무실] {r.nameKo} 음압 병상 긴급 격리 수용 (치료제 소모 0, 역내 오염 확산 차단!).",
+                $"[INFIRMARY] {r.nameEn} placed in Isolation Bed (0 Medkits, spore leak stopped).");
             SaveSystem.Save(s);
             return true;
         }
 
-        // Option 2: Spend 1 Antifungal Meds for instant full cure
+        // Option 2: Spend 1 Medkit for instant full cure (infection or injury)
         public static bool TryAdministerMeds(GameState s, string residentId)
         {
             if (s.meds <= 0) return false;
@@ -553,21 +850,24 @@ namespace LastStation
             r.isQuarantined = false;
             r.isObservationOnly = false;
             r.quarantineDaysLeft = 0;
+            r.sporeStage = SporeStage.Clean;
+            r.sporeStageDays = 0;
             r.isInfectedLatent = false;
             r.isConfirmedInfected = false;
             r.latentDaysLeft = 0;
             r.injuryDaysLeft = 0;
+            if (r.sanity == SanityState.Feral) r.sanity = SanityState.Anxious;
             s.contamination = Mathf.Max(0f, s.contamination - 4f);
             AutoAssignSpecialistIfEmpty(s, r);
             AudioManager.PlaySfx(AudioManager.SFX_MED_INJECT);
             AddScadaLog(s,
-                $"[의무실] {r.nameKo} 항진균제 투여 즉시 완치 (약 -1).",
-                $"[INFIRMARY] {r.nameEn} cured immediately (-1 Med).");
+                $"[의무실] {r.nameKo} 종합 치료제 투여 — 감염·부상 즉시 치료 (치료제 -1).",
+                $"[INFIRMARY] {r.nameEn} treated with full Medkit — infection/injury cured (-1 Medkit).");
             SaveSystem.Save(s);
             return true;
         }
 
-        // Option 3: Emergency Banishment of sick/quarantined resident (0 Meds, frees bed, +12% Unrest)
+        // Option 3: Emergency Banishment of sick/quarantined resident (0 Medkits, frees bed, +12% Unrest)
         public static bool TryBanishSickResident(GameState s, string residentId)
         {
             var r = FindResident(s, residentId);
@@ -580,8 +880,8 @@ namespace LastStation
             s.discontent = Mathf.Min(100f, s.discontent + pen);
             AudioManager.PlaySfx(AudioManager.SFX_SHUTTER_SLAM);
             AddScadaLog(s,
-                $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (약 소모 0, 불만 +{pen:0}%).",
-                $"[EXPELLED] {r.nameEn} revoked from station (0 Meds, +{pen:0}% Unrest).");
+                $"[강제 추방] 감염/의심자 {r.nameKo} 카드 정지 추방 (치료제 소모 0, 불만 +{pen:0}%).",
+                $"[EXPELLED] {r.nameEn} revoked from station (0 Medkits, +{pen:0}% Unrest).");
             CheckGameOver(s);
             SaveSystem.Save(s);
             return true;
@@ -594,10 +894,22 @@ namespace LastStation
             return 999;
         }
 
+        public static int GetUpgradeCost(GameState s, int currentLv, bool isB1Door)
+        {
+            int baseCost = GetUpgradeCost(currentLv, isB1Door);
+            if (baseCost >= 999) return baseCost;
+            return (s != null && IsEngineerActiveAtB3(s)) ? Mathf.Max(1, baseCost - 1) : baseCost;
+        }
+
+        public static int GetModuleCraftCost(GameState s)
+        {
+            return (s != null && IsEngineerActiveAtB3(s)) ? 3 : 4;
+        }
+
         public static bool TryUpgradeB1Door(GameState s)
         {
             if (s.b1DoorLv >= 3) return false;
-            int cost = GetUpgradeCost(s.b1DoorLv, true);
+            int cost = GetUpgradeCost(s, s.b1DoorLv, true);
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.b1DoorLv++;
@@ -612,7 +924,7 @@ namespace LastStation
         public static bool TryUpgradeB3Plant(GameState s)
         {
             if (s.b3PlantLv >= 3) return false;
-            int cost = GetUpgradeCost(s.b3PlantLv, false);
+            int cost = GetUpgradeCost(s, s.b3PlantLv, false);
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.b3PlantLv++;
@@ -627,7 +939,7 @@ namespace LastStation
         public static bool TryUpgradeMotorcar(GameState s)
         {
             if (s.motorcarLv >= 3) return false;
-            int cost = GetUpgradeCost(s.motorcarLv, false);
+            int cost = GetUpgradeCost(s, s.motorcarLv, false);
             if (s.parts < cost) return false;
             s.parts -= cost;
             s.motorcarLv++;
@@ -650,20 +962,21 @@ namespace LastStation
                 lockReasonEn = "Open 234-3 Depot first";
                 return false;
             }
-            return s.parts >= 4;
+            return s.parts >= GetModuleCraftCost(s);
         }
 
         public static bool TryCraftModule(GameState s, MotorcarModule mod)
         {
             if (!CanCraftModule(s, mod, out _, out _)) return false;
-            s.parts -= 4;
+            int cost = GetModuleCraftCost(s);
+            s.parts -= cost;
             s.unlockedModules.Add(mod);
             if (s.moduleSlotA == MotorcarModule.None) s.moduleSlotA = mod;
             else if (s.moduleSlotB == MotorcarModule.None) s.moduleSlotB = mod;
             AudioManager.PlaySfx(AudioManager.SFX_BUILD_UPGRADE);
             AddScadaLog(s,
-                $"[모듈 제작] {GetModuleName(mod, true)} 제작 완료 (부품 -4).",
-                $"[MODULE] Crafted {GetModuleName(mod, false)} (-4 Pt).");
+                $"[모듈 제작] {GetModuleName(mod, true)} 제작 완료 (부품 -{cost}).",
+                $"[MODULE] Crafted {GetModuleName(mod, false)} (-{cost} Pt).");
             SaveSystem.Save(s);
             return true;
         }
@@ -749,48 +1062,162 @@ namespace LastStation
             {
                 case ResourceType.Fuel:  return Loc.T($"경유 {amt}L", $"Fuel {amt}L");
                 case ResourceType.Food:  return Loc.T($"식량 {amt}", $"Food {amt}");
-                case ResourceType.Meds:  return Loc.T($"항진균제 {amt}", $"Meds {amt}");
+                case ResourceType.Meds:  return Loc.T($"치료제 {amt}", $"Medkit {amt}");
                 case ResourceType.Parts: return Loc.T($"설비 부품 {amt}", $"Parts {amt}");
                 case ResourceType.Mist:  return Loc.T($"제독 미스트 {amt}", $"Mist {amt}");
                 default:                 return $"{t} {amt}";
             }
         }
 
+        private static void TriggerPlagueGameOver(GameState s)
+        {
+            s.phase = DayPhase.GameOver;
+            EndingRegistry.Unlock("BE_PLAGUE");
+            string srcKo = string.IsNullOrEmpty(s.lastPlagueSourceKo) ? "미확인 보균자" : s.lastPlagueSourceKo;
+            string srcEn = string.IsNullOrEmpty(s.lastPlagueSourceEn) ? "an unchecked carrier" : s.lastPlagueSourceEn;
+            s.endTitleKo = "배드엔딩 — 백색 침묵 (전염병 전멸)";
+            s.endTitleEn = "BAD ENDING — WHITE SILENCE (PLAGUE WIPE)";
+            s.endDescKo = $"Day {s.day}: [{srcKo}]에게서 시작된 심부 포자 전염이 B2 전체를 집어삼켰습니다.\n누적 전염 사망 {s.plagueDeaths}명 — 마지막으로 역장마저 쓰러지자, 꺼진 환풍구 아래 하얀 균사체만 승강장을 덮었습니다.";
+            s.endDescEn = $"Day {s.day}: Deep spore contagion traced back to [{srcEn}] swept through every bunk on B2.\n{s.plagueDeaths} succumbed—and as the Stationmaster fell last, pale mycelia claimed the silent platform.";
+        }
+
         public static void CheckGameOver(GameState s)
         {
             if (s.phase == DayPhase.GameOver || s.phase == DayPhase.Victory) return;
 
+            // Count special resident states for diverse narrative bad endings
+            int feralCount = 0;
+            int nonCmdCount = 0;
+            bool seungheonAlive = false;
+            bool commanderInfected = false;
+            for (int i = 0; i < s.residents.Count; i++)
+            {
+                var r = s.residents[i];
+                if (r.isCommander)
+                {
+                    if (r.sporeStage >= SporeStage.Symptomatic) commanderInfected = true;
+                    continue;
+                }
+                nonCmdCount++;
+                if (r.sanity == SanityState.Feral) feralCount++;
+                if (r.id == s.namedGuardId) seungheonAlive = true;
+            }
+
+            // 1. BE_PLAGUE: Everyone wiped out by contagion, or Commander infected alone, or 100% Spore with deaths
+            if ((nonCmdCount == 0 && s.plagueDeaths > 0 && (commanderInfected || s.contamination >= 45f))
+                || (s.contamination >= 100f))
+            {
+                TriggerPlagueGameOver(s);
+                return;
+            }
+
+            // 2. BE_RAID: B1 Blast Shutter breached twice by armed raiders
+            if (s.raidFailCount >= 2)
+            {
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_RAID");
+                s.endTitleKo = "배드엔딩 — 선로 위의 까마귀 (약탈단 함락)";
+                s.endTitleEn = "BAD ENDING — CROWS ON THE RAIL (SHUTTER FALLEN)";
+                s.endDescKo = $"Day {s.day}: 거듭된 방어 실패로 B1 방폭셔터 경첩이 산소 절단기에 뜯겨 나갔습니다.\n붉은 섬광과 함께 약탈단이 승강장을 점령했고, 521-X 양화나루의 관제 신호는 끊겼습니다.";
+                s.endDescEn = $"Day {s.day}: After repeated breaches, raider oxy-torches finally tore through the B1 blast shutter.\nAmid crimson sparks, armed scavengers overran 521-X Yanghwa.";
+                return;
+            }
+
+            // 3. BE_MADNESS: Feral spore chorus overtakes the station
+            if (feralCount >= 3 || (nonCmdCount >= 2 && feralCount * 2 >= nonCmdCount))
+            {
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_MADNESS");
+                s.endTitleKo = "배드엔딩 — 포자 합창 (집단 광기)";
+                s.endTitleEn = "BAD ENDING — SPORE CHORUS (MASS MADNESS)";
+                s.endDescKo = $"Day {s.day}: 방치된 포자와 공포에 잠식된 생존자 {feralCount}명이 웃으며 제0노선 터널 어둠 속으로 걸어 들어갔습니다.\n관제실 스피커에서도 어느새 그들과 같은 노랫소리가 울려 퍼졌습니다.";
+                s.endDescEn = $"Day {s.day}: {feralCount} residents lost to spore-induced madness walked smiling into the pitch-black bore.\nSoon the control-room speakers echoed the same eerie chorus.";
+                return;
+            }
+
+            // 4. BE_FAMINE: 3 consecutive nights of zero rations with 2+ people
+            if (s.famineDays >= 3 && s.residents.Count >= 2)
+            {
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_FAMINE");
+                s.endTitleKo = "배드엔딩 — 얼어붙은 식탁 (기아 와해)";
+                s.endTitleEn = "BAD ENDING — THE FROZEN TABLE (FAMINE COLLAPSE)";
+                s.endDescKo = $"Day {s.day}: 사흘 연속 배급이 끊기자 B2 대합실의 질서가 무너졌습니다.\n마지막 일지에는 떨리는 글씨로 한 줄만 남았습니다 — \"오늘 밤 배식표엔 더 이상 이름이 없다.\"";
+                s.endDescEn = $"Day {s.day}: Three straight nights without rations shattered order across B2.\nThe final journal page holds one trembling line: \"No names remain on tonight's ration sheet.\"";
+                return;
+            }
+
+            // 5. BE_COUP vs BE_RIOT: Guard coup or general anarchy
+            if (seungheonAlive && (s.discontent >= 100f || (s.trustGuard <= -3 && s.discontent >= 75f)))
+            {
+                string grdKo = GetSpecialistDisplayName(s, SpecialistRole.Guard, true);
+                string grdEn = GetSpecialistDisplayName(s, SpecialistRole.Guard, false);
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_COUP");
+                s.endTitleKo = $"배드엔딩 — 양화나루의 반란 ({grdKo} 쿠데타)";
+                s.endTitleEn = $"BAD ENDING — YANGHWA COUP ({grdEn.ToUpperInvariant()}'S TAKEOVER)";
+                s.endDescKo = $"Day {s.day}: 다음 날 아침 관제실 방폭문이 밖에서 잠겼습니다.\n문틈으로 밀려 들어온 인수인계서에는 {grdKo}의 냉정한 필체만 적혀 있었습니다 — \"역장님 판단이 역을 죽입니다. 오늘부터 B1이 지휘합니다.\"";
+                s.endDescEn = $"Day {s.day}: At dawn the control deck door bolted shut from outside.\nA terse note slid beneath the steel in {grdEn}'s hand: \"Your calls are killing this station. B1 assumes command.\"";
+                return;
+            }
+            if (s.discontent >= 100f)
+            {
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_RIOT");
+                s.endTitleKo = "배드엔딩 — 무너진 지휘선 (내부 폭동)";
+                s.endTitleEn = "BAD ENDING — BROKEN COMMAND (MUTINY)";
+                s.endDescKo = $"Day {s.day}: 굶주림과 추위, 불신 끝에 생존자들이 관제실 방폭문을 강제 개방했습니다.\n혼란 속에 찢긴 역장 완장 위로 비상등만 붉게 점멸했습니다.";
+                s.endDescEn = $"Day {s.day}: Starving and freezing residents stormed the control deck in open anarchy.\nCrimson emergency lamps blinked over a torn Stationmaster armband.";
+                return;
+            }
+
+            // 6. BE_SABOTAGE: Engineer trust collapsed during water/power crisis
+            if (s.trustEng <= -3 && (s.waterLevel >= 80f || s.blackoutDays >= 1))
+            {
+                string engKo = GetSpecialistDisplayName(s, SpecialistRole.Engineer, true);
+                string engEn = GetSpecialistDisplayName(s, SpecialistRole.Engineer, false);
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_SABOTAGE");
+                s.endTitleKo = "배드엔딩 — 멈춘 심장 (B3 설비 태업)";
+                s.endTitleEn = "BAD ENDING — STOPPED HEART (B3 SABOTAGE)";
+                s.endDescKo = $"Day {s.day}: 끝내 신뢰를 잃은 {engKo}이(가) 핵심 밸브 핀을 뽑은 채 터널로 사라졌습니다.\n\"이 배는 가라앉아.\" — 정비 일지 마지막 줄과 함께 B3 터빈이 영구 정지했습니다.";
+                s.endDescEn = $"Day {s.day}: Having lost all faith in your command, {engEn} pulled the main valve pin and vanished down the rail.\n\"This ship is sinking.\"—B3's turbine died for good.";
+                return;
+            }
+
+            // 7. BE_ALONE: Commander survived 3 days completely alone
+            if (s.aloneDays >= 3)
+            {
+                s.phase = DayPhase.GameOver;
+                EndingRegistry.Unlock("BE_ALONE");
+                s.endTitleKo = "배드엔딩 — 마지막 역장 (고독사)";
+                s.endTitleEn = "BAD ENDING — THE LAST STATIONMASTER";
+                s.endDescKo = $"Day {s.day}: 모든 동료가 떠나고 사라진 521-X에서 홀로 사흘을 버텼습니다.\n텅 빈 승강장에 출석부를 부르던 역장은 서서히 꺼져 가는 난로 앞에서 조용히 눈을 감았습니다.";
+                s.endDescEn = $"Day {s.day}: Three days completely alone in an empty station after every companion was lost.\nCalling roll to silent concrete, the last Stationmaster drifted asleep beside a dying stove.";
+                return;
+            }
+
+            // 8. BE_BLACKOUT: Total blackout freeze
             if (s.blackoutDays >= BalanceConfig.MaxBlackoutDays)
             {
                 s.phase = DayPhase.GameOver;
-                s.endTitleKo = "전력 완전 상실 — 암흑 동결";
-                s.endTitleEn = "TOTAL BLACKOUT — FROZEN IN THE DARK";
-                s.endDescKo = $"Day {s.day}: 경유 고갈로 {BalanceConfig.MaxBlackoutDays}일 연속 정전이 지속되어 비상 배터리마저 방전됐습니다.";
-                s.endDescEn = $"Day {s.day}: {BalanceConfig.MaxBlackoutDays} consecutive blackout nights drained emergency batteries in the -60°C dark.";
+                EndingRegistry.Unlock("BE_BLACKOUT");
+                s.endTitleKo = "배드엔딩 — 칠흑의 기관실 (암흑 동결)";
+                s.endTitleEn = "BAD ENDING — PITCH-BLACK PLANT (FROZEN)";
+                s.endDescKo = $"Day {s.day}: 경유 고갈로 {BalanceConfig.MaxBlackoutDays}일 연속 정전이 지속되어 비상 배터리마저 방전됐습니다.\n영하 60도의 냉기가 콘크리트를 뚫고 내려와 모든 시계가 멈췄습니다.";
+                s.endDescEn = $"Day {s.day}: {BalanceConfig.MaxBlackoutDays} consecutive blackout nights drained every backup cell.\n-60°C frost seeped through the concrete until every clock stopped.";
+                return;
             }
-            else if (s.waterLevel >= 100f)
+
+            // 9. BE_FLOOD: Station submerged
+            if (s.waterLevel >= 100f)
             {
                 s.phase = DayPhase.GameOver;
-                s.endTitleKo = "지하수 수몰 — 역 전체 침수";
-                s.endTitleEn = "STATION FLOODED — SUBMERGED";
-                s.endDescKo = $"Day {s.day}: 배수펌프 출력 부족으로 집수정이 범람해 승강장과 플랜트가 수몰됐습니다.";
-                s.endDescEn = $"Day {s.day}: Sump overflowed due to pump under-powering, drowning the station.";
-            }
-            else if (s.contamination >= 100f)
-            {
-                s.phase = DayPhase.GameOver;
-                s.endTitleKo = "심부 포자 전멸 — 방역 붕괴";
-                s.endTitleEn = "BIO-CONTAINMENT FAILURE — STATION OVERRUN";
-                s.endDescKo = $"Day {s.day}: 역사 내 포자 농도가 임계치를 돌파해 모든 생존자가 잠식됐습니다.";
-                s.endDescEn = $"Day {s.day}: Spore saturation crossed lethal limits across all levels.";
-            }
-            else if (s.discontent >= 100f)
-            {
-                s.phase = DayPhase.GameOver;
-                s.endTitleKo = "역장 축출 — 내부 폭동";
-                s.endTitleEn = "MUTINY — CONTROL DECK BREACHED";
-                s.endDescKo = $"Day {s.day}: 굶주림과 추위, 불신 끝에 생존자들이 관제실 방폭문을 강제 개방했습니다.";
-                s.endDescEn = $"Day {s.day}: Starving and freezing residents stormed the control deck.";
+                EndingRegistry.Unlock("BE_FLOOD");
+                s.endTitleKo = "배드엔딩 — 수몰된 승강장 (전면 침수)";
+                s.endTitleEn = "BAD ENDING — SUBMERGED PLATFORM (FLOODED)";
+                s.endDescKo = $"Day {s.day}: 배수펌프 출력 부족으로 집수정이 범람해 검은 지하수가 승강장 천장까지 차올랐습니다.\n차디찬 물결 너머로 521-X 양화나루의 비상등이 마지막으로 꺼졌습니다.";
+                s.endDescEn = $"Day {s.day}: Sump pumps failed against rising groundwater, flooding platforms to the ceiling.\nBeneath black ice-water, 521-X Yanghwa's emergency lights flickered out.";
             }
         }
     }

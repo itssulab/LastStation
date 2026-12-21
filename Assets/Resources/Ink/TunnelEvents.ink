@@ -15,11 +15,22 @@ VAR fuel = 1000
 VAR food = 20
 VAR line0_anomaly = 0
 VAR roll = 50
+VAR trust_eng = 0
+VAR trust_doc = 0
+VAR trust_guard = 0
+VAR policy_strict = false
+VAR policy_open = false
+VAR banish_count = 0
 VAR flag_saved_captive = false
 VAR flag_helped_locals = false
 VAR flag_ghost_note = false
 VAR flag_line0_key = false
 VAR flag_met_marcus = false
+VAR flag_has_cat = false
+VAR flag_airlift_signal = false
+VAR flag_republic_pact = false
+VAR flag_spore_sample = false
+VAR flag_black_market = false
 
 // Outcome variables read by C# when story ends
 VAR delta_fuel = 0
@@ -35,6 +46,13 @@ VAR crew_injured = false
 VAR is_retreat = false
 VAR set_flag = ""
 VAR delta_line0 = 0
+VAR delta_trust_eng = 0
+VAR delta_trust_doc = 0
+VAR delta_trust_guard = 0
+VAR push_failed = false
+VAR eng_name = "기술자"
+VAR doc_name = "의사"
+VAR guard_name = "경호원"
 
 -> EVT_H2S
 
@@ -66,10 +84,11 @@ VAR delta_line0 = 0
         ~ delta_contam = delta_contam + 8
         ~ crew_exposed = true
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            터널 스파크에 미량 점화! 충격파로 대원이 쓰러지고 포자 분진이 쏟아졌다.
+            터널 스파크에 미량 점화! 충격파로 대원이 쓰러지고 포자 분진이 쏟아졌다. 물자 없이 철수했다.
         - else:
-            Wheel-rail spark ignited the pocket! The concussive blast floored the crew and kicked up dense spores.
+            Wheel-rail spark ignited the pocket! The concussive blast floored the crew and kicked up dense spores. Retreated empty-handed.
         }
         -> DONE
     - else:
@@ -108,7 +127,7 @@ VAR delta_line0 = 0
         Extracted 1 Equipment Part cleanly with zero bio-exposure.
     }
     -> DONE
-+ [{lang_ko:시료 통까지 강제 개봉 (+경유 140L/+약 1, 단 포자 위험)|Pry open the bio-canister too (+140L/+1 Meds, spore risk)}]
++ [{lang_ko:시료 통까지 강제 개봉 (+경유 140L/+치료제 1, 단 포자 위험)|Pry open the bio-canister too (+140L/+1 Medkitkit, spore risk)}]
     { has_doctor or roll >= 40 :
         ~ delta_fuel = delta_fuel + 140
         ~ delta_meds = delta_meds + 1
@@ -159,10 +178,11 @@ VAR delta_line0 = 0
         ~ delta_contam = delta_contam + 7
         ~ crew_exposed = true
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            쥐 떼가 모터카 틈새로 기어올라 대원을 할퀴었다!
+            쥐 떼가 모터카 틈새로 기어올라 대원을 할퀴었다! 급히 후진했다.
         - else:
-            The swarm breached the cabin gaps and scratched the crew!
+            The swarm breached the cabin gaps and scratched the crew! Forced to reverse empty-handed.
         }
         -> DONE
     - else:
@@ -204,7 +224,7 @@ VAR delta_line0 = 0
         Idled the engine to pry out 1 spare Part from the cab.
     }
     -> DONE
-+ [{lang_ko:객차 구급함 및 생존자 기록 수습 (+약 1 · 불만 -2%)|Recover carriage first-aid kit (+1 Med · -2% Unrest)}]
++ [{lang_ko:객차 구급함 및 생존자 기록 수습 (+치료제 1 · 불만 -2%)|Recover carriage first-aid kit (+1 Medkit · -2% Unrest)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_disc = delta_disc - 2
     -> DONE
@@ -214,21 +234,30 @@ VAR delta_line0 = 0
 {lang_ko:
     선로 차단 바리케이드와 약탈단
     폐전동차 대차를 끌고 나와 선로를 막은 무장 약탈단이 통행료를 요구한다.
+    {flag_black_market:약탈단 두목이 비웃으며 소리쳤다. "양화나루 B3 암시장에서 흘러나온 물건 잘 썼지! 이번엔 정식으로 내놔!" }
+    {banish_count >= 2:대치선 뒤편에서 낯익은 얼굴이 노려본다 — 과거 양화나루 셔터 밖으로 추방됐던 자다. }
+    {trust_guard >= 1:{guard_name}이(가) 무전으로 시야 사각지대를 짚어 주었다. "오른쪽 기둥 뒤 둘, 탄창이 비어 있습니다." }
 - else:
     Tunnel Barricade & Raiders
     Armed raiders dragged a stripped bogie across the rails, demanding a diesel toll.
+    {flag_black_market:Their leader sneers: "Loved the gear leaking out of your B3 black market—now pay up!" }
+    {banish_count >= 2:Behind the barricade glares a familiar face—someone you once cast out of Yanghwa's shutter. }
+    {trust_guard >= 1:{guard_name} calls out sightlines over radio: "Two behind the right pillar—dry mags." }
 }
 + {has_armor} [{lang_ko:강철 장갑: 장갑 전면 돌파로 위협 무력화 (무소모 · 안전)|Steel Armor: Plow through barricade safely (Free)}]
+    ~ delta_trust_guard = delta_trust_guard + 1
     -> ambush_aftermath
 + {not has_armor and fuel >= 120} [{lang_ko:안전: 경유 120L 바치고 신속 통과|Safe: Pay 120L diesel toll and pass}]
     ~ delta_fuel = delta_fuel - 120
+    ~ delta_trust_guard = delta_trust_guard - 1
     {lang_ko:
-        통행료를 내고 교전 없이 목적지까지 진출했다.
+        통행료를 내고 교전 없이 목적지까지 진출했다. {guard_name}은(는) 묵묵히 방아쇠에서 손가락을 뗐다.
     - else:
-        Paid the toll and rolled through without gunfire.
+        Paid the toll and rolled through without gunfire. {guard_name} silently lowered his rifle.
     }
     -> DONE
-+ {has_guard} [{lang_ko:경호원 전술 대치: 무혈 후퇴 유도 (무소모 · 안전)|Guard Standoff: Force raiders back without blood (Free)}]
++ {has_guard} [{lang_ko:{guard_name} 전술 대치: 무혈 후퇴 유도 (무소모 · {guard_name} 신뢰 +1)|{guard_name} Standoff: Force raiders back cleanly (Free · {guard_name} +1)}]
+    ~ delta_trust_guard = delta_trust_guard + 1
     -> ambush_aftermath
 + {food >= 6} [{lang_ko:식량 거래: 통조림 6개 넘기고 우회 통과 (-식량 6 · 불만 -2%)|Ration Barter: Trade 6 Food for passage (-6 Food · -2% Unrest)}]
     ~ delta_food = delta_food - 6
@@ -238,10 +267,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 27) or (not has_guard and roll < 45) :
         ~ delta_contam = delta_contam + 5
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            교전 중 약탈단의 화염병에 대원이 부상을 입었다!
+            교전 중 약탈단의 화염병에 대원이 부상을 입었다! 돌파에 실패하고 물러났다.
         - else:
-            A scavenger Molotov injured one of your crew during the clash!
+            A scavenger Molotov injured one of your crew during the clash! Forced back without loot.
         }
         -> DONE
     - else:
@@ -308,10 +338,11 @@ VAR delta_line0 = 0
     { (has_engineer and roll < 17) or (not has_engineer and roll < 35) :
         ~ delta_contam = delta_contam + 6
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            천장 콘크리트 파편이 무너지며 대원이 다쳤다!
+            천장 콘크리트 파편이 무너지며 대원이 다쳤다! 진입을 포기하고 철수했다.
         - else:
-            Ceiling slabs gave way, injuring a crew member!
+            Ceiling slabs gave way, injuring a crew member! Forced to withdraw empty-handed.
         }
         -> DONE
     - else:
@@ -328,9 +359,11 @@ VAR delta_line0 = 0
 {lang_ko:
     2단계 — 역무실 금고
     잔해를 치우자 역무실 구호품 로커와 동결 경유 드럼통 중 하나만 더 실을 공간이 남았다.
+    {flag_has_cat:선반 구석에서 미개봉 참치 캔 몇 개가 보였다 — 돌아가면 치즈가 반길 것이다. }
 - else:
     Step 2 — Station Office Locker
     Space remains on the motorcar for one last load from the cleared office.
+    {flag_has_cat:A few sealed tuna tins glint on a shelf—Cheese will be thrilled back at B2. }
 }
 + [{lang_ko:비상 구호 식량 상자 적재 (+식량 8)|Load emergency relief rations (+8 Food)}]
     ~ delta_food = delta_food + 8
@@ -362,10 +395,11 @@ VAR delta_line0 = 0
         ~ delta_contam = delta_contam + 8
         ~ crew_exposed = true
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            누전 스파크와 오염수가 객실로 들이쳤다!
+            누전 스파크와 오염수가 객실로 들이쳤다! 돌파 실패로 물자 없이 철수했다.
         - else:
-            Electrical arc and contaminated water surged into the cab!
+            Electrical arc and contaminated water surged into the cab! Pulled back empty-handed.
         }
         -> DONE
     - else:
@@ -414,10 +448,11 @@ VAR delta_line0 = 0
     { (has_doctor and roll < 32) or (not has_doctor and roll < 50) :
         ~ delta_contam = delta_contam + 10
         ~ crew_exposed = true
+        ~ push_failed = true
         {lang_ko:
-            균사체 포자가 필터를 뚫고 대원에게 달라붙었다!
+            균사체 포자가 필터를 뚫고 대원에게 달라붙었다! 급히 객실 문을 닫고 후퇴했다.
         - else:
-            Dense spores overwhelmed the filter mask!
+            Dense spores overwhelmed the filter mask! Sealed the hatch and retreated empty-handed.
         }
         -> DONE
     - else:
@@ -438,7 +473,7 @@ VAR delta_line0 = 0
     Step 2 — Line 0 Marked Crate
     A spotless silver cargo case rests on the platform—bearing the exact barcode from the 00:00 Ghost Train's manifests.
 }
-+ [{lang_ko:상자를 열어 의약품·미스트 회수 (+약 1 · +미스트 1)|Open crate for medical & mist supplies (+1 Meds · +1 Mist)}]
++ [{lang_ko:상자를 열어 의약품·미스트 회수 (+치료제 1 · +미스트 1)|Open crate for medical & mist supplies (+1 Medkitkit · +1 Mist)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_mist = delta_mist + 1
     -> DONE
@@ -455,10 +490,10 @@ VAR delta_line0 = 0
     Balsan Medical B6 Cryo-Pharmacy
     The hospital B6 cryo-pharmacy airlock flickers on 2% backup battery—one dead cell away from permanent lockdown.
 }
-+ {has_doctor or has_engineer} [{lang_ko:전문가 우회: 비상 코드를 해제하고 무손실 개방 (+약 2)|Specialist Override: Bypass lock cleanly (+2 Meds)}]
++ {has_doctor or has_engineer} [{lang_ko:전문가 우회: 비상 코드를 해제하고 무손실 개방 (+치료제 2)|Specialist Override: Bypass lock cleanly (+2 Medkits)}]
     ~ delta_meds = delta_meds + 2
     -> med_step2
-+ {fuel >= 80} [{lang_ko:전력 점프: 경유 80L로 도어 액추에이터 가동 (+약 1)|Jumpstart: Spend 80L fuel to power actuator (+1 Meds)}]
++ {fuel >= 80} [{lang_ko:전력 점프: 경유 80L로 도어 액추에이터 가동 (+치료제 1)|Jumpstart: Spend 80L fuel to power actuator (+1 Medkitkit)}]
     ~ delta_fuel = delta_fuel - 80
     ~ delta_meds = delta_meds + 1
     -> med_step2
@@ -481,7 +516,7 @@ VAR delta_line0 = 0
 + [{lang_ko:고열량 의료 영양식 확보 (+식량 10)|Take high-calorie medical rations (+10 Food)}]
     ~ delta_food = delta_food + 10
     -> DONE
-+ [{lang_ko:심부 균사체 냉동 시료 확보 (+약 1 · 포자 연구 개시)|Recover frozen spore specimen (+1 Meds · Spore Research)}]
++ [{lang_ko:심부 균사체 냉동 시료 확보 (+치료제 1 · 포자 연구 개시)|Recover frozen spore specimen (+1 Medkitkit · Spore Research)}]
     ~ delta_meds = delta_meds + 1
     ~ set_flag = "spore_sample"
     -> DONE
@@ -491,9 +526,15 @@ VAR delta_line0 = 0
 {lang_ko:
     제0노선 선로 공명 — 미등록 표지판
     터널 한가운데서 자정 무인 화차의 철륜 소리가 메아리친다. 정차 흔적 옆에 따뜻한 금속 컨테이너가 놓여 있다.
+    {line0_anomaly >= 2:이미 두 차례 이상 공명을 겪은 탓인지, 역장 본인의 귓가에 익숙한 차내 종소리가 또렷하다. }
+    {flag_ghost_note:8년 전 도면 여백에 적혔던 '보관함 B-0'과 외형이 완전히 일치한다. }
+    {trust_eng >= 1:무전 너머 {eng_name}이(가) 낮게 경고했다. "그 은색 통, 열면 521-X 회로가 반응해." }
 - else:
     Line 0 Rail Resonance — Unlisted Marker
     Steel-wheel resonance from the 00:00 Ghost Train reverberates through the empty bore. Beside fresh rail scoring sits a warm alloy container.
+    {line0_anomaly >= 2:After repeated Line 0 contacts, the familiar door chime rings crisp inside your ears. }
+    {flag_ghost_note:Its serial matches 'Cache B-0' scribbled on the 8-year-old blueprint. }
+    {trust_eng >= 1:Over radio {eng_name} warns grimly: "Crack that silver crate and 521-X's circuits will spike." }
 }
 + [{lang_ko:컨테이너 개봉 (+경유 250L · +부품 1, 단 불길한 포자 기운)|Unseal container (+250L Fuel · +1 Part, eerie spore trace)}]
     ~ delta_fuel = delta_fuel + 250
@@ -518,12 +559,19 @@ VAR delta_line0 = 0
 {lang_ko:
     512 김포공항 — 지하 83m 초심도 변전실
     공항 활주로 아래 83m 암반 변전실은 영하 60도에도 12°C를 유지하고 있다. 고압 차단기 너머로 직결 송전 모선과 비상 경유 저장고가 보인다.
+    {flag_airlift_signal:천장 항공 중계선에서 121.5MHz 극지 구조기 응답 비콘이 선명하게 깜빡이고 있다! }
+    {flag_met_marcus:송정에서 도운 마커스가 남겨 둔 '활주로 유도등 예비 차단기' 표식이 눈앞에 보인다. }
+    {trust_eng >= 1:{eng_name}이(가) 감탄하며 휘파람을 불었다. "이 모선만 물리면 양화나루 발전기가 숨통이 트여!" }
 - else:
     512 Gimpo Airport — 83m Deep Substation
     Buried 83m beneath frozen runways, the bedrock substation still holds at 12°C. Beyond the high-voltage breakers sit the main grid bus and reserve diesel tanks.
+    {flag_airlift_signal:Overhead aviation relays flash the 121.5MHz polar airlift beacon loud and clear! }
+    {flag_met_marcus:A chalk tag left by Marcus marks the 'Runway Flare Auxiliary Breaker' right beside the bus. }
+    {trust_eng >= 1:{eng_name} lets out a low whistle: "Tie this bus in and Yanghwa's generators will breathe again!" }
 }
-+ {has_engineer} [{lang_ko:기술자 직결: 변압기 위상 동기화 후 무손실 송전 개통|Engineer Sync: Phase-lock breakers for clean grid link}]
++ {has_engineer} [{lang_ko:{eng_name} 직결: 변압기 위상 동기화 후 무손실 송전 (+{eng_name} 신뢰 +1)|{eng_name} Sync: Phase-lock breakers cleanly ({eng_name} +1)}]
     ~ delta_fuel = delta_fuel + 180
+    ~ delta_trust_eng = delta_trust_eng + 1
     -> gimpo_vault
 + {not has_engineer and fuel >= 100} [{lang_ko:안전: 경유 100L 들여 보조 발전기로 위상 맞춤|Safe: Burn 100L Fuel to stabilize breaker phase}]
     ~ delta_fuel = delta_fuel - 100
@@ -532,10 +580,11 @@ VAR delta_line0 = 0
     { (has_armor and roll < 22) or (not has_armor and roll < 42) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 5
+        ~ push_failed = true
         {lang_ko:
-            아크 섬광이 변전실을 집어삼켰다! 대원이 화상을 입고 물러섰다.
+            아크 섬광이 변전실을 집어삼켰다! 대원이 화상을 입고 빈손으로 물러섰다.
         - else:
-            A blinding arc flash tore through the bay! Crew fell back with burns.
+            A blinding arc flash tore through the bay! Crew fell back empty-handed with burns.
         }
         -> DONE
     - else:
@@ -596,10 +645,11 @@ VAR delta_line0 = 0
         ~ delta_contam = delta_contam + 7
         ~ crew_exposed = true
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            동결된 냉매관 파열! 급격한 저온 화상과 포자 결로가 대원을 덮쳤다.
+            동결된 냉매관 파열! 급격한 저온 화상과 포자 결로가 대원을 덮쳐 철수했다.
         - else:
-            A frozen coolant line ruptured, blasting the crew with frost and spores!
+            A frozen coolant line ruptured, blasting the crew with frost and spores! Forced to withdraw.
         }
         -> DONE
     - else:
@@ -622,7 +672,7 @@ VAR delta_line0 = 0
 + [{lang_ko:동결건조 식량 팔레트 우선 적재 (+식량 10)|Load freeze-dried ration pallet (+10 Food)}]
     ~ delta_food = delta_food + 10
     -> DONE
-+ [{lang_ko:지게차 경유 탱크와 구급함 회수 (+경유 180L · +약 1)|Take forklift diesel & first-aid box (+180L Fuel · +1 Meds)}]
++ [{lang_ko:지게차 경유 탱크와 구급함 회수 (+경유 180L · +치료제 1)|Take forklift diesel & first-aid box (+180L Fuel · +1 Medkitkit)}]
     ~ delta_fuel = delta_fuel + 180
     ~ delta_meds = delta_meds + 1
     -> DONE
@@ -645,10 +695,11 @@ VAR delta_line0 = 0
     { (has_armor and roll < 20) or (not has_armor and roll < 40) :
         ~ crew_injured = not has_armor
         ~ delta_fuel = delta_fuel - 60
+        ~ push_failed = true
         {lang_ko:
-            차축이 크게 튀며 승무원이 격벽에 부딪혔다! 급히 선로를 복구했다.
+            차축이 크게 튀며 승무원이 격벽에 부딪혔다! 수거 없이 간신히 회차했다.
         - else:
-            The bogie jumped violently, bruising the crew before re-railing!
+            The bogie jumped violently, bruising the crew! Reversed empty-handed.
         }
         -> DONE
     - else:
@@ -693,10 +744,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 42) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 4
+        ~ push_failed = true
         {lang_ko:
-            천장 고드름이 떨어져 대원 어깨를 강타했다! 설계도만 겨우 챙겼다.
+            천장 고드름이 떨어져 대원 어깨를 강타했다! 진입에 실패하고 급히 후퇴했다.
         - else:
-            Falling ice struck a crew member! You barely grabbed the blueprints.
+            Falling ice struck a crew member! Forced to abandon the depot empty-handed.
         }
         -> DONE
     - else:
@@ -749,10 +801,11 @@ VAR delta_line0 = 0
         ~ delta_contam = delta_contam + 6
         ~ crew_exposed = true
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            얼음물에 미끄러지며 방수복이 찢어졌다! 대원이 동상과 오염수에 노출됐다.
+            얼음물에 미끄러지며 방수복이 찢어졌다! 물자를 버리고 간신히 빠져나왔다.
         - else:
-            A slip tore a waterproof suit in icy spore-laced water!
+            A slip tore a waterproof suit in icy spore-laced water! Retreated empty-handed.
         }
         -> DONE
     - else:
@@ -798,21 +851,22 @@ VAR delta_line0 = 0
 + {not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 살포 후 하층 승강장 수색|Safe: Deploy 1 Mist before entering lower bay}]
     ~ delta_mist = delta_mist - 1
     -> ghost_524_inner
-+ {has_doctor} [{lang_ko:의사 생물 채취: 포자 시료 안전 확보 (+약 1 · 포자 연구)|Doctor Sweep: Secure bio-sample cleanly (+1 Med · Spore Arc)}]
++ {has_doctor} [{lang_ko:의사 생물 채취: 포자 시료 안전 확보 (+치료제 1 · 포자 연구)|Doctor Sweep: Secure bio-sample cleanly (+1 Medkit · Spore Arc)}]
     ~ delta_meds = delta_meds + 1
     ~ set_flag = "spore_sample"
     -> ghost_524_inner
 + [{lang_ko:원격 조명 탐색: 상층 궤도만 신속 수색 (안전 · 보상 75%)|Remote Lamp Recon: Stay on upper deck (Safe · 75% haul)}]
     ~ reward_pct = 75
     -> DONE
-+ [{lang_ko:강행: 소음 없이 어둠 속 진입 (+부품 2/+약 1 · 45% 포자 노출)|Push: Enter silently in the dark (+2 Parts/+1 Meds · 45% spore)}]
++ [{lang_ko:강행: 소음 없이 어둠 속 진입 (+부품 2/+치료제 1 · 45% 포자 노출)|Push: Enter silently in the dark (+2 Parts/+1 Medkitkit · 45% spore)}]
     { (has_doctor and roll < 25) or (not has_doctor and roll < 45) :
         ~ delta_contam = delta_contam + 9
         ~ crew_exposed = true
+        ~ push_failed = true
         {lang_ko:
-            천장 균사체가 진동에 반응해 포자를 쏟아냈다! (포자 +9% · 대원 노출)
+            천장 균사체가 진동에 반응해 포자를 쏟아냈다! 빈손으로 철수했다. (포자 +9% · 대원 노출)
         - else:
-            Ceiling mycelia reacted to your footsteps, raining spores! (+9% Spore)
+            Ceiling mycelia reacted to your footsteps, raining spores! Retreated empty-handed. (+9% Spore)
         }
         -> DONE
     - else:
@@ -833,7 +887,7 @@ VAR delta_line0 = 0
     Step 2 — Line 0 Control Booth
     Inside lie 1990s blueprints beside freshly printed manifests addressed to 521-X Yanghwa.
 }
-+ [{lang_ko:봉인된 보급 궤짝 개봉 (+경유 200L · +약 1)|Open sealed Line 0 supply trunk (+200L Fuel · +1 Meds)}]
++ [{lang_ko:봉인된 보급 궤짝 개봉 (+경유 200L · +치료제 1)|Open sealed Line 0 supply trunk (+200L Fuel · +1 Medkitkit)}]
     ~ delta_fuel = delta_fuel + 200
     ~ delta_meds = delta_meds + 1
     -> DONE
@@ -871,10 +925,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 45) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 6
+        ~ push_failed = true
         {lang_ko:
-            산탄 총격에 대원이 파편상을 입었다! 가까스로 송전 스위치만 올렸다.
+            산탄 총격에 대원이 파편상을 입었다! 송전실 진입에 실패하고 후퇴했다.
         - else:
-            Buckshot wounded a crew member before you flipped the grid tie!
+            Buckshot wounded a crew member! Forced back before reaching the grid tie.
         }
         -> DONE
     - else:
@@ -903,7 +958,7 @@ VAR delta_line0 = 0
     ~ delta_parts = delta_parts + 2
     ~ delta_fuel = delta_fuel + 140
     -> DONE
-+ [{lang_ko:IFC 의무실 응급 약품·미스트 반출 (+약 2 · +미스트 1)|Loot IFC clinic vault (+2 Meds · +1 Mist)}]
++ [{lang_ko:IFC 의무실 응급 약품·미스트 반출 (+치료제 2 · +미스트 1)|Loot IFC clinic vault (+2 Medkits · +1 Mist)}]
     ~ delta_meds = delta_meds + 2
     ~ delta_mist = delta_mist + 1
     -> DONE
@@ -926,10 +981,11 @@ VAR delta_line0 = 0
     { roll < 38 :
         ~ crew_injured = not has_armor
         ~ delta_contam = delta_contam + 5
+        ~ push_failed = true
         {lang_ko:
-            동결된 유압 호스가 터지며 대원이 타박상을 입었다!
+            동결된 유압 호스가 터지며 대원이 타박상을 입었다! 돌파에 실패하고 물러섰다.
         - else:
-            A frozen hydraulic hose burst, knocking a crew member down!
+            A frozen hydraulic hose burst, knocking a crew member down! Forced to pull back.
         }
         -> DONE
     - else:
@@ -1018,33 +1074,47 @@ VAR delta_line0 = 0
 {lang_ko:
     2단계 — 제0노선 중앙 지령 단말
     단말기 화면에 [양화나루 521-X — 제0노선 환승 허가 대기 중] 문구가 떠 있다.
+    {flag_line0_key:이미 복제해 둔 접속 키가 단말 슬롯에 가까워지자 저절로 녹색 인증등을 켰다! }
+    {flag_ghost_note:전임 역장의 노트에 적힌 좌표와 화면의 다음 정차역 번호가 소름 돋게 일치한다. }
 - else:
     Step 2 — Line 0 Central Dispatch Terminal
     The terminal reads: [521-X YANGHWA — LINE 0 TRANSFER CLEARANCE PENDING].
+    {flag_line0_key:Your cloned access key trips the green clearance LED before it even touches the slot! }
+    {flag_ghost_note:The coordinates from the former stationmaster's note match the next stop on screen to the digit. }
 }
-+ [{lang_ko:제0노선 접속 키 복제 (+약 1 · +부품 1 · 자정 화차 공명 기록)|Clone Line 0 access key (+1 Meds · +1 Part · Resonance logged)}]
++ [{lang_ko:제0노선 접속 키 복제 (+치료제 1 · +부품 1 · {eng_name} 신뢰 -1)|Clone Line 0 access key (+1 Medkitkit · +1 Part · {eng_name} -1)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_parts = delta_parts + 1
+    ~ delta_trust_eng = delta_trust_eng - 1
     ~ set_flag = "line0_key"
     {lang_ko:
-        접속 키를 확보했다. 자정 무인 화차가 이제 우리 역의 호출에 응답할 것이다.
+        접속 키를 확보했다. {eng_name}은(는) 미간을 찌푸린 채 "그 열차는 구호가 아니야"라고 중얼거렸다.
     - else:
-        Access key cloned. The 00:00 ghost train will now answer Yanghwa's hail.
+        Access key cloned. {eng_name} scowls grimly: "That train isn't rescue—it's collection."
     }
     -> DONE
-+ [{lang_ko:단말기 전원 차단 후 물자만 회수 (+식량 10 · 불만 -4%)|Shut down terminal & take rations (+10 Food · -4% Unrest)}]
++ [{lang_ko:단말기 전원 차단 후 물자만 회수 (+식량 10 · {eng_name} 신뢰 +1)|Shut down terminal & take rations (+10 Food · {eng_name} +1)}]
     ~ delta_food = delta_food + 10
     ~ delta_disc = delta_disc - 4
+    ~ delta_trust_eng = delta_trust_eng + 1
     -> DONE
 
 
 === EVT_521_OMOKGYO ===
 {lang_ko:
-    521 오목교 — 지하상가 난민 캠프
-    오목교 지하상가 셔터 너머로 드럼통 난로 연기가 피어오른다. 인근 주민 10여 명이 얇은 이불에 의지해 연료를 구걸하며 보급 창고를 지키고 있다.
+    521 오목교 — 지하상가 난민 캠프 (대표 서윤)
+    오목교 지하상가 셔터 너머로 드럼통 난로 연기가 피어오른다. 자치 대표 서윤과 주민 10여 명이 얇은 이불에 의지해 보급 창고를 지키고 있다.
+    {flag_helped_locals:서윤이 손전등을 내리며 반갑게 외쳤다. "양화나루 역장님 팀이군요! 이전 호의는 잊지 않았습니다." }
+    {flag_republic_pact:연맹 깃발이 걸린 벽면 아래 주민들이 경례하듯 길을 열어 준다. }
+    {policy_strict:다만 "양화나루는 통제가 매섭다더라"는 수군거림이 천막 뒤에서 들려온다. }
+    {policy_open:주민들이 "양화나루는 사람 대접을 해준다더라"며 기대 어린 눈빛을 보낸다. }
 - else:
-    521 Omokgyo — Underground Mall Refugee Camp
-    Wood smoke drifts from behind Omokgyo's mall shutter. A dozen locals huddle around a barrel stove guarding their last supply locker.
+    521 Omokgyo — Mall Camp (Representative Seoyun)
+    Wood smoke drifts from behind Omokgyo's mall shutter. Representative Seoyun and a dozen locals guard their last supply locker around a barrel stove.
+    {flag_helped_locals:Seoyun lowers her lantern with relief: "Yanghwa's crew! We never forgot your help." }
+    {flag_republic_pact:Beneath the Confederation banner, residents part smoothly to let your motorcar pass. }
+    {policy_strict:Yet hushed whispers linger behind the tents about Yanghwa's strict iron rationing. }
+    {policy_open:Locals trade hopeful glances, having heard of Yanghwa's open shelter charter. }
 }
 + {fuel >= 100} [{lang_ko:연료 나눔: 경유 100L를 나눠주고 상호 협약 맺기 (불만 -6% · 서사 기억)|Share Diesel: Give 100L Fuel for goodwill (-6% Unrest · Remembered)}]
     ~ delta_fuel = delta_fuel - 100
@@ -1064,10 +1134,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 20) or (not has_guard and roll < 38) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 7
+        ~ push_failed = true
         {lang_ko:
-            주민들이 격렬하게 저항하며 쇠파이프를 휘둘렀다! 대원이 부상을 입고 겨우 철수했다.
+            주민들이 격렬하게 저항하며 쇠파이프를 휘둘렀다! 대원이 부상을 입고 빈손으로 철수했다.
         - else:
-            The desperate locals fought back with pipes! A crew member took a hit during retreat.
+            The desperate locals fought back with pipes! A crew member took a hit and retreated empty-handed.
         }
         -> DONE
     - else:
@@ -1094,7 +1165,7 @@ VAR delta_line0 = 0
     Step 2 — Omokgyo Locals' Gratitude
     As the stove flares back to life, the mall elder unlocks a back storeroom and offers your pick in return.
 }
-+ [{lang_ko:상가 약국 비상함과 식량 꾸러미 수령 (+약 1 · +식량 4)|Accept pharmacy kit & ration pack (+1 Meds · +4 Food)}]
++ [{lang_ko:상가 약국 비상함과 식량 꾸러미 수령 (+치료제 1 · +식량 4)|Accept pharmacy kit & ration pack (+1 Medkitkit · +4 Food)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_food = delta_food + 4
     {lang_ko:
@@ -1133,10 +1204,11 @@ VAR delta_line0 = 0
     { (has_armor and roll < 18) or (not has_armor and roll < 38) :
         ~ crew_injured = not has_armor
         ~ delta_contam = delta_contam + 4
+        ~ push_failed = true
         {lang_ko:
-            문짝이 뜯어지며 천장 석면 먼지와 파편이 쏟아져 대원이 다쳤다!
+            문짝이 뜯어지며 천장 석면 먼지와 파편이 쏟아져 대원이 다쳤다! 철수했다.
         - else:
-            The jammed door snapped back, injuring a crew member amid falling dust!
+            The jammed door snapped back, injuring a crew member amid falling dust! Retreated empty-handed.
         }
         -> DONE
     - else:
@@ -1160,7 +1232,7 @@ VAR delta_line0 = 0
 + [{lang_ko:단체 급식용 장기보존 식량 회수 (+식량 10)|Load cafeteria emergency rations (+10 Food)}]
     ~ delta_food = delta_food + 10
     -> DONE
-+ [{lang_ko:보건실 구급함과 방송 부품 회수 (+약 1 · +부품 1 · 불만 -3%)|Take clinic bag & PA parts (+1 Meds · +1 Part · -3% Unrest)}]
++ [{lang_ko:보건실 구급함과 방송 부품 회수 (+치료제 1 · +부품 1 · 불만 -3%)|Take clinic bag & PA parts (+1 Medkitkit · +1 Part · -3% Unrest)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_parts = delta_parts + 1
     ~ delta_disc = delta_disc - 3
@@ -1169,11 +1241,17 @@ VAR delta_line0 = 0
 
 === EVT_513_SONGJEONG ===
 {lang_ko:
-    513 송정 — 공항 배수로와 외국인 항공 정비사
+    513 송정 — 공항 배수로와 항공 정비사 마커스
     김포공항 인접 배수로에서 제빙 차량의 비상등이 깜빡인다. 외국인 항공 전자 정비사 마커스(Marcus)가 얼어붙은 히터를 붙잡고 도움을 요청한다.
+    {flag_airlift_signal:마커스의 무전기에서 121.5MHz 극지 수송기 호출음이 울려 퍼진다 — 양화나루가 잡았던 바로 그 주파수다! }
+    {flag_met_marcus:마커스가 다시 만나 반갑다며 손에 쥔 활주로 주파수 수첩을 흔들어 보였다. }
+    {trust_guard >= 1:{guard_name}이(가) 무전으로 속삭였다. "저 정비사, 무장도 없는데 항공 암호기를 숨기고 있습니다. 예의주시하십시오." }
 - else:
-    513 Songjeong — Airport Drain & Stranded Engineer
-    An airport de-icing truck blinks along the culvert. Marcus, a stranded foreign avionics engineer, waves desperately beside a stalled heater.
+    513 Songjeong — Airport Drain & Mechanic Marcus
+    An airport de-icing truck blinks along the culvert. Stranded avionics engineer Marcus waves beside a stalled heater.
+    {flag_airlift_signal:His radio crackles with the 121.5MHz polar cargo beacon—the exact band Yanghwa intercepted! }
+    {flag_met_marcus:Recognizing your crew, Marcus waves his laminated runway frequency chart. }
+    {trust_guard >= 1:{guard_name} mutters over comms: "Unarmed, yet carrying a military cipher key. Keep eyes sharp." }
 }
 + {has_cargo or has_engineer} [{lang_ko:협력 복구: 장비와 인력으로 제빙 펌프 즉시 수리 (무소모 · 마커스 기억)|Assist: Repair de-icing pump cleanly (Free · Marcus remembered)}]
     ~ set_flag = "met_marcus"
@@ -1190,10 +1268,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 42) :
         ~ crew_injured = not has_armor
         ~ delta_contam = delta_contam + 5
+        ~ push_failed = true
         {lang_ko:
-            급히 연료 호스를 꺾다가 고압 제빙액이 튀어 대원이 동상 화상을 입었다!
+            급히 연료 호스를 꺾다가 고압 제빙액이 튀어 대원이 동상 화상을 입었다! 물자 없이 물러났다.
         - else:
-            The pressured line sprayed freezing glycol blend across your crew!
+            The pressured line sprayed freezing glycol blend across your crew! Forced to retreat empty-handed.
         }
         -> DONE
     - else:
@@ -1221,7 +1300,7 @@ VAR delta_line0 = 0
     ~ delta_fuel = delta_fuel + 220
     ~ delta_mist = delta_mist + 1
     -> DONE
-+ [{lang_ko:기내 응급 키트 및 장기 식량 수령 (+약 1 · +식량 6)|Take flight med-kit & rations (+1 Med · +6 Food)}]
++ [{lang_ko:기내 응급 키트 및 장기 식량 수령 (+치료제 1 · +식량 6)|Take flight med-kit & rations (+1 Medkit · +6 Food)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_food = delta_food + 6
     -> DONE
@@ -1248,10 +1327,11 @@ VAR delta_line0 = 0
         ~ delta_contam = delta_contam + 7
         ~ crew_exposed = true
         ~ crew_injured = not has_armor
+        ~ push_failed = true
         {lang_ko:
-            장기간 고인 곰팡이 포자가 급기구로 역류했다! (포자 +7% · 대원 노출)
+            장기간 고인 곰팡이 포자가 급기구로 역류했다! 철수했다. (포자 +7% · 대원 노출)
         - else:
-            Stagnant mold spores blasted out of the dusty intake vent! (+7% Spore)
+            Stagnant mold spores blasted out of the dusty intake vent! Forced back. (+7% Spore)
         }
         -> DONE
     - else:
@@ -1272,7 +1352,7 @@ VAR delta_line0 = 0
     Step 2 — Civil Defense Stockpile
     Under a layer of dust lie intact emergency ration crates and backup switchgear panels.
 }
-+ [{lang_ko:민방위 비축 식량과 의약품 회수 (+식량 10 · +약 1)|Load civil defense rations & meds (+10 Food · +1 Meds)}]
++ [{lang_ko:민방위 비축 식량과 의약품 회수 (+식량 10 · +치료제 1)|Load civil defense rations & meds (+10 Food · +1 Medkitkit)}]
     ~ delta_food = delta_food + 10
     ~ delta_meds = delta_meds + 1
     -> DONE
@@ -1313,10 +1393,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 44) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 5
+        ~ push_failed = true
         {lang_ko:
-            에스컬레이터 위쪽에서 날아온 총격에 대원이 부상을 입었다!
+            에스컬레이터 위쪽에서 날아온 총격에 대원이 부상을 입고 후퇴했다!
         - else:
-            Fire from the upper escalator grazed a crew member before you broke through!
+            Fire from the upper escalator grazed a crew member, forcing a retreat!
         }
         -> DONE
     - else:
@@ -1371,10 +1452,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 20) or (not has_guard and roll < 38) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 3
+        ~ push_failed = true
         {lang_ko:
-            얼어붙은 차체 지붕에서 미끄러져 대원이 발목을 다쳤다!
+            얼어붙은 차체 지붕에서 미끄러져 대원이 발목을 다쳤다! 수색을 중단했다.
         - else:
-            A crew member slipped off the frosted roof and sprained an ankle!
+            A crew member slipped off the frosted roof and sprained an ankle! Aborted the search.
         }
         -> DONE
     - else:
@@ -1395,7 +1477,7 @@ VAR delta_line0 = 0
     Step 2 — Cab & Passenger Car
     Inside the silent train lie abandoned commuter packs and an intact cab inverter unit.
 }
-+ [{lang_ko:승객 배낭 식량과 상비약 수거 (+식량 8 · +약 1)|Search packs for rations & meds (+8 Food · +1 Meds)}]
++ [{lang_ko:승객 배낭 식량과 상비약 수거 (+식량 8 · +치료제 1)|Search packs for rations & meds (+8 Food · +1 Medkitkit)}]
     ~ delta_food = delta_food + 8
     ~ delta_meds = delta_meds + 1
     -> DONE
@@ -1411,9 +1493,13 @@ VAR delta_line0 = 0
 {lang_ko:
     발광 균사체 군락
     터널 배수 벽면 전체가 푸르스름하게 빛나는 균사체로 뒤덮여 있다. 강한 포자 기류가 흐르지만 약용 성분이 응축된 자실체도 보인다.
+    {flag_spore_sample:이미 확보한 균사체 시료와 같은 푸른 발광이다. 벽면에서 미세한 온기가 뿜어져 나온다. }
+    {trust_doc >= 1:{doc_name}이(가) 무전으로 냉정히 지시했다. "포자낭 뿌리만 절개하세요. 저온 저항 단백질을 뽑을 수 있어요." }
 - else:
     Bioluminescent Spore Bloom
     Glowing blue-green mycelia carpet the drainage wall. Airborne spores swirl thick, yet rare medicinal caps glitter within.
+    {flag_spore_sample:The exact blue luminescence of your B2 specimen—and faint heat radiates off the frozen concrete. }
+    {trust_doc >= 1:{doc_name} radios calmly: "Slice only the base hyphae—that's where the cryoprotectant protein sits." }
 }
 + {has_uvc} [{lang_ko:UV-C 포탑: 유해 포자 소각 후 안전 진입 (무소모 · 안전)|UV-C Turret: Sterilize spores safely (Free · Safe)}]
     -> spore_core
@@ -1423,18 +1509,20 @@ VAR delta_line0 = 0
 + {not has_uvc and not has_mist and fuel >= 80} [{lang_ko:비상 소각: 경유 80L 화염 배기로 포자 억제|Emergency Burn: Spend 80L Fuel to suppress spores}]
     ~ delta_fuel = delta_fuel - 80
     -> spore_core
-+ {has_doctor} [{lang_ko:의사 정밀 채취: 약용 자실체만 안전 확보 (+약 1 · 포자 연구)|Doctor Harvest: Safe clinical sample (+1 Med · Spore Arc)}]
++ {has_doctor} [{lang_ko:{doc_name} 정밀 채취: 약용 자실체 확보 (+치료제 1 · {doc_name} 신뢰 +1)|{doc_name} Harvest: Clinical sample (+1 Medkitkit · {doc_name} +1)}]
     ~ delta_meds = delta_meds + 1
+    ~ delta_trust_doc = delta_trust_doc + 1
     ~ set_flag = "spore_sample"
     -> spore_core
-+ [{lang_ko:강행: 포자막 속으로 들어가 발광 균사 채취 (+약 2/+경유 140L · 노출 위험)|Push: Harvest caps raw (+2 Meds/+140L · High spore risk)}]
++ [{lang_ko:강행: 포자막 속으로 들어가 발광 균사 채취 (+치료제 2/+경유 140L · 노출 위험)|Push: Harvest caps raw (+2 Medkits/+140L · High spore risk)}]
     { (has_doctor and roll < 28) or (not has_doctor and roll < 48) :
         ~ delta_contam = delta_contam + 9
         ~ crew_exposed = true
+        ~ push_failed = true
         {lang_ko:
-            균사체가 건드리자마자 대량 포자를 터뜨렸다! (포자 +9% · 대원 노출)
+            균사체가 건드리자마자 대량 포자를 터뜨렸다! 빈손으로 철수했다. (포자 +9% · 대원 노출)
         - else:
-            The glowing cluster burst, coating the team in dense spores! (+9% Spore)
+            The glowing cluster burst, coating the team in dense spores! Forced back empty-handed. (+9% Spore)
         }
         -> DONE
     - else:
@@ -1455,7 +1543,7 @@ VAR delta_line0 = 0
     Step 2 — Heart of the Bloom
     Beneath the dormant bloom sit a bio-team crate and track crew diesel drums.
 }
-+ [{lang_ko:항진균 배양액과 제독 미스트 정제 (+약 1 · +미스트 1)|Refine antifungal extract & mist (+1 Meds · +1 Mist)}]
++ [{lang_ko:항진균 배양액과 제독 미스트 정제 (+치료제 1 · +미스트 1)|Refine antifungal extract & mist (+1 Medkitkit · +1 Mist)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_mist = delta_mist + 1
     ~ set_flag = "spore_sample"
@@ -1523,9 +1611,13 @@ VAR delta_line0 = 0
 {lang_ko:
     521 오목교 — 침수 암시장 경매장 (변형)
     반쯤 얼어붙은 오목교 지하상가 광장에서 인근 역 상인들이 모닥불을 피우고 비밀 물물교환 경매를 열고 있다. 경계심이 날카롭다.
+    {flag_helped_locals:상인 조합 한쪽에서 서윤의 연락원이 고개를 끄덕이며 경비병들에게 길을 트라고 손짓했다. }
+    {flag_black_market:양화나루 B3 암시장에서 온 거래처라며 상인들이 귓속말로 웃값을 부른다. }
 - else:
     521 Omokgyo — Flooded Black-Market Auction (Variant)
     Under flickering emergency lamps, rogue traders hold a hushed barter auction across Omokgyo's frozen mall floor.
+    {flag_helped_locals:One of Seoyun's liaisons nods from the back stall, waving market guards off your rail. }
+    {flag_black_market:Brokers whisper that Yanghwa's B3 backroom buyers always pay top diesel. }
 }
 + {fuel >= 100} [{lang_ko:공정 거래 참여: 경유 100L를 예치해 상인 조합 호의 확보 (불만 -5%)|Fair Trade: Deposit 100L Fuel to earn goodwill (-5% Unrest)}]
     ~ delta_fuel = delta_fuel - 100
@@ -1536,10 +1628,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 42) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 7
+        ~ push_failed = true
         {lang_ko:
             경매장 경비병들의 반격으로 대원이 다치고 빈손으로 물러났다!
         - else:
-            Market guards fought back sharply, forcing a bruised retreat!
+            Market guards fought back sharply, forcing a bruised empty-handed retreat!
         }
         -> DONE
     - else:
@@ -1564,7 +1657,7 @@ VAR delta_line0 = 0
 + [{lang_ko:희귀 설비 부품 상자 수령 (+부품 2)|Claim rare equipment parts crate (+2 Parts)}]
     ~ delta_parts = delta_parts + 2
     -> DONE
-+ [{lang_ko:밀수 식량과 항진균제 묶음 수령 (+식량 8 · +약 1)|Claim smuggled rations & meds (+8 Food · +1 Meds)}]
++ [{lang_ko:밀수 식량과 치료제 묶음 수령 (+식량 8 · +치료제 1)|Claim smuggled rations & medkits (+8 Food · +1 Medkitkit)}]
     ~ delta_food = delta_food + 8
     ~ delta_meds = delta_meds + 1
     -> DONE
@@ -1589,10 +1682,11 @@ VAR delta_line0 = 0
     { (has_armor and roll < 20) or (not has_armor and roll < 40) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 4
+        ~ push_failed = true
         {lang_ko:
-            축전기 잔류전하가 터지며 대원이 뒤로 날아갔다!
+            축전기 잔류전하가 터지며 대원이 뒤로 날아갔다! 물자 없이 철수했다.
         - else:
-            A live capacitor popped violently, injuring a crew member!
+            A live capacitor popped violently, injuring a crew member! Forced to withdraw.
         }
         -> DONE
     - else:
@@ -1639,10 +1733,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 42) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 4
+        ~ push_failed = true
         {lang_ko:
-            차체가 한 차례 내려앉으며 대원의 팔이 철판에 끼어 다쳤다!
+            차체가 한 차례 내려앉으며 대원의 팔이 철판에 끼어 다쳤다! 급히 후퇴했다.
         - else:
-            The carriage shifted suddenly, bruising a crew member!
+            The carriage shifted suddenly, bruising a crew member! Retreated empty-handed.
         }
         -> DONE
     - else:
@@ -1663,7 +1758,7 @@ VAR delta_line0 = 0
     Step 2 — Relief Car Cargo Bay
     Opening the jammed hatch reveals sealed relief crates untouched by frost.
 }
-+ [{lang_ko:구호 식량과 항진균제 수거 (+식량 10 · +약 1)|Load relief rations & meds (+10 Food · +1 Meds)}]
++ [{lang_ko:구호 식량과 치료제 수거 (+식량 10 · +치료제 1)|Load relief rations & medkits (+10 Food · +1 Medkitkit)}]
     ~ delta_food = delta_food + 10
     ~ delta_meds = delta_meds + 1
     -> DONE
@@ -1695,10 +1790,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 44) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 8
+        ~ push_failed = true
         {lang_ko:
-            교역소 자경단이 경보탄을 쏘며 반격했다!
+            교역소 자경단이 경보탄을 쏘며 반격했다! 빈손으로 후퇴했다.
         - else:
-            Station militia returned fire with flare rounds!
+            Station militia returned fire with flare rounds! Forced back empty-handed.
         }
         -> DONE
     - else:
@@ -1733,29 +1829,33 @@ VAR delta_line0 = 0
 {lang_ko:
     515 발산 — 병원 지하 포자 격리 연구동 (변형)
     폐쇄된 연구동 유리벽 너머로 영하의 추위에서도 푸르게 숨 쉬는 심부 균사체 배양기가 가동 중이다. 연구 노트가 책상에 펼쳐져 있다.
+    {flag_spore_sample:{doc_name}이(가) B2에서 배양 중인 시료와 정확히 같은 균주 코드(MYC-60)가 유리벽에 적혀 있다! }
 - else:
     515 Balsan — Sub-Basement Spore Research Wing (Variant)
     Behind cracked glass, a cold-adapted mycelial incubator still glows blue. Open research logs reveal notes on human symbiosis.
+    {flag_spore_sample:The glass bears strain code MYC-60—identical to the culture {doc_name} is studying back at B2! }
 }
-+ {has_doctor or has_uvc} [{lang_ko:전문 채취: 의사/UV-C로 안전하게 시료와 노트 확보 (무소모 · 포자 연구)|Clean Sample: Recover specimen & logs safely (Free · Spore Arc)}]
++ {has_doctor or has_uvc} [{lang_ko:{doc_name}/UV-C 전문 채취: 시료와 노트 안전 확보 (무소모 · {doc_name} 신뢰 +1)|{doc_name}/UV-C Sample: Recover logs safely (Free · {doc_name} +1)}]
     ~ set_flag = "spore_sample"
+    ~ delta_trust_doc = delta_trust_doc + 1
     -> balsan_b_step2
 + {not has_doctor and not has_uvc and has_mist} [{lang_ko:안전: 제독 미스트 1 살포 후 시료 회수 (포자 연구)|Safe: Spray 1 Mist & gather sample (Spore Arc)}]
     ~ delta_mist = delta_mist - 1
     ~ set_flag = "spore_sample"
     -> balsan_b_step2
-+ [{lang_ko:강행: 배양실 문 강제 개방 (+약 2 · 시료 확보 · 높은 포자 위험)|Push: Force incubator bay (+2 Meds · Sample · High spore risk)}]
-    ~ set_flag = "spore_sample"
++ [{lang_ko:강행: 배양실 문 강제 개방 (+치료제 2 · 시료 확보 · 높은 포자 위험)|Push: Force incubator bay (+2 Medkits · Sample · High spore risk)}]
     { (has_doctor and roll < 26) or (not has_doctor and roll < 46) :
         ~ delta_contam = delta_contam + 9
         ~ crew_exposed = true
+        ~ push_failed = true
         {lang_ko:
-            배양액 병이 깨지며 강한 포자가 터졌으나 핵심 시료는 간신히 챙겼다!
+            배양액 병이 깨지며 강한 포자가 터져 시료조차 잃고 후퇴했다!
         - else:
-            A broken flask flooded the bay with spores, yet you escaped with the sample!
+            A broken flask flooded the bay with spores, forcing a retreat before securing the sample!
         }
         -> DONE
     - else:
+        ~ set_flag = "spore_sample"
         ~ delta_meds = delta_meds + 2
         -> balsan_b_step2
     }
@@ -1767,15 +1867,15 @@ VAR delta_line0 = 0
 = balsan_b_step2
 {lang_ko:
     2단계 — 저온 배양 백업실
-    연구 기록과 함께 백업 냉장고 안에 항진균제와 제독 카트리지가 보관돼 있다.
+    연구 기록과 함께 백업 냉장고 안에 치료제와 제독 카트리지가 보관돼 있다.
 - else:
     Step 2 — Cryo Backup Lab
     Beside the notes, a backup chiller holds intact antifungals and sterilizing mist.
 }
-+ [{lang_ko:고순도 항진균제 2세트 확보 (+약 2)|Take 2 antifungal sets (+2 Meds)}]
++ [{lang_ko:고순도 치료제 2세트 확보 (+치료제 2)|Take 2 medkit sets (+2 Medkits)}]
     ~ delta_meds = delta_meds + 2
     -> DONE
-+ [{lang_ko:항진균제 및 대량 미스트 확보 (+약 1 · +미스트 2)|Take meds & bulk mist (+1 Meds · +2 Mist)}]
++ [{lang_ko:치료제 및 대량 미스트 확보 (+치료제 1 · +미스트 2)|Take medkit & bulk mist (+1 Medkitkit · +2 Mist)}]
     ~ delta_meds = delta_meds + 1
     ~ delta_mist = delta_mist + 2
     -> DONE
@@ -1798,10 +1898,11 @@ VAR delta_line0 = 0
     { (has_guard and roll < 22) or (not has_guard and roll < 44) :
         ~ crew_injured = not has_armor
         ~ delta_disc = delta_disc + 5
+        ~ push_failed = true
         {lang_ko:
-            매복 사격에 대원이 파편상을 입어 급히 후퇴했다!
+            매복 사격에 대원이 파편상을 입어 빈손으로 급히 후퇴했다!
         - else:
-            Ambush fire forced a hasty retreat with injuries!
+            Ambush fire forced a hasty empty-handed retreat with injuries!
         }
         -> DONE
     - else:

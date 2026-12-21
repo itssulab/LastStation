@@ -106,7 +106,7 @@ namespace LastStation
 
         private static Sprite _whiteSprite;
         private static Font _uiFont;
-        private static Font _uiBoldFont;
+        private static Font _displayFont;
         private static Font _monoFont;
 
         public static Sprite WhiteSprite
@@ -134,9 +134,10 @@ namespace LastStation
             {
                 if (_uiFont == null)
                 {
-                    _uiFont = Resources.Load<Font>("Fonts/Galmuri11");
+                    // Use crisp vector D2Coding as primary UI font so Korean/English never smears at non-11px sizes
+                    _uiFont = Resources.Load<Font>("Fonts/D2Coding");
                     if (_uiFont == null)
-                        _uiFont = Resources.Load<Font>("Fonts/D2Coding");
+                        _uiFont = Resources.Load<Font>("Fonts/Galmuri11");
                     if (_uiFont == null)
                         _uiFont = Resources.GetBuiltinResource<Font>("LegacyRuntime.ttf");
                 }
@@ -144,19 +145,22 @@ namespace LastStation
             }
         }
 
-        public static Font BoldFont
+        public static Font DisplayFont
         {
             get
             {
-                if (_uiBoldFont == null)
+                if (_displayFont == null)
                 {
-                    _uiBoldFont = Resources.Load<Font>("Fonts/Galmuri11-Bold");
-                    if (_uiBoldFont == null)
-                        _uiBoldFont = DefaultFont;
+                    // Retro pixel title font — always pair with FontStyle.Normal to avoid synthetic double-bold blur
+                    _displayFont = Resources.Load<Font>("Fonts/Galmuri11-Bold");
+                    if (_displayFont == null)
+                        _displayFont = DefaultFont;
                 }
-                return _uiBoldFont;
+                return _displayFont;
             }
         }
+
+        public static Font BoldFont => DefaultFont;
 
         public static Font MonoFont
         {
@@ -214,7 +218,7 @@ namespace LastStation
             var go = new GameObject(name, typeof(RectTransform), typeof(Text));
             go.transform.SetParent(parent, false);
             var t = go.GetComponent<Text>();
-            t.font = monospace ? MonoFont : (style == FontStyle.Bold ? BoldFont : DefaultFont);
+            t.font = monospace ? MonoFont : DefaultFont;
             t.text = content;
             t.fontSize = fontSize;
             t.alignment = align;

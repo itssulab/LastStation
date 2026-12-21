@@ -69,6 +69,18 @@ namespace LastStation
             {
                 _story.variablesState["line0_anomaly"] = s.line0AnomalyCount;
                 _story.variablesState["visit_count"] = visitCount;
+                _story.variablesState["trust_eng"] = s.trustEng;
+                _story.variablesState["trust_doc"] = s.trustDoc;
+                _story.variablesState["trust_guard"] = s.trustGuard;
+                _story.variablesState["contam"] = Mathf.RoundToInt(s.contamination);
+                _story.variablesState["flag_has_cat"] = FacilitySystem.HasStoryFlag(s, "has_cat");
+                _story.variablesState["banish_count"] = s.banishCount;
+                _story.variablesState["eng_name_ko"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, true);
+                _story.variablesState["eng_name_en"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Engineer, false);
+                _story.variablesState["doc_name_ko"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, true);
+                _story.variablesState["doc_name_en"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Doctor, false);
+                _story.variablesState["guard_name_ko"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, true);
+                _story.variablesState["guard_name_en"] = FacilitySystem.GetSpecialistDisplayName(s, SpecialistRole.Guard, false);
                 _story.ChoosePathString(knot);
                 string raw = _story.ContinueMaximally().Trim();
                 s.ambientInkStateJson = _story.state.ToJson();
@@ -106,6 +118,11 @@ namespace LastStation
         public static bool NextRadioGhost(GameState s, out string ko, out string en)
         {
             return RunPair(s, "RADIO_LINE0_GHOST", out ko, out en);
+        }
+
+        public static bool NextStationAmbientNote(GameState s, out string ko, out string en)
+        {
+            return RunPair(s, "STATION_AMBIENT_NOTE", out ko, out en);
         }
 
         public static void ClearSession()

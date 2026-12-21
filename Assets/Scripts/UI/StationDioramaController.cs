@@ -376,16 +376,30 @@ namespace LastStation
                 if (livingSlot < _b2CharRoots.Length && _b2CharRoots[livingSlot] != null)
                 {
                     _b2CharRoots[livingSlot].gameObject.SetActive(true);
-                    _b2CharImgs[livingSlot].sprite = ProceduralSprites.GetCharacterSprite(r.role, r.isCommander, false);
+                    bool isSev = r.sporeStage == SporeStage.Severe;
+                    bool isSick = r.sporeStage == SporeStage.Symptomatic || r.isConfirmedInfected;
+                    _b2CharImgs[livingSlot].sprite = r.isMystery
+                        ? ProceduralSprites.GetMysteryCharacterSprite(r.mysteryVisualType)
+                        : ProceduralSprites.GetCharacterSprite(r.role, r.isCommander, false, isSick, isSev);
                     _b2CharImgs[livingSlot].color = r.isFatigued ? new Color(0.65f, 0.68f, 0.72f, 0.9f) : Color.white;
 
                     string shortName = Loc.Current == GameLang.KO ? r.nameKo : r.nameEn;
                     if (r.isCommander)
                     {
-                        _b2CharLabels[livingSlot].color = UITheme.WarmAmber;
-                        _b2CharLabels[livingSlot].text = Loc.T("역장★", "Cmdr★");
+                        _b2CharLabels[livingSlot].color = isSick || isSev ? UITheme.AlertRed : UITheme.WarmAmber;
+                        _b2CharLabels[livingSlot].text = isSev ? Loc.T("!역장(위독)", "!Cmdr(CRIT)") : (isSick ? Loc.T("!역장(감염)", "!Cmdr(Sick)") : Loc.T("역장★", "Cmdr★"));
                     }
-                    else if (r.isConfirmedInfected)
+                    else if (isSev)
+                    {
+                        _b2CharLabels[livingSlot].color = UITheme.AlertRed;
+                        _b2CharLabels[livingSlot].text = Loc.T($"!!{shortName}(중증)", $"!!{shortName}(Sev)");
+                    }
+                    else if (r.sanity == SanityState.Feral)
+                    {
+                        _b2CharLabels[livingSlot].color = UITheme.SporeGreen;
+                        _b2CharLabels[livingSlot].text = Loc.T($"*{shortName}(광기)", $"*{shortName}(Feral)");
+                    }
+                    else if (isSick)
                     {
                         _b2CharLabels[livingSlot].color = UITheme.AlertRed;
                         _b2CharLabels[livingSlot].text = "!" + shortName;
@@ -576,7 +590,9 @@ namespace LastStation
                 if (show)
                 {
                     var role = (i == 0 && !raid && !trade) ? c.leadRole : (trade ? SpecialistRole.Guard : SpecialistRole.None);
-                    sil.sprite = ProceduralSprites.GetCharacterSprite(role, false, raid);
+                    sil.sprite = (i == 0 && c.mysteryVisualType > 0)
+                        ? ProceduralSprites.GetMysteryCharacterSprite(c.mysteryVisualType)
+                        : ProceduralSprites.GetCharacterSprite(role, false, raid);
                     sil.color = raid ? new Color(1f, 0.7f, 0.7f, 1f) : new Color(0.75f, 0.94f, 0.98f, 0.95f);
                     UIVisualPolish.ApplyCctvEffect(sil, raid);
 

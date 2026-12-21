@@ -92,108 +92,158 @@ namespace LastStation
 
         private static Color Hex(string hex) => UITheme.Hex(hex);
 
-        public static Sprite GetCharacterSprite(SpecialistRole role, bool isCommander, bool isRaider)
+        public static Sprite GetCharacterSprite(SpecialistRole role, bool isCommander, bool isRaider, bool isSick = false, bool isSevere = false)
         {
-            string key = $"Char_{(isRaider ? "Raider" : (isCommander ? "Cmd" : role.ToString()))}";
-            return GetOrBuild(key, 16, 24, (px, w, h) =>
+            string healthTag = isSevere ? "_Sev" : (isSick ? "_Sick" : "");
+            string key = $"Char24_{(isRaider ? "Raider" : (isCommander ? "Cmd" : role.ToString()))}{healthTag}";
+            return GetOrBuild(key, 24, 32, (px, w, h) =>
             {
-                Color skin = Hex("#E2C4A8");
-                Color dark = Hex("#0F172A");
-                Color boot = Hex("#1E293B");
+                Color outline = Hex("#090D14");
+                Color skin = isSevere ? Hex("#A3B88C") : (isSick ? Hex("#C8CFA8") : Hex("#E6C7AA"));
+                Color skinShade = isSevere ? Hex("#7D9468") : (isSick ? Hex("#A5AE88") : Hex("#C8A484"));
+                Color boot = Hex("#151C28");
+                Color pants = Hex("#1E293B");
 
                 if (isRaider)
                 {
-                    Color coat = Hex("#3F2326");
-                    Color hood = Hex("#2B1618");
+                    Color coat = Hex("#4B1D24");
+                    Color coatDark = Hex("#2F1116");
+                    Color hood = Hex("#251216");
                     Color goggle = Hex("#EF4444");
+                    Color steel = Hex("#64748B");
+
                     // Boots & legs
-                    FillRect(px, w, h, 4, 0, 3, 6, boot);
-                    FillRect(px, w, h, 9, 0, 3, 6, boot);
-                    // Coat & spiked shoulder armor
-                    FillRect(px, w, h, 3, 6, 10, 9, coat);
-                    FillRect(px, w, h, 2, 11, 2, 4, Hex("#57534E"));
-                    FillRect(px, w, h, 12, 11, 2, 4, Hex("#57534E"));
-                    // Hooded head + red goggles
-                    FillRect(px, w, h, 4, 15, 8, 7, hood);
-                    FillRect(px, w, h, 5, 17, 2, 2, goggle);
-                    FillRect(px, w, h, 9, 17, 2, 2, goggle);
-                    // Torch / crowbar
-                    FillRect(px, w, h, 13, 8, 2, 10, Hex("#64748B"));
-                    FillRect(px, w, h, 13, 18, 2, 2, Hex("#F97316"));
+                    FillRect(px, w, h, 6, 0, 5, 3, boot);
+                    FillRect(px, w, h, 13, 0, 5, 3, boot);
+                    FillRect(px, w, h, 7, 3, 4, 6, pants);
+                    FillRect(px, w, h, 13, 3, 4, 6, pants);
+
+                    // Heavy armored parka & pauldrons
+                    FillRect(px, w, h, 5, 9, 14, 12, coat);
+                    FillRect(px, w, h, 6, 9, 12, 2, coatDark);
+                    FillRect(px, w, h, 3, 13, 3, 7, steel);
+                    FillRect(px, w, h, 18, 13, 3, 7, steel);
+                    FillRect(px, w, h, 9, 12, 6, 6, coatDark); // Chest rig
+                    FillRect(px, w, h, 5, 11, 14, 2, Hex("#1C1917")); // Belt
+
+                    // Hooded mask & glowing red goggles
+                    FillRect(px, w, h, 6, 21, 12, 9, hood);
+                    FillRect(px, w, h, 7, 29, 10, 2, coatDark);
+                    FillRect(px, w, h, 8, 22, 8, 3, Hex("#334155")); // Respirator
+                    FillRect(px, w, h, 8, 25, 3, 2, goggle);
+                    FillRect(px, w, h, 13, 25, 3, 2, goggle);
+
+                    // Cutting torch / crowbar in right hand
+                    FillRect(px, w, h, 20, 10, 2, 16, steel);
+                    FillRect(px, w, h, 19, 25, 4, 3, Hex("#F97316"));
+                    FillRect(px, w, h, 20, 26, 2, 2, Hex("#FEF08A"));
                     return;
                 }
 
-                // Legs / Boots
-                FillRect(px, w, h, 5, 0, 2, 6, dark);
-                FillRect(px, w, h, 9, 0, 2, 6, dark);
-                FillRect(px, w, h, 4, 0, 3, 2, boot);
-                FillRect(px, w, h, 9, 0, 3, 2, boot);
+                // Boots & trousers
+                FillRect(px, w, h, 6, 0, 5, 3, boot);
+                FillRect(px, w, h, 13, 0, 5, 3, boot);
+                FillRect(px, w, h, 7, 3, 4, 6, pants);
+                FillRect(px, w, h, 13, 3, 4, 6, pants);
 
                 Color coatCol = Hex("#475569");
-                Color trimCol = Hex("#64748B");
-                if (isCommander) { coatCol = Hex("#1E3A5F"); trimCol = Hex("#F59E0B"); }
-                else if (role == SpecialistRole.Guard) { coatCol = Hex("#2B4162"); trimCol = Hex("#38BDF8"); }
-                else if (role == SpecialistRole.Doctor) { coatCol = Hex("#DCE5EE"); trimCol = Hex("#38BDF8"); }
-                else if (role == SpecialistRole.Engineer) { coatCol = Hex("#4A5568"); trimCol = Hex("#F59E0B"); }
+                Color coatDarkCol = Hex("#334155");
+                Color trimCol = Hex("#94A3B8");
+                if (isCommander) { coatCol = Hex("#1E3A5F"); coatDarkCol = Hex("#142843"); trimCol = Hex("#F59E0B"); }
+                else if (role == SpecialistRole.Guard) { coatCol = Hex("#243B5C"); coatDarkCol = Hex("#17273E"); trimCol = Hex("#38BDF8"); }
+                else if (role == SpecialistRole.Doctor) { coatCol = Hex("#E2E8F0"); coatDarkCol = Hex("#CBD5E1"); trimCol = Hex("#0EA5E9"); }
+                else if (role == SpecialistRole.Engineer) { coatCol = Hex("#4B5563"); coatDarkCol = Hex("#374151"); trimCol = Hex("#F59E0B"); }
 
-                // Torso / Coat
-                FillRect(px, w, h, 4, 6, 8, 9, coatCol);
-                FillRect(px, w, h, 3, 8, 1, 6, coatCol);
-                FillRect(px, w, h, 12, 8, 1, 6, coatCol);
-                FillRect(px, w, h, 4, 13, 8, 2, trimCol);
+                // Winter parka torso & sleeves
+                FillRect(px, w, h, 6, 9, 12, 12, coatCol);
+                FillRect(px, w, h, 6, 9, 12, 2, coatDarkCol);
+                FillRect(px, w, h, 3, 11, 3, 9, coatDarkCol); // Left arm
+                FillRect(px, w, h, 18, 11, 3, 9, coatDarkCol); // Right arm
+                FillRect(px, w, h, 4, 9, 2, 2, skinShade); // Hands
+                FillRect(px, w, h, 18, 9, 2, 2, skinShade);
+                FillRect(px, w, h, 6, 19, 12, 2, trimCol); // Collar
 
-                // Role torso details
+                // Role details on torso
                 if (isCommander)
                 {
-                    FillRect(px, w, h, 7, 7, 2, 6, trimCol); // Gold front trim
+                    FillRect(px, w, h, 11, 10, 2, 9, trimCol); // Gold zip
+                    FillRect(px, w, h, 16, 15, 3, 2, trimCol); // Stationmaster armband
                 }
                 else if (role == SpecialistRole.Doctor)
                 {
-                    FillRect(px, w, h, 10, 9, 2, 4, Hex("#0EA5E9")); // Armband cross
-                    SetPx(px, w, h, 11, 11, Color.white);
+                    FillRect(px, w, h, 15, 14, 4, 4, Hex("#0EA5E9")); // Medical patch
+                    FillRect(px, w, h, 16, 15, 2, 2, Color.white);
+                    FillRect(px, w, h, 9, 14, 1, 5, Hex("#334155")); // Stethoscope
+                    FillRect(px, w, h, 14, 14, 1, 5, Hex("#334155"));
                 }
                 else if (role == SpecialistRole.Guard)
                 {
-                    FillRect(px, w, h, 5, 8, 6, 5, Hex("#1E293B")); // Tactical vest
-                    FillRect(px, w, h, 1, 5, 2, 9, Hex("#64748B"));  // Shield / baton
+                    FillRect(px, w, h, 7, 12, 10, 7, Hex("#1E293B")); // Tactical armor vest
+                    FillRect(px, w, h, 9, 15, 6, 1, trimCol);
+                    FillRect(px, w, h, 1, 8, 2, 14, Hex("#64748B")); // Riot baton/shield edge
                 }
                 else if (role == SpecialistRole.Engineer)
                 {
-                    FillRect(px, w, h, 4, 8, 8, 2, Hex("#B45309")); // Tool belt
+                    FillRect(px, w, h, 6, 11, 12, 2, Hex("#B45309")); // Heavy tool belt
+                    FillRect(px, w, h, 8, 10, 2, 3, Hex("#F59E0B"));
+                    FillRect(px, w, h, 14, 10, 2, 3, Hex("#94A3B8")); // Wrench clip
+                }
+                else
+                {
+                    FillRect(px, w, h, 11, 10, 2, 9, coatDarkCol); // Parka zip
                 }
 
-                // Head
-                FillRect(px, w, h, 5, 15, 6, 5, skin);
-                SetPx(px, w, h, 6, 17, dark);
-                SetPx(px, w, h, 9, 17, dark);
+                // Neck & Head (crisp proportions)
+                FillRect(px, w, h, 10, 20, 4, 2, skinShade);
+                FillRect(px, w, h, 7, 22, 10, 7, skin);
+                FillRect(px, w, h, 7, 22, 10, 1, skinShade);
+
+                // Eyes & sick visual cues
+                FillRect(px, w, h, 9, 25, 2, 2, outline);
+                FillRect(px, w, h, 13, 25, 2, 2, outline);
+                if (isSevere)
+                {
+                    // Bioluminescent spore blotches on cheeks/collar
+                    SetPx(px, w, h, 8, 23, Hex("#A3E635"));
+                    SetPx(px, w, h, 15, 24, Hex("#A3E635"));
+                    SetPx(px, w, h, 10, 22, Hex("#EF4444"));
+                }
+                else if (isSick)
+                {
+                    SetPx(px, w, h, 8, 23, Hex("#EF4444")); // Fever blush
+                    SetPx(px, w, h, 15, 23, Hex("#EF4444"));
+                }
 
                 // Headgear
                 if (isCommander)
                 {
-                    FillRect(px, w, h, 4, 19, 8, 3, Hex("#0F294A"));
-                    FillRect(px, w, h, 4, 19, 9, 1, Hex("#F59E0B")); // Visor brim
+                    FillRect(px, w, h, 6, 28, 12, 3, Hex("#0F294A"));
+                    FillRect(px, w, h, 5, 27, 14, 1, Hex("#F59E0B")); // Officer cap brim
+                    FillRect(px, w, h, 11, 29, 2, 1, Hex("#FDE047")); // Crest
                 }
                 else if (role == SpecialistRole.Guard)
                 {
-                    FillRect(px, w, h, 4, 18, 8, 4, Hex("#1E293B"));
-                    FillRect(px, w, h, 5, 17, 6, 2, Hex("#38BDF8")); // Visor
+                    FillRect(px, w, h, 6, 27, 12, 4, Hex("#1E293B")); // Helmet
+                    FillRect(px, w, h, 7, 25, 10, 2, Hex("#38BDF8")); // Cyan tactical visor
                 }
                 else if (role == SpecialistRole.Doctor)
                 {
-                    FillRect(px, w, h, 5, 20, 6, 2, Hex("#334155")); // Hair
-                    FillRect(px, w, h, 5, 15, 6, 2, Hex("#E2E8F0")); // Surgical mask
+                    FillRect(px, w, h, 7, 28, 10, 3, Hex("#334155")); // Hair
+                    FillRect(px, w, h, 8, 22, 8, 3, Hex("#F1F5F9")); // Clean surgical mask
+                    FillRect(px, w, h, 8, 23, 8, 1, Hex("#BAE6FD"));
                 }
                 else if (role == SpecialistRole.Engineer)
                 {
-                    FillRect(px, w, h, 4, 19, 8, 3, Hex("#F59E0B")); // Hard hat
-                    FillRect(px, w, h, 3, 19, 10, 1, Hex("#D97706"));
+                    FillRect(px, w, h, 6, 28, 12, 3, Hex("#F59E0B")); // Safety hard hat
+                    FillRect(px, w, h, 5, 27, 14, 1, Hex("#D97706"));
+                    FillRect(px, w, h, 10, 29, 4, 2, Hex("#FEF08A")); // Headlamp
                 }
                 else
                 {
-                    // Citizen winter hood / beanie
-                    FillRect(px, w, h, 4, 19, 8, 3, Hex("#334155"));
-                    FillRect(px, w, h, 4, 15, 1, 4, Hex("#334155"));
-                    FillRect(px, w, h, 11, 15, 1, 4, Hex("#334155"));
+                    // Citizen insulated winter hood
+                    FillRect(px, w, h, 6, 28, 12, 3, Hex("#334155"));
+                    FillRect(px, w, h, 6, 22, 1, 6, Hex("#334155"));
+                    FillRect(px, w, h, 17, 22, 1, 6, Hex("#334155"));
                 }
             }, 0.5f, 0f);
         }
@@ -508,6 +558,87 @@ namespace LastStation
                 FillRect(px, w, h, 2, 0, 3, 20, Hex("#475569"));
                 FillRect(px, w, h, 31, 0, 3, 20, Hex("#475569"));
             });
+        }
+
+        public static Sprite GetMysteryCharacterSprite(int mysteryType)
+        {
+            int t = Mathf.Clamp(mysteryType, 1, 3);
+            string key = $"Char24_Mystery_{t}";
+            return GetOrBuild(key, 24, 32, (px, w, h) =>
+            {
+                Color boot = Hex("#0F172A");
+                Color pants = Hex("#1E293B");
+                Color outline = Hex("#090D14");
+
+                // Boots & legs
+                FillRect(px, w, h, 6, 0, 5, 3, boot);
+                FillRect(px, w, h, 13, 0, 5, 3, boot);
+                FillRect(px, w, h, 7, 3, 4, 6, pants);
+                FillRect(px, w, h, 13, 3, 4, 6, pants);
+
+                if (t == 1)
+                {
+                    // Trenchcoat & Fedora silhouette (shadowed face, faint amber eyes)
+                    Color coat = Hex("#574736");
+                    Color coatDark = Hex("#3B2F23");
+                    Color hat = Hex("#292018");
+                    FillRect(px, w, h, 5, 6, 14, 15, coat); // Long trenchcoat
+                    FillRect(px, w, h, 11, 7, 2, 13, coatDark); // Center seam
+                    FillRect(px, w, h, 5, 11, 14, 2, Hex("#292018")); // Belt
+                    FillRect(px, w, h, 3, 10, 3, 10, coatDark);
+                    FillRect(px, w, h, 18, 10, 3, 10, coatDark);
+                    FillRect(px, w, h, 6, 19, 12, 3, coatDark); // Popped collar
+                    // Shadowed head
+                    FillRect(px, w, h, 7, 21, 10, 6, outline);
+                    SetPx(px, w, h, 10, 24, Hex("#F59E0B"));
+                    SetPx(px, w, h, 13, 24, Hex("#F59E0B"));
+                    // Wide fedora brim & crown
+                    FillRect(px, w, h, 4, 26, 16, 2, hat);
+                    FillRect(px, w, h, 7, 28, 10, 3, hat);
+                    FillRect(px, w, h, 7, 28, 10, 1, Hex("#78350F"));
+                }
+                else if (t == 2)
+                {
+                    // Vintage twin-canister gas mask railman
+                    Color coat = Hex("#334155");
+                    Color coatDark = Hex("#1E293B");
+                    Color rust = Hex("#B45309");
+                    FillRect(px, w, h, 5, 8, 14, 13, coat);
+                    FillRect(px, w, h, 5, 8, 14, 2, coatDark);
+                    FillRect(px, w, h, 3, 10, 3, 9, coatDark);
+                    FillRect(px, w, h, 18, 10, 3, 9, coatDark);
+                    FillRect(px, w, h, 6, 17, 12, 2, rust); // Old strap
+                    // Full olive hood + brass lens gas mask
+                    FillRect(px, w, h, 6, 21, 12, 10, Hex("#3F4D3F"));
+                    FillRect(px, w, h, 8, 22, 8, 6, Hex("#1F2937"));
+                    FillRect(px, w, h, 8, 25, 3, 3, Hex("#38BDF8")); // Cyan glass eye
+                    FillRect(px, w, h, 13, 25, 3, 3, Hex("#38BDF8"));
+                    FillRect(px, w, h, 6, 21, 3, 3, Hex("#6B7280")); // Twin canisters
+                    FillRect(px, w, h, 15, 21, 3, 3, Hex("#6B7280"));
+                    FillRect(px, w, h, 10, 22, 4, 2, Hex("#4B5563")); // Hose nozzle
+                }
+                else
+                {
+                    // Hooded dark cloak clutching a glowing silver briefcase
+                    Color cloak = Hex("#2E1065");
+                    Color cloakShade = Hex("#1E1B4B");
+                    Color silver = Hex("#CBD5E1");
+                    FillRect(px, w, h, 5, 5, 14, 16, cloak);
+                    FillRect(px, w, h, 6, 5, 12, 2, cloakShade);
+                    FillRect(px, w, h, 3, 9, 3, 11, cloakShade);
+                    FillRect(px, w, h, 18, 9, 3, 11, cloakShade);
+                    // Deep pointed hood obscuring face
+                    FillRect(px, w, h, 6, 21, 12, 9, cloak);
+                    FillRect(px, w, h, 8, 29, 8, 3, cloakShade);
+                    FillRect(px, w, h, 8, 22, 8, 5, outline);
+                    SetPx(px, w, h, 11, 24, Hex("#A855F7")); // Faint violet glint
+                    // Silver briefcase held tight
+                    FillRect(px, w, h, 14, 9, 8, 6, silver);
+                    FillRect(px, w, h, 15, 10, 6, 4, Hex("#94A3B8"));
+                    FillRect(px, w, h, 17, 15, 2, 1, Hex("#E2E8F0")); // Handle
+                    SetPx(px, w, h, 18, 12, Hex("#38BDF8")); // Status LED
+                }
+            }, 0.5f, 0f);
         }
 
         public static Sprite GetCctvScanlineSprite()

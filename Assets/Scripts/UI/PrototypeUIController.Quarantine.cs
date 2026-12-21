@@ -199,8 +199,8 @@ namespace LastStation
             int used = FacilitySystem.GetOccupiedInfirmaryBeds(s);
             int max = FacilitySystem.GetMaxInfirmaryBeds(s);
             _qBedsText.text = Loc.T(
-                $"B2 음압 격리 병상: {used}/{max} 사용 중 (격리 입역 시 약 소모 0 · 동상 발열은 1일 뒤 무료 완치)",
-                $"B2 Isolation Beds: {used}/{max} used (Isolation requires 0 Meds · frostbite fever clears free in 1 night)");
+                $"B2 음압 격리 병상: {used}/{max} 사용 중 (격리 입역 시 치료제 소모 0 · 동상 발열은 1일 뒤 무료 완치)",
+                $"B2 Isolation Beds: {used}/{max} used (Isolation requires 0 Medkits · frostbite fever clears free in 1 night)");
 
             bool interrogating = isSur && _qInterrogatePanel != null && _qInterrogatePanel.activeSelf;
             if (_qInterrogatePanel != null && !isSur) _qInterrogatePanel.SetActive(false);
@@ -212,10 +212,27 @@ namespace LastStation
                 UITheme.StyleButton(_qBtnInterrogate, true, UITheme.BtnAmber, UITheme.WarmAmber);
             }
 
+            bool showSplit = isSur && !interrogating && c.isGroup && c.hasSingleFeverMember;
             _qBtnAdmit.gameObject.SetActive(isSur && !interrogating);
             _qBtnQuarantine.gameObject.SetActive(isSur && !interrogating);
-            _qBtnSplit.gameObject.SetActive(isSur && !interrogating && c.isGroup && c.hasSingleFeverMember);
+            _qBtnSplit.gameObject.SetActive(showSplit);
             _qBtnReject.gameObject.SetActive(isSur && !interrogating);
+            if (isSur && !interrogating)
+            {
+                if (showSplit)
+                {
+                    UITheme.SetAnchors(_qBtnAdmit.GetComponent<RectTransform>(), 0.03f, 0.05f, 0.255f, 0.23f, 4f);
+                    UITheme.SetAnchors(_qBtnQuarantine.GetComponent<RectTransform>(), 0.265f, 0.05f, 0.495f, 0.23f, 4f);
+                    UITheme.SetAnchors(_qBtnSplit.GetComponent<RectTransform>(), 0.505f, 0.05f, 0.735f, 0.23f, 4f);
+                    UITheme.SetAnchors(_qBtnReject.GetComponent<RectTransform>(), 0.745f, 0.05f, 0.97f, 0.23f, 4f);
+                }
+                else
+                {
+                    UITheme.SetAnchors(_qBtnAdmit.GetComponent<RectTransform>(), 0.03f, 0.05f, 0.33f, 0.23f, 4f);
+                    UITheme.SetAnchors(_qBtnQuarantine.GetComponent<RectTransform>(), 0.35f, 0.05f, 0.65f, 0.23f, 4f);
+                    UITheme.SetAnchors(_qBtnReject.GetComponent<RectTransform>(), 0.67f, 0.05f, 0.97f, 0.23f, 4f);
+                }
+            }
             _qBtnRaiderDefend.gameObject.SetActive(isRaid);
             _qBtnRaiderBribe.gameObject.SetActive(isRaid);
             _qBtnRaiderSortie.gameObject.SetActive(isRaid);
@@ -245,7 +262,7 @@ namespace LastStation
 
                 bool canQuar = used < max;
                 _qBtnQuarantine.GetComponentInChildren<Text>().text = canQuar
-                    ? Loc.T("의무실 격리 입역\n(약 소모 0)", "Admit & Quarantine\n(0 Meds)")
+                    ? Loc.T("의무실 격리 입역\n(치료제 소모 0)", "Admit & Quarantine\n(0 Medkits)")
                     : Loc.T("격리 병상 만원", "Beds Full");
                 UITheme.StyleButton(_qBtnQuarantine, canQuar, UITheme.BtnPrimary, UITheme.ColdCyan);
 

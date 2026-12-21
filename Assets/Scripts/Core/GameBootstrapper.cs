@@ -41,8 +41,8 @@ namespace LastStation
                 ui = canvasGo.AddComponent<PrototypeUIController>();
             }
 
-            gm.LoadOrStartNew();
-            ui.Initialize(gm);
+            Loc.LoadSavedLanguage();
+            ui.Initialize(gm, showTitleScreen: true);
         }
     }
 }

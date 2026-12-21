@@ -13,6 +13,8 @@ ShaderVariantCollection:
       variants:
       - keywords: SAMPLING_RGB_SHIFT TONE_RETRO
         passType: 0
+      - keywords: TONE_RETRO
+        passType: 0
 --- !u!114 &11400000
 MonoBehaviour:
   m_ObjectHideFlags: 0

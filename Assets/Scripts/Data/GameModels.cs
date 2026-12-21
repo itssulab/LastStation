@@ -21,6 +21,14 @@ namespace LastStation
         public bool isFatigued;
         public bool isOnExpedition;
         public int injuryDaysLeft;
+        public SporeStage sporeStage = SporeStage.Clean;
+        public int sporeStageDays;
+        public SanityState sanity = SanityState.Stable;
+        public string infectedByNameKo;
+        public string infectedByNameEn;
+        public int infectedDay;
+        public bool isMystery;
+        public int mysteryVisualType;
     }
 
     [Serializable]
@@ -71,6 +79,9 @@ namespace LastStation
         public bool interrogated;
         public string interrogationNoteKo;
         public string interrogationNoteEn;
+        public string storyFlagOnAccept;
+        public string storyFlagOnAnyResolve;
+        public int mysteryVisualType;
     }
 
     [Serializable]
@@ -120,6 +131,25 @@ namespace LastStation
     }
 
     [Serializable]
+    public class PendingEcho
+    {
+        public int triggerDay;
+        public int originDay;
+        public string echoId;
+        public string actorNameKo;
+        public string actorNameEn;
+    }
+
+    [Serializable]
+    public class JournalEntry
+    {
+        public int priority; // Higher = shown first on Morning Journal
+        public int severity; // 0 = Info, 1 = Warning, 2 = Critical/Death
+        public string textKo;
+        public string textEn;
+    }
+
+    [Serializable]
     public class GameState
     {
         public int saveVersion = SaveSystem.CurrentSaveVersion;
@@ -160,11 +190,25 @@ namespace LastStation
         public float ventRatio = 1f;
         public float heatRatio = 1f;
         public int blackoutDays;
+        public int famineDays;
+        public int aloneDays;
+        public int raidFailCount;
+        public int totalDeaths;
+        public int plagueDeaths;
+        public string lastPlagueSourceKo;
+        public string lastPlagueSourceEn;
+        public bool pendingMorningJournal;
 
         public bool pendingReturningSuspect;
         public string pendingSuspectResidentId;
         public int line0AnomalyCount;
         public int banishCount;
+        public int trustEng;
+        public int trustDoc;
+        public int trustGuard;
+        public string namedEngId;
+        public string namedDocId;
+        public string namedGuardId;
         public int lastStoryDay;
         public string activeStoryKnot;
         public string activeStoryStateJson;
@@ -187,6 +231,10 @@ namespace LastStation
         public List<PendingTrainDelivery> pendingDeliveries = new List<PendingTrainDelivery>();
         public List<string> scadaLogs = new List<string>();
         public List<string> radioLogs = new List<string>();
+        public List<PendingEcho> echoQueue = new List<PendingEcho>();
+        public List<JournalEntry> morningJournal = new List<JournalEntry>();
+        public List<string> deadResidentNamesKo = new List<string>();
+        public List<string> deadResidentNamesEn = new List<string>();
 
         public string endTitleKo;
         public string endTitleEn;

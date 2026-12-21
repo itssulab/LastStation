@@ -70,6 +70,7 @@ namespace LastStation
         {
             if (s == null) return;
 
+            bool emittedBase = false;
             var radioSheet = GameSheetLoader.LoadSynchronously()?.Radio;
             if (radioSheet != null && radioSheet.Count > 0)
             {
@@ -78,15 +79,84 @@ namespace LastStation
                     if (row != null && row.Day == s.day)
                     {
                         FacilitySystem.AddRadioLog(s, row.TextKo, row.TextEn);
-                        return;
+                        emittedBase = true;
+                        break;
                     }
                 }
             }
 
-            int idx = s.day - 1;
-            if (idx < 0 || idx >= DailyMessages.Length) return;
-            var msg = DailyMessages[idx];
-            FacilitySystem.AddRadioLog(s, msg.ko, msg.en);
+            if (!emittedBase)
+            {
+                int idx = s.day - 1;
+                if (idx >= 0 && idx < DailyMessages.Length)
+                {
+                    var msg = DailyMessages[idx];
+                    FacilitySystem.AddRadioLog(s, msg.ko, msg.en);
+                }
+            }
+
+            EmitReactiveStoryRadio(s);
+        }
+
+        private static void EmitReactiveStoryRadio(GameState s)
+        {
+            if (FacilitySystem.HasStoryFlag(s, "airlift_signal") && !FacilitySystem.HasStoryFlag(s, "radio_seen_airlift"))
+            {
+                FacilitySystem.SetStoryFlag(s, "radio_seen_airlift");
+                bool knowsMarcus = FacilitySystem.HasStoryFlag(s, "met_marcus");
+                FacilitySystem.AddRadioLog(s,
+                    knowsMarcus
+                        ? "[단파 121.5MHz — 마커스] \"양화나루, 나 마커스야! 김포 활주로 유도등 주파수 잡았어. 곧 연락병 보낼게.\""
+                        : "[단파 121.5MHz — 미확인 정비사] \"양화나루 들리나? 송정의 마커스다. 극지 수송기 암호를 잡았다면 김포 선로를 열어.\"",
+                    knowsMarcus
+                        ? "[SW 121.5MHz — Marcus] \"Yanghwa, it's Marcus! Locked Gimpo's flare band—sending a runner down the rail.\""
+                        : "[SW 121.5MHz — Unlisted Tech] \"Yanghwa, copy? Marcus at Songjeong. If you caught the polar beacon, push toward Gimpo.\"");
+                return;
+            }
+
+            if (FacilitySystem.HasStoryFlag(s, "helped_locals") && !FacilitySystem.HasStoryFlag(s, "radio_seen_republic"))
+            {
+                FacilitySystem.SetStoryFlag(s, "radio_seen_republic");
+                FacilitySystem.AddRadioLog(s,
+                    "[521 오목교 — 서윤] \"양화나루 역장님, 오목교 대표 서윤입니다. 조만간 B1 관문으로 사절단을 보내겠습니다.\"",
+                    "[521 Omokgyo — Seoyun] \"Stationmaster, this is Seoyun at Omokgyo. Expect our envoy at your B1 shutter soon.\"");
+                return;
+            }
+
+            if (FacilitySystem.HasStoryFlag(s, "spore_sample") && !FacilitySystem.HasStoryFlag(s, "radio_seen_spore"))
+            {
+                FacilitySystem.SetStoryFlag(s, "radio_seen_spore");
+                FacilitySystem.AddRadioLog(s,
+                    "[단파 잡음 — 심부 포자 소문] \"…521-X에 얼지 않는 푸른 포자가 있대… 추위를 이기는 약을 만든다던데…\"",
+                    "[SW Whisper — Spore Rumor] \"...Word says 521-X holds glowing spores that don't freeze... a serum against -60°C...\"");
+                return;
+            }
+
+            if (FacilitySystem.HasStoryFlag(s, "black_market") && !FacilitySystem.HasStoryFlag(s, "radio_seen_market"))
+            {
+                FacilitySystem.SetStoryFlag(s, "radio_seen_market");
+                FacilitySystem.AddRadioLog(s,
+                    "[암호 대역 — 터널 중개인] \"양화나루 B3 뒤편 물건 돈다더라. 마커스 쪽에서도 거래선 찾는 눈치야.\"",
+                    "[Encrypted Band — Broker] \"Heard Yanghwa's B3 pipes run a side market. Even Marcus's runners are asking around.\"");
+                return;
+            }
+
+            if (s.banishCount >= 3 && !FacilitySystem.HasStoryFlag(s, "radio_seen_banish"))
+            {
+                FacilitySystem.SetStoryFlag(s, "radio_seen_banish");
+                FacilitySystem.AddRadioLog(s,
+                    "[인근 거점 경고] \"521-X 양화나루 셔터는 얼음보다 차갑다. 거기선 누구든 필요 없어지면 문 밖으로 내몬대.\"",
+                    "[Nearby Relay Warning] \"Stay clear of 521-X Yanghwa—colder than the blizzard. They cast people out the moment rations dip.\"");
+                return;
+            }
+
+            if ((FacilitySystem.IsStationOpened(s, "512") || FacilitySystem.IsStationOpened(s, "526")) && !FacilitySystem.HasStoryFlag(s, "radio_seen_grid"))
+            {
+                FacilitySystem.SetStoryFlag(s, "radio_seen_grid");
+                FacilitySystem.AddRadioLog(s,
+                    "[변전 감시망] \"521-X 방향 직결 송전 확인! 강서·여의도 지하 전체에 양화나루의 신호가 켜졌다!\"",
+                    "[Grid Monitor] \"Direct substation tie confirmed to 521-X! Yanghwa's beacon just lit up western Seoul's tunnels!\"");
+            }
         }
     }
 }
